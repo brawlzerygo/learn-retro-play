@@ -8,7 +8,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, search, addMod, 
   onField, faceUp, race, baseAtk, monsOf, stOf, allField, fieldMons, freeM, freeST, shuffleDeck, log, PN, live, opp,
   oppFaceUp, stat, num, forbid, winDuel, coin } = L;
 
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 const ATK = (g, c) => stat(g, c, 'atk');
 // "Must first be Special Summoned (by its own way)": once it has come out from the hand or Deck, it can be revived later.
 // The mark (c.nomi) stays on the card object, so it lasts through the GY. Until then it can't be Special Summoned from the GY.
@@ -16,7 +16,7 @@ const nomiLock = { loc: 'gy', forbid: (g, src, a) => a.type === 'ss' && a.c === 
 const nomiMark = { type: 'trig', on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c && ev.to === 'm' && ['hand', 'deck'].includes(ev.from)) c.nomi = true; return false; }, res: function* () {} };
 // "by an effect of a card controlled by your opponent": the move's own `by` when the effect gave one, else the turn player.
 // PARTIAL: most discard and mill helpers don't pass `by`, so an effect without it counts as the turn player's.
-const byOpp = (g, ev, c) => ev.by != null ? ev.by !== c.owner : g.tp !== c.owner;
+const byOpp = (g, ev, c) => ev.by != null && ev.by !== c.owner;   // the move's by (engine move: the resolving link's controller), never the turn player
 // Flip effect shape
 const flip = (label, more) => ({ type: 'trig', mand: true, faceDownOk: true, label, on: (g, ev, c) => ev.type === 'flip' && ev.c === c, ...more });
 // Kazejin, Sanga, Suijin: the attacker's ATK becomes 0 for this damage calculation, once while face-up.
@@ -24,10 +24,10 @@ const flip = (label, more) => ({ type: 'trig', mand: true, faceDownOk: true, lab
 // the 0 lasts until damage calculation is done (removed at afterCalc).
 const guardian = [
   { type: 'quick', ds: true, label: 'Make the attacker’s ATK 0',
-    cond: (g, c, p) => g.inDS && g.battle && g.battle.t === c && g.tp !== c.ctrl && !c.flags.guardUsed && g.battle.a && onField(g.battle.a) && !g.battle.a.mods.some(m => m.guardZero),
+    cond: (g, c, p) => (g.inDS && g.battle && g.battle.t === c && g.tp !== c.ctrl && !c.flags.guardUsed && g.battle.a && onField(g.battle.a) && !g.battle.a.mods.some(m => m.guardZero)) && !!g.battle && E.lib.canTarget(g, g.battle.a, { c, p }),
     target: function* (g, c, p, L2) { L2.t = [g.battle.a]; },
     after: (g, c) => { c.flags.guardUsed = true; },
-    res: function* (g, c, p, L2) { const a = live(L2)[0]; if (!a || a.zone !== 'm' || !g.battle) return; addMod(g, a, { set: 0, which: 'atk', end: true, guardZero: true }); g.seq++; log(g, `${name(a)}'s ATK became 0 for damage calculation.`); } },
+    res: function* (g, c, p, L2) { const a = live(L2)[0]; if (!a || a.zone !== 'm' || !g.battle) return; addMod(g, a, { set: 0, which: 'atk', end: true, guardZero: true, calc: true }); g.seq++; log(g, `${name(a)}'s ATK became 0 for damage calculation.`); } },
   { type: 'trig', on: (g, ev) => { if ((ev.type === 'afterCalc' || ev.type === 'dsEnd') && ev.a && ev.a.mods.some(m => m.guardZero)) { ev.a.mods = ev.a.mods.filter(m => !m.guardZero); g.seq++; } return false; }, res: function* () {} },
 ];
 // Metalzoa and Red-Eyes Black Metal Dragon: Tribute the base monster equipped with Metalmorph, Special Summon from the Deck.
@@ -59,7 +59,7 @@ E.addScripts({
   'Barrel Dragon': { effs: [{ type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Toss 3 coins: destroy a monster',
     cond: (g, c, p) => monsOf(g, opp(p)).length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which of their monsters?', monsOf(g, opp(p)), 1, 1, 'bad'); },
-    res: function* (g, c, p, L2) { let h = 0; for (let i = 0; i < 3; i++) if (coin(g, p)) h++; log(g, `${h} of 3 coins came up Heads.`); if (h >= 2) destroy(g, live(L2), { by: p, src: c }); } }] },
+    res: function* (g, c, p, L2) { const h = (yield* E.lib.flips(g, p, 3)).filter(Boolean).length; log(g, `${h} of 3 coins came up Heads.`); if (h >= 2) destroy(g, live(L2), { by: p, src: c }); } }] },
   // PARTIAL: it goes to a Spell & Trap Zone of the attacker's controller (if it stayed in its own zone, the engine would still
   // calculate damage against it). With no free zone there, nothing happens.
   'Blast Sphere': { effs: [
@@ -89,7 +89,7 @@ E.addScripts({
     cond: (g, c, p) => oppFaceUp(g, p).length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Copy which of their face-up monsters?', oppFaceUp(g, p), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || !onField(c) || !faceUp(c)) return;
-      addMod(g, c, { set: baseAtk(t), which: 'atk' }); addMod(g, c, { set: num(D(t).def), which: 'def' }); g.seq++; log(g, `Copycat became ${baseAtk(t)} ATK and ${num(D(t).def)} DEF.`); } }] },
+      addMod(g, c, { set: baseAtk(t), which: 'atk', own: true }); addMod(g, c, { set: E.lib.baseDef(t), which: 'def', own: true }); g.seq++; log(g, `Copycat became ${baseAtk(t)} ATK and ${num(D(t).def)} DEF.`); } }] },
   'Crass Clown': { effs: [{ type: 'trig', mand: true, label: 'Return a monster to the hand',
     on: (g, ev, c) => ev.type === 'pos' && ev.c === c && c.pos === 'atk',
     cond: (g, c, p) => monsOf(g, opp(p)).length > 0,
@@ -130,7 +130,7 @@ E.addScripts({
   'Jigen Bakudan': { effs: [flip('Arm the bomb', { res: function* (g, c) { if (onField(c) && faceUp(c)) { c.flags.jigen = true; log(g, 'Jigen Bakudan is armed.'); } } }),
     { type: 'trig', tags: { destroy: 1 }, label: 'Tribute it: destroy your monsters, burn', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.jigen,
       cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Jigen Bakudan.`); },
-      res: function* (g, c, p) { const ms = monsOf(g, p); const at = new Map(ms.map(m => [m, faceUp(m) ? ATK(g, m) : 0]));
+      burn: true, res: function* (g, c, p) { const ms = monsOf(g, p); const at = new Map(ms.map(m => [m, faceUp(m) ? ATK(g, m) : 0]));
         const gone = destroy(g, ms, { by: p }); const n = Math.floor(gone.reduce((s, m) => s + (at.get(m) || 0), 0) / 2); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   'Kazejin': { effs: guardian },
   'Sanga of the Thunder': { effs: guardian },
@@ -165,7 +165,7 @@ E.addScripts({
   'Time Wizard': { effs: [{ type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Toss a coin',
     res: function* (g, c, p) {
       const call = yield* choose(g, p, 'Call the coin toss', ['Heads', 'Tails']); log(g, `${PN(g, p)} called ${call ? 'Tails' : 'Heads'}.`);
-      const right = coin(g, p) === (call === 0);
+      const right = (yield* E.lib.flips(g, p))[0] === (call === 0);
       if (right) {
         log(g, `${PN(g, p)} called it right.`); destroy(g, monsOf(g, opp(p)), { by: p });
         // Dark Sage: Tribute Dark Magician right after a right call
