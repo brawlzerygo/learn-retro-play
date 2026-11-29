@@ -36,7 +36,7 @@ function synMats(g, p, sx, o) {
   for (let mask = 1; mask < (1 << n) && out.length < 12; mask++) {
     const mats = mons.filter((_, i) => mask & (1 << i)); if (mats.length < 2) continue;
     if (mats.reduce((s, c) => s + lv(c), 0) !== Lv) continue;
-    const okSet = mats.some(t => D(t).tu && o.tuner(t) && mats.filter(x => x !== t).every(x => o.non(x) && (o.tunerAsNon || !D(x).tu)));
+    const okSet = mats.some(t => E.lib.isTunerNow(t.g, t) && o.tuner(t) && mats.filter(x => x !== t).every(x => o.non(x) && (o.tunerAsNon || !E.lib.isTunerNow(x.g, x))));
     if (okSet && E.lib.synOk(g, sx, mats, { line: false })) out.push(mats);   // the materials' own rules (Fishborg Blaster, Debris Dragon)
   }
   return out;
@@ -225,7 +225,7 @@ E.addScripts({
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Special Summon which banished monster?', g.p[p].ban.filter(isMon), 1, 1, 'good'); },
     res: function* (g, c, p, L) { const t = L.t[0]; if (!t || t.zone !== 'ban' || !onField(c)) return; if (ssx(g, p, t, 'atk') && equip(g, c, t)) link(g, c, t); } }] },
   'Hidden Armory': { effs: [{ type: 'act',
-    cond: (g, c, p) => g.ns[p] < 1 && g.p[p].deck.length >= 1 && [...g.p[p].deck, ...g.p[p].gy].some(isEquipSpell),
+    cond: (g, c, p) => g.ns[p] < 1 && g.p[p].deck.length >= 1 && E.lib.deckGy(g, p).some(isEquipSpell),
     cost: function* (g, c, p) { millCost(g, p, 1); },
     after: (g, c, p) => { addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'set') && a.p === p, { end: g.turnNo }); },
     res: function* (g, c, p) {
@@ -406,5 +406,5 @@ function novaOk(g, x) {
 }
 
 /* Fluff Tokens can't be Tributed for a Tribute Summon the turn they arrive: lift the block on a later turn. */
-E.addScripts({ 'Fluff Token': { effs: [{ type: 'trig', on: (g, ev, c) => { if (ev.type === 'phase' && c.flags.noTribute && c.turnIn !== g.turnNo) c.flags.noTribute = false; return false; }, res: function* () {} }] } });
+E.addScripts({ 'Fluff Token': { effs: [{ type: 'trig', rule: true, on: (g, ev, c) => { if (ev.type === 'phase' && c.flags.noTribute && c.turnIn !== g.turnNo) c.flags.noTribute = false; return false; }, res: function* () {} }] } });
 })();

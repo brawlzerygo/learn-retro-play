@@ -196,7 +196,7 @@ E.addScripts({
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Shuffle which 2 cards from the GYs into the Deck?', allCards(g, 'gy'), 2, 2, 'bad'); },
     res: function* (g, c, p, L) { const ts = L.t.filter(t => t.zone === 'gy'); for (const t of ts) move(g, t, isExtraD(D(t)) ? 'extra' : 'deck', { reason: 'effect', by: p }); if (ts.length) log(g, `${ts.map(x => D(x).n).join(', ')} ${ts.length > 1 ? 'were' : 'was'} shuffled into the Deck.`); } }] },
   'Wall of Revealing Light': {
-    cont: { forbid: (g, src, a) => a.type === 'attack' && a.c.ctrl !== src.ctrl && atk(g, a.c) <= (src.flags.wall || 0) },
+    cont: { attackStops: true, forbid: (g, src, a) => a.type === 'attack' && a.c.ctrl !== src.ctrl && atk(g, a.c) <= (src.flags.wall || 0) },
     effs: [{ type: 'act', cond: (g, c, p) => E.lib.canPay(g, p, 1000, c),
       cost: function* (g, c, p) { const k = Math.floor(E.lib.lpPayable(g, p) / 1000); const i = yield* choose(g, p, 'Pay how many LP?', [...Array(k).keys()].map(i => String(1000 * (i + 1)))); const n = 1000 * (i + 1); pay(g, p, n); c.flags.wall = n; },
       res: function* (g, c, p) { if (g.aw && g.aw.a && g.aw.a.ctrl !== p && onField(c) && atk(g, g.aw.a) <= (c.flags.wall || 0)) L.stopAttack(g); } }] },
@@ -347,7 +347,7 @@ E.addScripts({
 // the materials are banished, so a card that can't be (Imperial Iron Wall, Necrovalley for the GY) isn't in the pool (site ruling)
 function ovPool(g, p) { return [...monsOf(g, p), ...g.p[p].gy.filter(isMon)].filter(x => !E.lib.banBlocked(g, x, x.zone, { by: p })); }
 // "Cyber Dragon", or 1 Fusion substitute in its place (King of the Swamp; Overdragon ruling 1)
-const ovCD = x => name(x) === 'Cyber Dragon' || E.lib.isFusionSub(x);
+const ovCD = x => name(x) === 'Cyber Dragon' || (x.zone !== 'deck' && E.lib.isFusionSub(x));
 function ovGeneric(g, p) { return canFusion(g, p, { from: ['m', 'gy'], banish: true, filter: fx => E.lib.isAttr(fx, 'DARK') && race(fx) === 'Machine' && D(fx).n !== 'Chimeratech Overdragon' }); }
 function ovDragonOk(g, p) {
   if (!g.p[p].extra.some(x => D(x).n === 'Chimeratech Overdragon')) return false;

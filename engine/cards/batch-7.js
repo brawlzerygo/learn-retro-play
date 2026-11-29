@@ -14,7 +14,7 @@ const atk = L.atk, def = L.def;
 const isMorph = c => /Morphtronic/.test(name(c));
 const morphMon = c => isMon(c) && isMorph(c);
 // a Normal Monster right now: a Gemini not yet Gemini Summoned is one (face-up; a face-down card shows nothing)
-const normalNow = x => D(x).k === 'normal' || (faceUp(x) && L.isGemini(x) && !x.flags.gemini);
+const normalNow = x => L.isNormalMon(x);
 const isOjama = c => /Ojama|Ojamuscle/.test(name(c));   // Ojamuscle is an "Ojama" card too
 const sixSam = c => isMon(c) && /Six Samurai/.test(name(c));
 const xSaber = c => isMon(c) && /X-Saber/.test(name(c));
@@ -29,7 +29,7 @@ const killedByBattle = (ev, c) => ev.type === 'move' && ev.battle && ev.destroye
 const noSSFromGY = { loc: 'gy', forbid: (g, src, a) => a.type === 'ss' && a.c === src };
 // Synchro Summon with a material rule the engine's text reader can't parse ("non-Tuner Psychics")
 function synProc(nonOk) {
-  const combos = (g, p, c) => synCombos(g, p, c).filter(m => m.filter(x => !D(x).tu).every(nonOk));
+  const combos = (g, p, c) => synCombos(g, p, c).filter(m => m.filter(x => !E.lib.isTunerNow(x.g, x)).every(nonOk));
   return { extra: true, how: 'synchro', label: 'Synchro Summon',
     cond: (g, c, p) => combos(g, p, c).length > 0,
     cost: function* (g, c, p, grp) { const cs = combos(g, p, c); let mats = cs[0]; if (cs.length > 1) { const i = yield* choose(g, p, `Synchro Summon ${name(c)} with which monsters?`, cs.map(m => m.map(name).join(' + '))); mats = cs[i]; }
@@ -69,7 +69,7 @@ const areaB = (g, src) => { const ch = fieldMons(g).filter(x => x.pos === 'atk' 
 // the monster equipped to this card (it sits in a Spell/Trap Zone as an Equip Card).
 const eyeEquip = (g, c) => allField(g).find(x => x.zone === 'st' && isMon(x) && x.equipTo === c.u) || null;
 // a face-down monster equipped this way gives 0 ATK/DEF (as full-17.js; EDOPro, goat-08 finding)
-const eqStat = (g, e, which) => e.flags.fdEquip ? 0 : which === "atk" ? atk(g, e) : def(g, e);
+const eqStat = (g, e, which) => e.flags.fdEquip || D(e).k === 'token' ? 0 : which === "atk" ? atk(g, e) : def(g, e);
 const absorbable = (g, p) => monsOf(g, opp(p)).filter(m => !(faceUp(m) && E.lib.has(g, m, 'noCtrlSwitch')));
 const absorb = { type: 'ign', opt: true, label: 'Equip an opponent’s monster',
   // a monster whose control can't switch can't be targeted (archive: Blindly Loyal Goblin; pass2 goat-08)
@@ -253,7 +253,7 @@ E.addScripts({
     cost: function* (g, c, p, L) { const b = g.battle; c.flags.cmd = `${g.turnNo}:${b.a.u}:${b.a.attacks}`; L.data.o = [b.a, b.t].find(x => x.ctrl !== p); L.t = [L.data.o];
       const max = Math.min(5, Math.floor(E.lib.lpPayable(g, p) / 100)); const i = yield* choose(g, p, 'Pay how much LP?', [...Array(max).keys()].map(k => String((k + 1) * 100))); L.data.n = (i + 1) * 100; pay(g, p, L.data.n); },
     res: function* (g, c, p, L) { const o = L.data.o; if (o && onField(o) && faceUp(o)) { addMod(g, o, { atk: -L.data.n, def: -L.data.n, end: true }); log(g, `${name(o)} lost ${L.data.n} ATK and DEF.`); } } }] },
-  'Mind Protector': { cont: { forbid: (g, src, a) => a.type === 'attack' && atk(g, a.c) <= 2000 && race(a.c) !== 'Psychic' },
+  'Mind Protector': { cont: { attackStops: true, forbid: (g, src, a) => a.type === 'attack' && atk(g, a.c) <= 2000 && race(a.c) !== 'Psychic' },
     // a maintenance cost (site ruling): no chain link, paid under Skill Drain too, and not paying destroys it by rule (pass2 edison-19)
     effs: [{ type: 'trig', mand: true, noChain: true, rule: true, label: 'Maintenance cost', on: (g, ev, c) => faceUp(c) && ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
       res: function* (g, c, p) { if (!onField(c)) return; if (E.lib.canPay(g, p, 500) && (yield* yn(g, p, 'Pay 500 LP to keep Mind Protector?'))) pay(g, p, 500); else destroy(g, [c], { by: p, rule: true }); } }] },
@@ -315,7 +315,7 @@ E.addScripts({
     cond: (g, c, p) => g.p[p].deck.some(x => D(x).k === 'ritual' || isRitualSpell(x)),
     res: function* (g, c, p) { yield* search(g, p, x => D(x).k === 'ritual' || isRitualSpell(x), 'Add a Ritual Monster or Ritual Spell'); } }] },
   'Black Illusion Ritual': { effs: [{ type: 'act', tags: { ss: 1 }, tribPool: true,
-      cond: (g, c, p) => g.p[p].hand.some(x => D(x).n === 'Relinquished') && birPool(g, p).length > 0 && (freeM(g, p) >= 0 || monsOf(g, p).length > 0),
+      cond: (g, c, p) => g.p[p].hand.some(x => D(x).n === 'Relinquished' && !E.lib.ritualLocked(g, p, x)) && birPool(g, p).length > 0 && (freeM(g, p) >= 0 || monsOf(g, p).length > 0),
       res: function* (g, c, p) {
         const rms = g.p[p].hand.filter(x => D(x).n === 'Relinquished'), ps = birPool(g, p); if (!rms.length || !ps.length) return;
         const [t] = yield* pick(g, p, 'Tribute a monster for Relinquished (Djinn in the GY is banished)', ps, 1, 1, 'cost'); if (!t) return; const rm = rms.find(x => x !== t);
@@ -369,7 +369,7 @@ E.addScripts({
       target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Which monster gains 500 ATK?', fieldMons(g).filter(x => faceUp(x) && (sixSam(x) || isShienEff(x))), 1, 1, 'good'); },
       res: function* (g, c, p, L) { const t = live(L)[0]; if (t && faceUp(t) && onField(c)) { addMod(g, t, { atk: 500, end: true }); log(g, `${name(t)} gained 500 ATK.`); } } },
     { type: 'ign', loc: 'st', label: '4 counters: add a Six Samurai',
-      cond: (g, c, p) => bushido(g, p) >= 4 && [...g.p[p].deck, ...g.p[p].gy].some(sixSam),
+      cond: (g, c, p) => bushido(g, p) >= 4 && E.lib.deckGy(g, p).some(sixSam),
       cost: function* (g, c, p) { removeBushido(g, p, 4); },
       res: function* (g, c, p) { if (!onField(c)) return; const cs = [...g.p[p].deck, ...g.p[p].gy].filter(sixSam).filter(x => x.zone === 'gy' || !L.forbid(g, { type: 'search', p })); if (!cs.length) return;
         const [x] = yield* pick(g, p, 'Add a Six Samurai from your Deck or GY', cs, 1, 1, 'good'); const fromDeck = x.zone === 'deck'; move(g, x, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(x)} to the hand.`); if (fromDeck) shuffleDeck(g, p); } },
@@ -436,15 +436,15 @@ E.addScripts({
 
   /* ----- Uria ----- */
   'Des Lacooda': { effs: [
-    { type: 'ign', opt: true, label: 'Turn face-down', cond: (g, c, p) => c.turnIn !== g.turnNo && !c.posChanged,
-      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); c.posChanged = true; } } },
+    { type: 'ign', opt: true, label: 'Turn face-down', cond: (g, c, p) => faceUp(c) && E.lib.canFaceDown(c),
+      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); } } },
     { type: 'trig', mand: true, on: (g, ev, c) => evSummoned(ev, c, ['flip']), res: function* (g, c, p) { draw(g, p, 1); } }] },
   'Mage Power': { effs: [{ type: 'act', cond: g => fieldMons(g).some(faceUp),
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Equip Mage Power to which monster?', fieldMons(g).filter(faceUp), 1, 1, 'good'); },
     res: function* (g, c, p, L) { const t = live(L)[0]; if (t && faceUp(t)) equip(g, c, t); } }],
     cont: { atk: (g, src, m) => src.equipTo === m.u ? 500 * stOf(g, src.ctrl).length : 0, def: (g, src, m) => src.equipTo === m.u ? 500 * stOf(g, src.ctrl).length : 0 } },
   'Gravity Bind': { effs: [{ type: 'act', res: function* (g) { if (g.aw && g.aw.a && lv(g.aw.a) >= 4) L.stopAttack(g); } }],
-    cont: { forbid: (g, src, a) => a.type === 'attack' && lv(a.c) >= 4 } },
+    cont: { attackStops: true, forbid: (g, src, a) => a.type === 'attack' && lv(a.c) >= 4 } },
   'Metal Reflect Slime': { // PARTIAL: as a monster it has no Type/Attribute and its Spell/Trap Zone is freed
     self: { cantAttack: true },
     effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0,
@@ -497,7 +497,7 @@ E.addScripts({
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => xSaber(x) && lv(x) <= 4),
     res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => xSaber(x) && lv(x) <= 4); if (!cs.length || freeM(g, p) < 0) return; const [x] = yield* pick(g, p, 'Special Summon an X-Saber from your Deck', cs, 1, 1, 'good'); if (x) ss(g, p, x); shuffleDeck(g, p); } }] },
   'XX-Saber Fulhelmknight': { effs: [
-    { type: 'trig', label: 'Negate the attack', on: (g, ev, c) => ev.type === 'attack' && ev.p !== c.ctrl && !c.flags.fulUsed,
+    { type: 'trig', label: 'Negate the attack', on: (g, ev, c) => ev.type === 'attack' && ev.p !== c.ctrl && !c.flags.fulUsed && !!ev.a && E.lib.canTarget(g, ev.a, { c, p: c.ctrl }),
       cost: function* (g, c, p, L) { c.flags.fulUsed = true; L.t = [g.aw && g.aw.a].filter(Boolean); },
       res: function* (g, c, p) { negateAttack(g); } },
     { type: 'trig', loc: 'any', tags: { ss: 1 }, on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && ev.snap && ev.snap.pos !== 'atk',
