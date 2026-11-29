@@ -18,7 +18,12 @@ importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tok
 const E = self.EdisonEngine, AI = self.EdisonAI;
 
 let g = null, fmt = null, level = 'intermediate', buf = [], logAt = 0, setup = null;
-let rp = null; // replay mode (tools/duels.mjs, localhost only): a saved duel's moves played back one by one, both players from the record
+let rp = null;
+// undo (Zack, 2026-11-29, from a player's request; Settings > Undo): the history length before each of your plays (a free action, or a card
+// you chained; passing a response window isn't a play), so a duel can be rebuilt from its recorded moves up to the start of your last
+// play. undos counts them (saved with the duel, so learning can tell)
+let marks = [], undos = 0;
+const canUndo = () => !rp && g && g.winner == null && marks.length > 0; // replay mode (tools/duels.mjs, localhost only): a saved duel's moves played back one by one, both players from the record
 const CARDS = f => self.FORMATS[f].cards;
 
 function readiness(f) {
@@ -103,7 +108,7 @@ function post() {
   const over = g.winner != null || !g.prompt ? { winner: g.winner, why: g.why } : null;
   for (const ev of buf) logTurn(ev);
   if (!curve.length || curve[curve.length - 1].turn !== g.turnNo || over) { try { curve.push({ turn: g.turnNo, v: AI.evaluate(g, 0) }); } catch (e) { /* skip */ } }
-  self.postMessage({ type: 'update', events: buf, view: view(), prompt: over || rp ? null : promptFor0(), over, log: newLog() });
+  self.postMessage({ type: 'update', events: buf, view: view(), prompt: over || rp ? null : promptFor0(), over, log: newLog(), undo: !over && canUndo() });
   buf = [];
   if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
     self.postMessage({ type: 'rpl', i: rp.i, total: rp.h.length, turn: g.turnNo, phase: g.phase, cpuHand: g.p[1].hand.map(nm), cpuSet: g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(nm),
@@ -208,7 +213,7 @@ self.onmessage = ({ data: m }) => {
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0;
-      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null;
+      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0;
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
       const standbyWin = m.replay ? !!m.replay.standbyWin : true;
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, board: m.board || undefined });   // board: a preset position (the ?demo recordings)
@@ -217,6 +222,16 @@ self.onmessage = ({ data: m }) => {
       // the opening hands were dealt before the hooks were attached: send them as draws
       for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
       post(); runComputer();
+    } else if (m.type === 'undo') {
+      if (!canUndo() || !g.prompt || g.prompt.p !== 0) return;
+      const target = marks.pop();
+      const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
+      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, board: setup.board || undefined });
+      for (let i = 0; i < hist.length; i++) E.act(g2, hist[i], pz[i] || undefined);
+      g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
+      pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target);
+      undos++; setup.undos = undos;
+      self.postMessage({ type: 'update', events: [], view: view(), prompt: promptFor0(), over: null, log: ['You took back your last play.'], reset: true, undo: canUndo() });
     } else if (m.type === 'step') {
       if (!rp || !g) return;
       for (let n = 0; n < (m.n || 1) && rp.i < rp.h.length && g.prompt; n++) { try { E.act(g, rp.h[rp.i], rp.pz[rp.i] || undefined); } catch (e) { self.postMessage({ type: 'error', message: 'replay stopped at move ' + rp.i + ': ' + e.message }); rp.i = rp.h.length; break; } rp.i++; if (!m.quiet) post(); }
@@ -225,6 +240,7 @@ self.onmessage = ({ data: m }) => {
       if (!g || !g.prompt || g.prompt.p !== 0) return;
       // remember your choice for the review (free actions and responses with more than one option)
       acts0++; if ((g.prompt.type === 'idle' || g.prompt.type === 'respond') && g.prompt.opts.length > 1) pending.push({ at: g.history.length, keys: m.keys, turn: g.turnNo, phase: g.phase, type: g.prompt.type });
+      if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && m.keys[0] !== 'pass'))) marks.push(g.history.length);   // the start of a play, for undo
       E.act(g, m.keys, m.pz || undefined); post(); runComputer();
     } else if (m.type === 'hint') {
       // the best play by Tournament-level checking, and why it beats the next best

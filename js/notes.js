@@ -2,6 +2,12 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
+  { v: 180, date: 'Nov 29, 2026', items: [
+    'New: Undo. Turn it on in Settings to take back your last play against the computer and try a different line, with or without an "are you sure?" check.',
+    'The rest of the game now matches the Learn Retro website: the same type and straight buttons everywhere, including in duels.',
+    'New cards on the home screen every day, from Goat and Edison favorites.',
+    'Fixed choosing which monster to attack when the computer has more than one. You can also click the monster you want to attack.',
+  ] },
   { v: 179, date: 'Nov 29, 2026', items: [
     'Finished duels are sent to Learn Retro, without your name, only to help make the computer smarter. Settings: Link my duels adds a random ID, and you can turn it off.',
     'You can now activate cards in the Standby Phase, like Trap Dustshoot.',
