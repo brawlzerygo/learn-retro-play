@@ -233,3 +233,13 @@
 
 /* the card menu fits whole attack labels in the website type ("Attack Goblin Attack Force") */
 #stage:not(.m) .amenu,#stage:not(.m) .amenu.respond{width:max-content!important;min-width:360px;max-width:680px}   /* every menu grows to its longest label (attack targets, effects) */
+
+/* Booster boxes and packs keep their silver foil design (Zack, 2026-11-29: "what happened to the silver packs and their layout? i liked
+   those"); only the brand is new: LEARNRETRO with the new LR mark (the website's logo rule), and the round sticker carries the new logo. */
+#stage .cf-logo{display:flex;align-items:center;justify-content:center;gap:0;letter-spacing:.008em!important}
+#stage .cfb .cf-logo{justify-content:flex-start}
+#stage .cf-mark{width:1.02em;height:1.02em;flex:none;margin-right:.26em}
+#stage .cfb .bx-top b{display:flex;align-items:center;gap:0;letter-spacing:.008em}
+#stage .cf-seal{font-size:0}   /* the holo ring stays; the new logo sits inside it */
+#stage .cf-seal::after{content:"";position:absolute;inset:4px;border-radius:50%;background:url(../assets/icon-d3-180.png) center/cover;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+#stage .cfb .cf-logo .cf-mark{content:url(../assets/icon-d3-180.png);border-radius:22%}   /* on the orange band, the mark on its dark tile */
