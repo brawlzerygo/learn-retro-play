@@ -1,0 +1,200 @@
+/* The website's Rewind look in the game (Zack, 2026-11-29: "really like it"; mock-ups in mockups/rewind-ui/). Loaded last,
+   over game.css and mobile.css: same layout, the site's type (Space Grotesk, Space Mono), tape-player keys, panels with the
+   orange and amber lines, the stripes along the top and the site's daily monster backgrounds (js/bg-monsters.js). */
+#stage{--bg:#17120f;--acc:#ff5b1f;--acc-hi:#ff8a4f;--acc-lo:#c2410c;--ink:#f3ead9;--mute:#bcb0a0;--you:#ff5b1f;--opp:#6aa8e8;
+  --pnl:#221b16;--pnl-edge:#45372d;--disp:'Space Grotesk',sans-serif;--ui:'Space Mono',monospace;font-family:'Space Grotesk',sans-serif}
+#stage, #stage *{font-style:normal!important}
+#stage :is(.disp,.htitle,.ttl-word,.bmenu .mi,.vrow,.res-hero .disp,.banner .disp,.board .cell .v,.board .name input,.roster .lbl,.lp .n,.lp b,.water,.bug,.board .savebtn){font-family:'Space Grotesk',sans-serif!important;font-weight:700!important;letter-spacing:-.02em!important}
+#stage:not(.m) :is(.tg){letter-spacing:.1em}
+#stage :is(.cap,.ph,.key,.crumbs,.keybar,.board .cell .k,.ticker,.ttl-sub,.mi .soon,.tile .k,.sub,.chip){font-family:'Space Mono',monospace!important;text-transform:uppercase;letter-spacing:.1em!important}
+#stage :is(p,li,.legal,.vdesc,.desc,.inspect p,.dlg .sub,label,input,textarea){font-family:'Space Grotesk',sans-serif!important}
+/* the stripes from the site's header, across the top of every screen */
+#stage::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;z-index:60;pointer-events:none;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
+/* backgrounds: the dark deck, warm glows and the day's monsters (bg-monsters.js) */
+#stage .menubg{background:radial-gradient(900px 560px at 85% 8%,rgba(226,96,42,.20),transparent 70%),radial-gradient(800px 520px at 5% 85%,rgba(160,120,80,.13),transparent 70%),#17120f!important;filter:none!important;transform:none!important;overflow:hidden}
+.rwm{position:absolute;top:110px;width:640px;aspect-ratio:1;overflow:hidden;transform:translateX(-50%);opacity:.22;mix-blend-mode:screen;filter:sepia(.4);
+  -webkit-mask-image:radial-gradient(circle closest-side,#000 28%,rgba(0,0,0,.75) 71%,transparent);mask-image:radial-gradient(circle closest-side,#000 28%,rgba(0,0,0,.75) 71%,transparent)}
+.rwm img{position:absolute;width:131.56%;left:-15.94%;top:-35%}
+.rwm0{left:17%}.rwm1{left:50%}.rwm2{left:83%}
+#stage.m .rwm{width:min(112%,52vh);left:50%}#stage.m .rwm0{top:7%}#stage.m .rwm1{top:auto;bottom:0}#stage.m .rwm2{display:none}
+#stage :is(.rays,.water,.dust,.lamp){display:none!important}
+/* home: no slanted slabs, a straight dark sheet with the tape stripe down its edge */
+#s-title .slab{clip-path:none!important;width:960px!important;left:0!important;background:linear-gradient(180deg,rgba(23,18,15,.92),rgba(23,18,15,.82))!important}
+#s-title .slab2{clip-path:none!important;left:960px!important;width:14px!important;background:linear-gradient(90deg,#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)!important}
+.bmenu .mi{color:rgba(243,234,217,.32)!important;text-transform:none!important}
+#stage:not(.m) .bmenu .mi{font-size:78px!important}
+#stage:not(.m) .bmenu .mi.on{font-size:112px!important}
+.bmenu .mi.on{color:#f3ead9!important}
+.bmenu .mi.on::after{transform:none!important;width:18px!important;height:90px!important;border-radius:3px;background:linear-gradient(#ff5b1f 0 45%,#f59e0b 45% 75%,#f3ead9 75%)!important;box-shadow:none!important}
+.heroes .card{box-shadow:0 0 0 4px #f3ead9,0 40px 90px rgba(0,0,0,.85)!important}
+/* buttons: tape-player keys */
+#stage .gb{font-family:'Space Mono',monospace!important;font-weight:400!important;letter-spacing:.06em!important;color:#f3ead9}
+#stage:not(.m) .gb{font-size:19px!important}
+#stage .gb::before{transform:none!important;clip-path:none!important;border-radius:6px!important;background:#221b16!important;border:1px solid #4a3c31;box-shadow:0 5px 0 #0b0807!important}
+#stage .gb:hover::before{background:#2b221c!important;border-color:#8a7560;box-shadow:0 5px 0 #0b0807!important}
+#stage .gb:active{transform:translateY(3px)}
+#stage .gb.pri{color:#fff!important}
+#stage .gb.pri::before{background:#e8561c!important;border-color:#e8561c;box-shadow:0 5px 0 #7c2a08!important}
+#stage .gb.pri:hover::before{background:#f0642a!important}
+#stage .gb.on::before{background:#f3ead9!important;border-color:#f3ead9}
+#stage .gb.on{color:#17120f!important}
+#stage .gb .shine{display:none}
+#stage .key{border-radius:3px;background:rgba(0,0,0,.3);color:#f3ead9;box-shadow:none;font:700 13px 'Space Mono'}
+#stage .tg{transform:none!important;border-radius:3px!important;border:1px solid rgba(243,234,217,.25);background:transparent!important;color:#f3ead9}
+#stage .tg.hot{background:#e8561c!important;border-color:#e8561c;color:#fff!important}
+/* panels: the site's cards, a dark sheet with the orange and amber lines on top */
+#stage .pn::before{border-radius:6px!important;background:#221b16!important;box-shadow:inset 0 0 0 1px #45372d,0 24px 50px rgba(0,0,0,.5)!important;backdrop-filter:none!important}
+#stage .pn::after{inset:0 0 auto 0!important;width:auto!important;height:7px!important;border-radius:6px 6px 0 0;opacity:1!important;background:linear-gradient(#ff5b1f 0 3px,transparent 3px 4px,#f59e0b 4px 7px)!important}
+#stage .ph{color:#f59e0b!important;border-bottom-color:#45372d!important}
+#stage .ph::before{transform:none!important;border-radius:2px;background:linear-gradient(#ff5b1f 0 50%,#f59e0b 50%)!important}
+#stage .vrow{text-transform:none!important}
+#stage:not(.m) .vrow{font-size:36px!important}
+#stage .vrow.on{background:#f3ead9!important;color:#17120f!important}
+#stage .vrow .blocks i{transform:none!important;border-radius:2px}
+#stage .vdesc{border-left:0!important;border-radius:6px;background:#221b16!important;box-shadow:inset 0 0 0 1px #45372d}
+/* phone home: the menu as tape keys */
+#stage.m #mainMenu .mi{font-family:'Space Mono',monospace!important;font-weight:400!important;font-size:18px!important;letter-spacing:.06em!important;color:#f3ead9!important}
+#stage.m #mainMenu .mi::before{transform:none!important;border-radius:6px!important;background:#221b16!important;border:1px solid #4a3c31;box-shadow:0 5px 0 #0b0807!important}
+#stage.m #mainMenu .mi[data-go=mode]{font-size:24px!important;color:#fff!important}
+#stage.m #mainMenu .mi[data-go=mode]::before{background:#e8561c!important;border-color:#e8561c;box-shadow:0 5px 0 #7c2a08!important}
+#stage.m #mainMenu .mi.lock{color:rgba(243,234,217,.45)!important}
+#stage.m #mainMenu .mi .soon{font-family:'Space Mono',monospace!important;font-size:10px!important}
+#stage.m .heroes .card,#stage.m .mhero .card{box-shadow:0 0 0 3px #f3ead9,0 20px 40px rgba(0,0,0,.8)!important}
+/* deck builder top bar (Zack, 2026-11-29: "this nav bar needs to be entirely clean and comfortable"): one calm row, small
+   labels on one line, modest numbers, and Save as a key the size of the others, in orange */
+#stage:not(.m) .board{height:112px;align-items:center;padding-left:200px;background:#17120f;border-bottom:0;box-shadow:inset 0 -6px 0 transparent}
+#stage:not(.m) .board::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(#ff5b1f 0 2px,transparent 2px 3px,#f59e0b 3px 6px)}
+#stage:not(.m) .board .cell{padding:0 22px;height:64px;justify-content:center;gap:6px;border-right:1px solid #2e251f}
+#stage:not(.m) .board .cell .k{font:400 12px 'Space Mono',monospace!important;letter-spacing:.12em!important;color:#f59e0b;white-space:nowrap}
+#stage:not(.m) .board .cell .v{font:700 32px/1 'Space Grotesk',sans-serif!important;letter-spacing:-.01em!important;white-space:nowrap}
+#stage:not(.m) .board .cell.name{min-width:340px}
+#stage:not(.m) .board .name input{font:700 30px/1.1 'Space Grotesk',sans-serif!important;letter-spacing:-.01em!important;text-transform:none;width:100%;max-width:520px}
+#stage:not(.m) .board .act{gap:8px;padding:0 14px}
+#stage:not(.m) .board .act .gb{height:44px;font-size:15px!important;padding:0 14px}
+#stage .board .savebtn{align-self:center;height:44px;margin:0 24px 0 4px;padding:0 26px;border-radius:6px;border:1px solid #e8561c;background:#e8561c;color:#fff;
+  font:400 15px 'Space Mono',monospace!important;letter-spacing:.08em!important;text-transform:uppercase;box-shadow:0 4px 0 #7c2a08}
+#stage .board .savebtn:hover{background:#f0642a}
+#stage .board .savebtn:active{transform:translateY(3px);box-shadow:0 1px 0 #7c2a08}
+#stage.m .board .savebtn{height:36px;padding:0 16px;font-size:13px!important;margin:0}
+#stage.m .board .cell .k{font-family:'Space Mono',monospace!important;letter-spacing:.1em!important}
+#stage.m .board .name input{font-family:'Space Grotesk',sans-serif!important;font-weight:700;text-transform:none}
+#stage.m .board .cell .v{font-family:'Space Grotesk',sans-serif!important;font-weight:700}
+/* phone deck builder tabs as keys (the last slanted bits) */
+#stage.m .mbtabs button{transform:none!important;border-radius:6px!important;background:#221b16!important;border:1px solid #4a3c31!important;box-shadow:0 4px 0 #0b0807;color:#f3ead9!important;font:400 13px 'Space Mono',monospace!important;letter-spacing:.06em!important}
+#stage.m .mbtabs button.on{background:#f3ead9!important;border-color:#f3ead9!important;color:#17120f!important;transform:translateY(2px)!important;box-shadow:0 1px 0 #0b0807}
+#stage.m .mbtabs button span,#stage.m .mbtabs button *{transform:none!important}
+/* deck builder: the deck panel's headings and the status line in the site's type */
+#stage .roster .lbl{font:700 34px/1 'Space Grotesk',sans-serif!important;letter-spacing:-.02em!important;text-transform:none!important;color:#f3ead9!important}
+#stage .roster .stat{font:400 13px 'Space Mono',monospace!important;letter-spacing:.06em!important;text-transform:uppercase}
+#stage .roster .extra .xl{font:400 12px 'Space Mono',monospace!important;letter-spacing:.12em!important;color:#f59e0b!important;white-space:nowrap}
+#stage .roster .dropme b{font:700 30px 'Space Grotesk',sans-serif!important;letter-spacing:-.01em!important;text-transform:none!important}
+#stage .bstat{font:700 17px 'Space Mono',monospace!important;letter-spacing:.04em!important}
+#stage .bstat i{color:rgba(243,234,217,.45)}
+#stage .keybar{font-family:'Space Mono',monospace!important;font-weight:400!important;font-size:14px!important;letter-spacing:.06em!important}
+#stage.m .roster .lbl{font-size:22px!important}
+#stage.m .roster .dropme b{font-size:22px!important}
+#stage.m .bstat{font-size:13px!important}
+/* table picker ("Choose your table") in the site look (Zack, 2026-11-29) */
+#stage .bpick{background:radial-gradient(900px 560px at 85% 8%,rgba(226,96,42,.20),transparent 70%),radial-gradient(800px 520px at 5% 85%,rgba(160,120,80,.13),transparent 70%),#17120f}
+#stage .bpick::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;z-index:2;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
+#stage .bptitle{font:700 64px/1 'Space Grotesk',sans-serif!important;letter-spacing:-.02em!important;text-transform:none!important;color:#f3ead9}
+#stage .bptitle small{font:400 20px 'Space Grotesk',sans-serif!important;color:#bcb0a0;margin-top:10px}
+#stage .bpimg{outline:1px solid #45372d;border-radius:6px;overflow:hidden}
+#stage .bptag{border-radius:4px;font:400 14px 'Space Mono',monospace!important;letter-spacing:.1em!important;color:#f3ead9;background:rgba(23,18,15,.85);border:1px solid #4a3c31}
+#stage .bpnm{font:700 54px/1 'Space Grotesk',sans-serif!important;letter-spacing:-.02em!important;text-transform:none!important;color:#f3ead9}
+#stage .bpds{font-family:'Space Grotesk',sans-serif!important;color:#e6dccd}
+#stage .bpuse{transform:none!important;height:56px;padding:0 30px;border-radius:6px;border:1px solid #e8561c;background:#e8561c;color:#fff;box-shadow:0 5px 0 #7c2a08;
+  font:400 18px 'Space Mono',monospace!important;letter-spacing:.08em!important;text-transform:uppercase}
+#stage .bpuse span{transform:none!important}
+#stage .bpuse:hover{filter:none;background:#f0642a;transform:none!important}
+#stage .bpuse:active{transform:translateY(3px)!important;box-shadow:0 2px 0 #7c2a08}
+#stage .bpuse.inuse{background:#f3ead9;border-color:#f3ead9;color:#17120f;box-shadow:0 2px 0 #0b0807;transform:translateY(3px)!important}
+#stage .bplbl{font:400 15px 'Space Mono',monospace!important;letter-spacing:.1em!important;color:#f59e0b}
+#stage .bpt{outline:1px solid #45372d;border-radius:5px;overflow:hidden}
+#stage .bpt.on{outline:3px solid #ff5b1f;box-shadow:none}
+#stage .bpt b{font:700 18px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#f3ead9}
+#stage .bpt .ck{background:#ff5b1f}
+#stage .bpt .ck svg{stroke:#fff}
+#stage .bpkeys{background:#17120f;border-top:0;box-shadow:inset 0 3px 0 #2e251f;font:400 14px 'Space Mono',monospace!important;letter-spacing:.06em!important;color:#bcb0a0}
+#stage .bpkeys kbd{border-radius:4px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 2px 0 #0b0807;font:400 13px 'Space Mono',monospace!important;color:#f3ead9}
+#stage.m .bptitle{font-size:32px!important}
+#stage.m .bptitle small{font-size:14px!important}
+#stage.m .bpnm{font-size:30px!important}
+#stage.m .bpt b{font-size:13px!important}
+#stage.m .bpuse{height:52px;justify-content:center;font-size:16px!important}
+#stage.m .bplbl{font-size:12px!important}
+/* Settings: the Table row's Change button and preview, as keys */
+#stage .bchg{transform:none!important;border-radius:6px;background:#e8561c;color:#fff;box-shadow:0 4px 0 #7c2a08;font:400 15px 'Space Mono',monospace!important;letter-spacing:.08em!important;text-transform:uppercase}
+#stage .bchg *{transform:none!important}
+#stage .vrow:hover .bchg,#stage .vrow.on .bchg{box-shadow:0 4px 0 #7c2a08,0 0 0 2px #17120f}
+#stage.m .bchg{font-size:13px!important}
+#stage .vrow .bthumb{outline:1px solid #4a3c31;border-radius:5px}
+#stage .vrow .bthumb:hover{outline-color:#ff5b1f;transform:scale(1.04)!important}
+#stage .vrow .bthumb b{font:400 12px 'Space Mono',monospace!important;letter-spacing:.06em!important}
+/* What's new */
+#stage .rnhead b{font:700 24px 'Space Grotesk',sans-serif!important;letter-spacing:-.01em!important;color:#ff7a3d}
+#stage .rnhead i{font-family:'Space Mono',monospace;border-radius:4px}
+/* Tiles (Zack, 2026-11-29: option C, "art and plate"; mock-ups in mockups/mode-tiles/): every art tile (Duel modes, format pick,
+   Draft pools, Random and Jank themes) shows its art full size under the site's orange and amber lines, a cream name plate,
+   the blurb under it, and its number or tag as a key in the corner */
+#stage .fmt{border-radius:8px!important;clip-path:none!important;background:#221b16!important;opacity:1;filter:none;transform:none}
+#stage .fmt::after,#stage .fmt.sel::after{content:""!important;inset:0 0 auto 0!important;height:7px!important;clip-path:none!important;border-radius:8px 8px 0 0!important;box-shadow:none!important;filter:none!important;
+  background:linear-gradient(#ff5b1f 0 3px,transparent 3px 4px,#f59e0b 4px 7px)!important;opacity:1!important;z-index:3!important}
+#stage .fmt::before{background:linear-gradient(180deg,transparent 35%,rgba(23,18,15,.92) 80%)!important}
+#stage .fmt .art{top:7px!important}
+#stage .fmt.sel,#stage .fmt:not(.lock):hover{box-shadow:0 0 0 3px #ff5b1f,0 20px 50px rgba(0,0,0,.55)!important}
+#stage .fmt.sel{transform:translateY(-6px)!important}
+#stage .fmt h3{display:inline-block;background:#f3ead9;color:#17120f!important;border-radius:5px;padding:.12em .32em .16em;box-shadow:0 5px 0 #0b0807;
+  font-family:'Space Grotesk',sans-serif!important;font-weight:700!important;letter-spacing:-.02em!important;text-transform:none!important;line-height:1.05!important}
+#stage .fmt p{color:#e6dccd!important}
+#stage .fmt .tg,#stage .fmt .tg.hot,#stage .fmt .tg:not(.hot){transform:none!important;border-radius:5px!important;background:#221b16!important;border:1px solid #4a3c31;box-shadow:0 4px 0 #0b0807;color:#f3ead9!important;
+  font:400 13px 'Space Mono',monospace!important;letter-spacing:.08em!important;padding:6px 10px!important}
+#stage .fmt.lock{opacity:1!important;filter:none!important}
+#stage .fmt.lock .art{filter:grayscale(.85) brightness(.55)}
+#stage .fmt.lock h3{background:#a89c8d}
+#stage .fmt.lock::after{background:linear-gradient(#6b5d50 0 3px,transparent 3px 4px,#4a3c31 4px 7px)!important}
+/* plate sizes per screen (the old big titles become a plate of about half the size) */
+#stage:not(.m) .fmt h3{font-size:56px!important}
+#stage:not(.m) .moderow .fmt h3{font-size:38px!important}
+#stage:not(.m) .draft .drow .fmt h3{font-size:44px!important}
+#stage:not(.m) .draft .dgrp .drow .fmt h3{font-size:28px!important}
+#stage:not(.m) .draft .rndrow .fmt h3{font-size:28px!important}
+#stage:not(.m) .draft .tscroll .rndrow .fmt h3{font-size:24px!important}
+#stage:not(.m) .fmt p{margin-top:14px!important}
+#stage.m .fmt h3{font-size:28px!important}
+#stage.m .moderow .fmt h3{font-size:22px!important}
+#stage.m .draft .drow .fmt h3{font-size:22px!important}
+#stage.m .draft .rndrow .fmt h3,#stage.m .draft .tscroll .rndrow .fmt h3{font-size:17px!important}
+#stage.m .fmt p{margin-top:8px!important}
+#stage.m .fmt .tg{font-size:10px!important;padding:4px 7px!important}
+/* bigger monsters (Zack, 2026-11-29: "make them bigger so they take up most of the screen like they are on the hub") */
+#stage:not(.m) .rwm{width:1060px;top:10px;opacity:.24}
+#stage:not(.m) .rwm0{left:14%}#stage:not(.m) .rwm1{left:50%}#stage:not(.m) .rwm2{left:86%}
+#stage.m .rwm{width:150%;left:50%;opacity:.24}
+#stage.m .rwm0{top:0}#stage.m .rwm1{top:auto;bottom:-10%}
+/* side by side (Zack, 2026-11-29: "too meshed together... next to each other and blend much better"): each monster gets its
+   own third of the screen at full height (phones: its own half), its art window cropped to fill it, edges faded into the next */
+#stage .rwm{top:0!important;bottom:0;height:100%;aspect-ratio:auto!important;transform:none!important;opacity:.26;
+  -webkit-mask-image:radial-gradient(ellipse 50% 52% at 50% 46%,#000 30%,rgba(0,0,0,.55) 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 52% at 50% 46%,#000 30%,rgba(0,0,0,.55) 62%,transparent 100%)}
+#stage .rwm img{height:185%;width:auto;left:50%;top:-34%;transform:translateX(-50%)}
+#stage:not(.m) .rwm{width:33.4%!important}
+#stage:not(.m) .rwm0{left:0!important}#stage:not(.m) .rwm1{left:33.3%!important}#stage:not(.m) .rwm2{left:66.6%!important;display:block}
+#stage.m .rwm{width:100%!important;left:0!important;height:50%}
+#stage.m .rwm0{top:0!important}#stage.m .rwm1{top:50%!important;bottom:auto}#stage.m .rwm2{display:none}
+/* no ovals (Zack, 2026-11-29: "still looks awkward. maybe its the ovals"): each monster is a full-height column that fades
+   only at its sides and toward the bottom, the columns overlapping a little so the three read as one wide strip */
+#stage .rwm{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(180deg,#000 0,#000 50%,transparent 96%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(180deg,#000 0,#000 50%,transparent 96%);
+  -webkit-mask-composite:source-in;mask-composite:intersect;opacity:.28}
+#stage:not(.m) .rwm{width:40%!important}
+#stage:not(.m) .rwm0{left:-4%!important}#stage:not(.m) .rwm1{left:30%!important}#stage:not(.m) .rwm2{left:64%!important}
+#stage.m .rwm{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 72%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 72%,transparent 100%);height:56%}
+#stage.m .rwm1{top:44%!important}
+/* a bit darker, more subtle (Zack, 2026-11-29) */
+#stage .rwm{opacity:.17!important}
+#stage .menubg{background:radial-gradient(900px 560px at 85% 8%,rgba(226,96,42,.13),transparent 70%),radial-gradient(800px 520px at 5% 85%,rgba(160,120,80,.08),transparent 70%),#130f0c!important}
+#stage .bpick{background:radial-gradient(900px 560px at 85% 8%,rgba(226,96,42,.13),transparent 70%),#130f0c}
+/* a bit darker again (Zack, 2026-11-29) */
+#stage .rwm{opacity:.12!important}
+#stage .menubg{background:radial-gradient(900px 560px at 85% 8%,rgba(226,96,42,.09),transparent 70%),radial-gradient(800px 520px at 5% 85%,rgba(160,120,80,.05),transparent 70%),#100c0a!important}
+#stage .bpick{background:radial-gradient(900px 560px at 85% 8%,rgba(226,96,42,.09),transparent 70%),#100c0a}
