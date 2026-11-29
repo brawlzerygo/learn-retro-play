@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=207';
-import * as S from './sfx.js?v=207';
-import * as FX from './fx.js?v=207';
-import { Board, layoutOf, matChoice } from './boards.js?v=207';
-import { NOTES, verLabel } from './notes.js?v=207';
-import { paintMenuBg } from './menubg.js?v=207';
+import { Table } from './table.js?v=219';
+import * as S from './sfx.js?v=219';
+import * as FX from './fx.js?v=219';
+import { Board, layoutOf, matChoice } from './boards.js?v=219';
+import { NOTES, verLabel } from './notes.js?v=219';
+import { paintMenuBg } from './menubg.js?v=219';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -98,8 +98,8 @@ if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 const toStage = e => { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; };
 
 /* ---------- settings ---------- */
-const SET = Object.assign({ vol: 50, speed: 'relaxed', hintLimit: '3', muted: false, theme: 'broadcast', table: 'rewind' }, JSON.parse(localStorage.getItem('lrplay:set') || '{}'));
-const saveSet = () => localStorage.setItem('lrplay:set', JSON.stringify(SET));
+const SET = Object.assign({ vol: 50, speed: 'relaxed', hintLimit: '3', muted: false, theme: 'broadcast', table: 'rewind', share: true }, JSON.parse(localStorage.getItem('lrplay:set') || '{}'));
+const saveSet = () => { localStorage.setItem('lrplay:set', JSON.stringify(SET)); if (SET.share === false) localStorage.removeItem('lrplay:pid'); };   // Link my duels off: forget the random id
 const SPEED = { relaxed: 1.15, normal: 1.05, fast: 0.55, instant: 0.04 };   // a touch slower card moves (Zack, 2026-11-25: "slow down the card action animations just slightly")
 const GAP = { relaxed: 1.6, normal: 1, fast: 0.55, instant: 0.04 };
 const BEAT = { relaxed: 1100, normal: 450, fast: 160, instant: 0 };   // ms after each computer play
@@ -111,10 +111,11 @@ const SETROWS = [
   { k: 'hintLimit', name: 'Hints per duel', vals: ['off', '1', '3', '5', 'unlimited'], lab: v => v, desc: 'A hint shows the strongest play and why it beats the next best, like the hint button on a chess site.' },
   { k: 'vol', name: 'Sound effects', vals: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], blocks: true, desc: 'How loud cards, summons and battles are.' },
   { k: 'muted', name: 'Sound', vals: [false, true], lab: v => v ? 'off' : 'on', desc: 'Turn every sound on or off.' },
+  { k: 'share', name: 'Link my duels', tip: true, vals: [true, false], lab: v => v ? 'on' : 'off', desc: 'Finished duels (decks and moves) are sent to Learn Retro and used only to improve the computer\'s decisions.', link: ['https://learnretro.com/privacy/', 'More on the privacy page'] },
   { k: 'table', name: 'Table', vals: ['rewind', 'rune', 'dragon', 'caster', 'fiend', 'light', 'dark'], lab: v => ({ rewind: 'Rewind', rune: 'Runestone', dragon: 'Dragon', caster: 'Spellcaster', fiend: 'Fiend', light: 'Light', dark: 'Dark' })[v] || 'Rewind', desc: 'The world your duels are played in. Every board reacts to each play.' },   // boards.js (Zack, 2026-11-26: picked Rewind and Runestone, then the themed boards but Toon; Card Shop retired, Rewind the default)
 ];
 if (!SETROWS.find(r => r.k === 'table').vals.includes(SET.table)) SET.table = 'rewind';   // Card Shop retired (2026-11-26): its players move to Rewind
-let setRow = 0;
+let setRow = 0, tipOpen = -1;   // tipOpen: the row whose info tooltip is open (opens on click only; Zack, 2026-11-29)
 // themes share one layout; a class on the stage swaps the look (css/rewind.css)
 // Rewind is in the back pocket (Zack, 2026-11-24): Broadcast always; set REWIND_PICKER true to bring back the Settings row and the T key
 const REWIND_PICKER = false;
@@ -124,8 +125,9 @@ applyTheme();
 function renderSettings() {
   $('#setList').innerHTML = SETROWS.map((r, i) => { const v = SET[r.k] != null ? SET[r.k] : r.vals[0];
     const val = r.blocks ? `<span class="blocks">${r.vals.slice(1).map(x => `<i class="${x <= v ? 'f' : ''}"></i>`).join('')}</span><span class="vn">${v}</span>` : `<span class="vt">${r.lab(v)}</span>`;
-    return `<div class="vrow ${i === setRow ? 'on' : ''}" data-i="${i}"><span>${r.name}</span><span class="dots"></span>${r.k === 'table' ? `<span class="bthumb" data-prev="1" style="background-image:url(${prevImg(v, 1)})"></span><span class="val tval"><span class="vt">${r.lab(v)}</span><span class="bchg" data-prev="1">Change</span></span></div>` : `<span class="val"><span class="arr" data-d="-1"><svg><use href="#i-tl"/></svg></span>${val}<span class="arr" data-d="1"><svg><use href="#i-tr"/></svg></span>${r.soon ? `<span class="soonv">${r.soon}</span>` : ''}</span></div>`}`; }).join('');
-  $('#setDesc').textContent = SETROWS[setRow].desc + (SETROWS[setRow].k === 'table' ? ` ${TAP()[0].toUpperCase() + TAP().slice(1)} the row to see every table${MOBILE ? '' : ' (or press Enter)'}.` : '');
+    return `<div class="vrow ${i === setRow ? 'on' : ''}" data-i="${i}"><span>${r.name}${r.tip ? `<span class="vtip${tipOpen === i ? ' open' : ''}" tabindex="0" role="button" aria-expanded="${tipOpen === i}" aria-label="About this setting">i<span class="vtipbox">${esc(r.desc)} <a href="${r.link[0]}" target="_blank" rel="noopener">${r.link[1]}</a></span></span>` : ''}</span><span class="dots"></span>${r.k === 'table' ? `<span class="bthumb" data-prev="1" style="background-image:url(${prevImg(v, 1)})"></span><span class="val tval"><span class="vt">${r.lab(v)}</span><span class="bchg" data-prev="1">Change</span></span></div>` : `<span class="val"><span class="arr" data-d="-1"><svg><use href="#i-tl"/></svg></span>${val}<span class="arr" data-d="1"><svg><use href="#i-tr"/></svg></span>${r.soon ? `<span class="soonv">${r.soon}</span>` : ''}</span></div>`}`; }).join('');
+  const sr = SETROWS[setRow];
+  $('#setDesc').innerHTML = esc(sr.desc) + (sr.k === 'table' ? ` ${TAP()[0].toUpperCase() + TAP().slice(1)} the row to see every table${MOBILE ? '' : ' (or press Enter)'}.` : '') + (sr.link ? ` <a href="${sr.link[0]}" target="_blank" rel="noopener">${sr.link[1]}</a>` : '');
 }
 // the board preview (Zack, 2026-11-26: "a preview option in the settings so players can see a preview of the board"): a still of each table,
 // the phone one on phones (assets/scenes/prev-<id>[-m].jpg, frames from tools/record.mjs duel clips)
@@ -178,7 +180,9 @@ function changeSetting(i, d) {
   if (r.k === 'vol') S.setVolume(SET.vol / 100); if (r.k === 'muted') S.setMuted(SET.muted); if (r.k === 'speed' && table) table.speed = SPEED[SET.speed]; if (r.k === 'theme') applyTheme(); if (r.k === 'table' && table) rebuildTable();
   S.play('click'); renderSettings();
 }
-$('#setList').onclick = e => { const row = e.target.closest('[data-i]'); if (!row) return; setRow = +row.dataset.i; if (SETROWS[setRow].k === 'table') { renderSettings(); boardPicker(); return; } const a = e.target.closest('[data-d]'); if (a) changeSetting(setRow, +a.dataset.d); else { S.play('hover'); renderSettings(); } };
+document.addEventListener('click', e => { if (tipOpen >= 0 && !e.target.closest('.vtip')) { tipOpen = -1; if ($('#setList')) renderSettings(); } }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && tipOpen >= 0) { tipOpen = -1; renderSettings(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+$('#setList').onclick = e => { if (e.target.closest('a')) return; const row = e.target.closest('[data-i]'); if (!row) return; setRow = +row.dataset.i; if (e.target.closest('.vtipbox')) return; if (e.target.closest('.vtip')) { tipOpen = tipOpen === setRow ? -1 : setRow; renderSettings(); return; }  /* the info icon: click opens or closes its tooltip */ if (SETROWS[setRow].k === 'table') { renderSettings(); boardPicker(); return; } const a = e.target.closest('[data-d]'); if (a) changeSetting(setRow, +a.dataset.d); else { S.play('hover'); renderSettings(); } };
 renderSettings();
 
 /* ---------- data ---------- */
@@ -192,10 +196,10 @@ const tileBg = id => TILE_ART.has(+id) ? `<div class="art" style="background-ima
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=207');
+const W = new Worker('js/worker.js?v=219');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
-W.onmessage = e => { const m = e.data; if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'report') reportForm(m.data); else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
+W.onmessage = e => { const m = e.data; if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
 
 /* ---------- screens ---------- */
 let cur = 'title';
@@ -802,9 +806,9 @@ async function rebuildTable() {
   await makeTable(); table.speed = SPEED[SET.speed];
   if (D && D.view) { D.piles = {}; reconcile(D.view); renderChain(); if (D.prompt) setPrompt(D.prompt); }
 }
-async function startDuel() {
-  const f = SEL.fmt, s = SEL[f];
-  const youDeck = deckByKey(f, s.you), cpuDeck = deckByKey(f, s.cpu); if (!youDeck || !cpuDeck) { show('deck'); return; }
+async function startDuel(rp) {
+  const f = rp ? rp.format : SEL.fmt, s = SEL[f];
+  const youDeck = rp ? rp.decks[0] : deckByKey(f, s.you), cpuDeck = rp ? rp.decks[1] : deckByKey(f, s.cpu); if (!youDeck || !cpuDeck) { show('deck'); return; }
   show('load'); $('#loadTxt').textContent = 'Shuffling…'; $('#loadSub').textContent = `${youDeck.name} vs ${cpuDeck.name} · ${f === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}`;
   S.play('shuffle');
   await ensureTable();
@@ -813,8 +817,8 @@ async function startDuel() {
     { hand: ['Black Luster Soldier - Envoy of the Beginning', 'Jinzo', 'Mystical Space Typhoon', 'Sinister Serpent'], m: ['Sangan'], gy: ['Shining Angel', 'Mystic Tomato'], turn: 2 },
     { m: ['Airknight Parshath', { n: 'Spirit Reaper', pos: 'def' }], st: [{ n: 'Sakuretsu Armor', pos: 'set' }], hand: ['Scapegoat', 'Book of Moon'] }] : null;
   // ?board=<JSON [yours, theirs]> (testing only: reproduce a reported position, the engine's cfg.board format; you go first)
-  let BOARD = DEMO; try { const b = new URLSearchParams(location.search).get('board'); if (b) BOARD = JSON.parse(b); } catch (e) { toast('That board is not valid JSON.'); }
-  const first = BOARD ? 0 : Math.random() < 0.5 ? 0 : 1;
+  let BOARD = rp ? rp.board : DEMO; if (!rp) try { const b = new URLSearchParams(location.search).get('board'); if (b) BOARD = JSON.parse(b); } catch (e) { toast('That board is not valid JSON.'); }
+  const first = rp ? rp.first || 0 : BOARD ? 0 : Math.random() < 0.5 ? 0 : 1;
   const coin = $('#coin'); coin.className = 'coin ' + (first === 0 ? 'heads' : 'tails'); coin.style.animation = 'none'; void coin.offsetWidth; coin.style.animation = '';
   await sleep(1450); $('#loadTxt').textContent = first === 0 ? 'You go first' : 'The computer goes first'; S.play('turn');
   await sleep(1100);
@@ -833,7 +837,43 @@ async function startDuel() {
   D.hintsUsed = 0; hintButton();
   setPrompt(null);
   show('duel');
-  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: SEL.level, board: BOARD, seed: Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE });
+  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, board: BOARD, seed: rp ? rp.seed : Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE, replay: rp ? { history: rp.history, pzs: rp.pzs, standbyWin: !!rp.standbyWin } : null });
+  if (rp) replayBar(rp);
+}
+
+/* ---------- replays of saved duels (localhost only; Zack, 2026-11-29: "are we able to see replays of all duels?") ----------
+   node tools/duels.mjs get <id> saves a duel to play/.duels/<id>.json; open http://localhost:8801/?replay=<id> to watch it on the real
+   board: Next (→), Play/Pause (Space), x10 (Shift+→), Restart. The computer's hand and Set cards are listed, with the next move. */
+const RPL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('replay');
+let RP = null;
+if (RPL) (async () => {
+  try { const r = await (await fetch('.duels/' + encodeURIComponent(RPL) + '.json?t=' + Date.now())).json(); const d = r.data ? JSON.parse(r.data) : r;
+    await readyP; await sleep(300); RP = { ...d, play: false, info: null }; startDuel(RP); }
+  catch (e) { toast('Could not load replay ' + RPL + ': ' + e.message, 8000); }
+})();
+function replayBar(rp) {
+  let bar = $('#rplBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'rplBar'; document.body.appendChild(bar); }
+  bar.style.cssText = 'position:fixed;z-index:9999;left:12px;top:12px;max-width:430px;background:rgba(16,12,10,.94);color:#f3ead9;border:1px solid #4a3c31;border-radius:8px;padding:10px 12px;font:13px/1.45 "Space Mono",monospace;box-shadow:0 6px 0 #0b0807';
+  bar.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button data-r="next">Next</button><button data-r="play">Play</button><button data-r="ten">x10</button><button data-r="restart">Restart</button></div><div id="rplTxt"></div>`;
+  bar.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:inherit;padding:4px 10px;border-radius:5px;border:0;background:#e8561c;color:#fff;cursor:pointer'; });
+  bar.onclick = e => { const k = e.target.dataset && e.target.dataset.r; if (k) replayCmd(k); };
+  addEventListener('keydown', e => { if (!RP) return; if (e.key === 'ArrowRight') { e.preventDefault(); replayCmd(e.shiftKey ? 'ten' : 'next'); } else if (e.key === ' ') { e.preventDefault(); replayCmd('play'); } }, true);
+  const who = `${esc(rp.decks[0].name)} (player) vs ${esc(rp.decks[1].name)} (computer, ${esc(levelName(rp.level))})`;
+  $('#rplTxt').innerHTML = who;
+  rp.who = who;
+}
+function replayCmd(k) {
+  if (!RP) return;
+  if (k === 'restart') { location.reload(); return; }
+  if (k === 'play') { RP.play = !RP.play; const b = document.querySelector('#rplBar [data-r=play]'); if (b) b.textContent = RP.play ? 'Pause' : 'Play'; if (RP.play) replayTick(); return; }
+  W.postMessage({ type: 'step', n: k === 'ten' ? 10 : 1 });
+}
+function replayTick() { if (!RP || !RP.play) return; if (D && !D.busy && !D.q.length) { if (RP.info && (RP.info.over || RP.info.i >= RP.info.total)) { RP.play = false; return; } W.postMessage({ type: 'step', n: 1 }); } setTimeout(replayTick, 700); }
+function replayInfo(m) {
+  if (!RP) return; RP.info = m; const t = $('#rplTxt'); if (!t) return;
+  const list = a => a.length ? a.map(esc).join(', ') : 'none';
+  t.innerHTML = `${RP.who}<br>Move ${m.i} of ${m.total} · turn ${m.turn}, ${esc(m.phase || '')}${m.over ? ' · <b>duel over</b>' : ''}<br>Computer's hand: ${list(m.cpuHand)}<br>Computer's Set cards: ${list(m.cpuSet)}` +
+    (m.next ? `<br><span style="color:#f59e0b">Next: ${m.next.p === 0 ? 'player' : 'computer'} · ${esc(m.next.text)} → ${esc(m.next.pick)}</span>` : '');
 }
 
 /* ---------- updates from the host, one at a time ---------- */
@@ -1444,6 +1484,17 @@ for (const bg of $$('.menubg')) (self.LR_BG_TODAY || []).forEach((src, i) => { c
    is play/server/report-worker.js on Cloudflare; with no address set, the buttons stay hidden. */
 const REPORT_URL = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('report')) || 'https://learn-retro-report.brawlzerygo.workers.dev';
 { const b = $('#resReport'); if (b) { b.hidden = !REPORT_URL; b.onclick = () => openReport(); } }
+// saved duels (Zack, 2026-11-29: "yes build it with the random id"): every finished duel goes to the same Worker (POST /duel) unless
+// (Zack, 2026-11-29: "if its on, we get their duels and random id, but if its off, no random id"): Settings > Link my duels adds pid,
+// a random id made once in this browser, so one player's duels can be read together; off sends the duel with no id and forgets the id
+// local copies (tests, recordings) only save to a local receiver given with ?report=, never to the live one
+const SAVE_OK = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !!new URLSearchParams(location.search).get('report');
+function playerId() { let id = localStorage.getItem('lrplay:pid'); if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem('lrplay:pid', id); } return id; }
+function saveDuel(data) {
+  const over = D && D.saveOver; if (!over) return; D.saveOver = null;
+  const body = { ...data, pid: SET.share !== false ? playerId() : '', level: SEL.level, result: over.winner === 0 ? 'win' : over.winner === -1 ? 'draw' : 'loss', why: over.why || '', device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web' };
+  fetch(REPORT_URL + '/duel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: body.history.length < 2500 }).catch(() => {});
+}
 function openReport() { if (!D || !REPORT_URL) return; S.play('click'); W.postMessage({ type: 'report' }); }
 function seenCards() {
   const ids = [...D.seen];
@@ -1645,6 +1696,7 @@ async function endDuel(over) {
   $('#resHero').innerHTML = `<div class="cap mute" style="font-size:18px">Turn ${D.turn} · ${D.fmt === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}</div><div class="disp">${win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat'}</div><p>${esc(whyText(over, win))}</p>`;
   const tiles = [[lpYou, 'Your Life Points left'], [st.summons, 'Your summons'], [D.turn, 'Turns played'], [st.destroyed, "Computer's cards destroyed"], [st.chains, 'Cards and effects you activated'], [st.biggest, 'Biggest hit']];
   $('#resTiles').innerHTML = tiles.map(([n, l]) => `<div class="tile pn"><div class="n disp">${n}</div><div class="l">${l}</div></div>`).join('');
+  if (REPORT_URL && SAVE_OK) { D.saveOver = over; W.postMessage({ type: 'report', for: 'save' }); }
   renderReview(D.summary || null); if (D.summary) recordMatch(over, D.summary); else setTimeout(() => { if (D && !D.recorded && D.over === over) recordMatch(over, null); }, 60000);
   show('results');
 }
@@ -2387,7 +2439,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=207 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=219 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   p.innerHTML = `<h3 class="disp">What's new</h3><div class="rnlist">${NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
