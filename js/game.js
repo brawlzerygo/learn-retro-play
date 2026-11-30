@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=244';
-import * as S from './sfx.js?v=244';
-import * as FX from './fx.js?v=244';
-import { Board, layoutOf, matChoice } from './boards.js?v=244';
-import { NOTES, verLabel } from './notes.js?v=244';
-import { paintMenuBg } from './menubg.js?v=244';
+import { Table } from './table.js?v=286';
+import * as S from './sfx.js?v=286';
+import * as FX from './fx.js?v=286';
+import { Board, layoutOf, matChoice } from './boards.js?v=286';
+import { NOTES, verLabel } from './notes.js?v=286';
+import { paintMenuBg } from './menubg.js?v=286';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -198,7 +198,7 @@ const tileBg = id => TILE_ART.has(+id) ? `<div class="art" style="background-ima
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=244');
+const W = new Worker('js/worker.js?v=286');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -315,8 +315,12 @@ async function renderDecks() {
     || (SEL.tier === 'my' ? '<div class="mute" style="font-size:20px;padding:20px">No decks of your own yet. Build one in the Deck Builder.</div>' : '');
   $('#deckList').onclick = e => { const el = e.target.closest('[data-deck]'); if (!el) return; const r = info.get(el.dataset.deck);
     if (el.classList.contains('off')) { S.play('error'); toast(r.problems && r.problems.length ? r.problems[0] : 'This deck has cards the engine can\'t play yet: ' + r.missing.slice(0, 4).join(', ') + (r.missing.length > 4 ? '…' : '')); return; }
-    if (pickingOpp) { s.cpu = el.dataset.deck; PK.cpu = true; if (!MOBILE) pickingOpp = false; }
-    else { s.you = el.dataset.deck; PK.you = true; if (!PK.cpu) { if (MOBILE) SEL.mtab = 'opp'; else pickingOpp = true; } }
+    const dn = (deckByKey(f, el.dataset.deck) || {}).name || '';
+    // tapping the deck already picked for this side unpicks it (Zack, 2026-11-29), on phones and the web
+    const side = pickingOpp ? 'cpu' : 'you';
+    if (PK[side] && s[side] === el.dataset.deck) { PK[side] = false; pickPop(pickingOpp, dn, true); saveSel(); S.play('click'); renderDecks(); return; }
+    if (pickingOpp) { s.cpu = el.dataset.deck; PK.cpu = true; if (!MOBILE) pickingOpp = false; pickPop(true, dn); }
+    else { s.you = el.dataset.deck; PK.you = true; pickPop(false, dn); if (!PK.cpu) { if (MOBILE) SEL.mtab = 'opp'; else pickingOpp = true; } }
     saveSel(); S.play('click'); renderDecks(); if (pickingOpp) $('#deckList').scrollTop = 0; };
   const you = deckByKey(f, s.you), cpu = deckByKey(f, s.cpu);
   if (!you || !cpu) { $('#deckSide').innerHTML = ''; return; }
@@ -347,7 +351,7 @@ async function renderDecks() {
   $('#seeList').onclick = () => deckList(f, you, 'Your deck');
   $('#seeOpp').onclick = () => deckList(f, cpu, "The computer's deck");
   $('#oppPick').onclick = () => { pickingOpp = !pickingOpp; S.play('click'); renderDecks(); };
-  $('#oppRand').onclick = () => { const o = ok.filter(n => n !== s.you); s.cpu = o[Math.floor(Math.random() * o.length)] || s.you; pickingOpp = false; PK.cpu = true; if (MOBILE) SEL.mtab = 'opp'; saveSel(); S.play('shuffle'); renderDecks(); };
+  $('#oppRand').onclick = () => { const o = ok.filter(n => n !== s.you); s.cpu = o[Math.floor(Math.random() * o.length)] || s.you; pickingOpp = false; PK.cpu = true; if (MOBILE) SEL.mtab = 'opp'; saveSel(); S.play('shuffle'); renderDecks(); pickPop(true, (deckByKey(f, s.cpu) || {}).name || ''); };
   $('#lvl').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { SEL.level = b.dataset.l; saveSel(); S.play('click'); renderDecks(); } };
 }
 $('#duelGo').onclick = () => { S.unlock(); if (!(PK.you && PK.cpu)) { S.play('error'); toast(!PK.you ? 'Choose your deck first.' : "Choose the computer's deck first."); return; } startDuel(); };
@@ -511,7 +515,7 @@ function renderBuilder() {
   $('#bQ').oninput = e => { B.q = e.target.value; renderPool(); };
   $('#bType').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; B.type = b.dataset.t; S.play('click'); renderBuilder(); };
   renderPool(); renderDeckSide();
-  if (MOBILE) { const t = $('#mbTabs'); t.innerHTML = `<button class="${!B.mtab || B.mtab === 'pool' ? 'on' : ''}" data-mt="pool">Cards</button><button class="${B.mtab === 'deck' ? 'on' : ''}" data-mt="deck">Your deck · <b id="mbN">${B.deck.main.length}</b></button>${B.sealed ? '' : `<button class="${B.mtab === 'lists' ? 'on' : ''}" data-mt="lists">Deck lists</button>`}`;
+  if (MOBILE) { const t = $('#mbTabs'); t.innerHTML = `<button class="${!B.mtab || B.mtab === 'pool' ? 'on' : ''}" data-mt="pool">Cards</button><button class="${B.mtab === 'deck' ? 'on' : ''}" data-mt="deck">Your deck <b id="mbN">${B.deck.main.length}</b></button>${B.sealed ? '' : `<button class="${B.mtab === 'lists' ? 'on' : ''}" data-mt="lists">Deck lists</button>`}`;
     $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); stage.style.setProperty('--bt', ($('#bBoard').offsetHeight + 10) + 'px');
     t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); }; }
   if (B.view === 'lists') setBView('lists');
@@ -570,7 +574,7 @@ function renderDeckSide() {
   $('#bBoard').innerHTML = `<div class="cell name" style="flex:1"><div class="k">Deck · ${f === 'goat' ? 'Goat' : 'Edison'}</div><input id="bName" value="${esc(d.name)}" maxlength="40"></div>
     <div class="cell"><div class="k">Main</div><div class="v ${okMain ? 'ok' : 'bad'}">${d.main.length}</div></div>
     <div class="cell"><div class="k">${f === 'goat' ? 'Fusion' : 'Extra'}</div><div class="v ${d.extra.length > 15 ? 'bad' : ''}">${d.extra.length}</div></div>
-    <div class="cell"><div class="k">Mon · Spell · Trap</div><div class="v">${nMon}·${nSp}·${nTr}</div></div>
+    <div class="cell"><div class="k">Mon</div><div class="v">${nMon}</div></div><div class="cell"><div class="k">Spell</div><div class="v">${nSp}</div></div><div class="cell"><div class="k">Trap</div><div class="v">${nTr}</div></div>
     ${B.sealed ? `<div class="act"><button class="gb sm" id="sAuto">Auto build<span class="shine"></span></button><button class="gb sm" id="sClear">Clear<span class="shine"></span></button><button class="gb sm" id="sPacks">Your pulls<span class="shine"></span></button><button class="gb sm" id="sRestart">Start over<span class="shine"></span></button><button class="gb sm pri" id="sDuel"><svg><use href="#i-swords"/></svg>${MOBILE ? 'Duel' : 'Save and duel'}<span class="shine"></span></button></div>` : `<div class="act"><div class="seg bview" id="bView"><button class="gb sm ${B.view !== 'lists' ? 'pri' : ''}" data-bv="build"><svg><use href="#i-cards"/></svg>Deck Builder<span class="shine"></span></button><button class="gb sm ${B.view === 'lists' ? 'pri' : ''}" data-bv="lists"><svg><use href="#i-list"/></svg>Deck lists<span class="shine"></span></button></div><button class="gb sm" id="bMine">My decks<span class="shine"></span></button><button class="gb sm" id="bCopy">Start from a deck<span class="shine"></span></button><button class="gb sm" id="bNew">New<span class="shine"></span></button><button class="gb sm" id="bDel">Delete<span class="shine"></span></button></div>`}
     <button class="savebtn" id="bSave">${B.dirty ? 'Save' : 'Saved'}</button>`;
   // the roster (right half): every card of the Main Deck and the Extra (Fusion) Deck, sized to fit without scrolling
@@ -839,7 +843,7 @@ async function startDuel(rp) {
   D.hintsUsed = 0; hintButton();
   setPrompt(null);
   show('duel'); D.canUndo = false; undoButton();
-  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, board: BOARD, seed: rp ? rp.seed : Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE, replay: rp ? { history: rp.history, pzs: rp.pzs, standbyWin: !!rp.standbyWin } : null });
+  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, board: BOARD, seed: rp ? rp.seed : Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE, replay: rp ? { history: rp.history, pzs: rp.pzs, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin } : null });
   if (rp) replayBar(rp);
 }
 
@@ -1526,6 +1530,8 @@ const REPORT_URL = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new 
 // (Zack, 2026-11-29: "if its on, we get their duels and random id, but if its off, no random id"): Settings > Link my duels adds pid,
 // a random id made once in this browser, so one player's duels can be read together; off sends the duel with no id and forgets the id
 // local copies (tests, recordings) only save to a local receiver given with ?report=, never to the live one
+// the installed app (home screen): a class for the few places it differs from the browser (the status bar sits over the page)
+if (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true) stage.classList.add('pwa');
 const SAVE_OK = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !!new URLSearchParams(location.search).get('report');
 function playerId() { let id = localStorage.getItem('lrplay:pid'); if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem('lrplay:pid', id); } return id; }
 function saveDuel(data) {
@@ -1609,6 +1615,14 @@ function mobileDuelInput() {
   $('#chainp').addEventListener('click', e => { const l = e.target.closest('[data-id]'); if (l) cardSheet(l.dataset.id); });
 }
 
+// a deck picked (Zack, 2026-11-29: "a little popup with a checkmark and the deck that was selected... indicate if it was yours or
+// opponents"): a check, who it's for, and the deck's name, for a moment
+function pickPop(opp, name, cleared) {
+  const old = $('#pickPop'); if (old) old.remove(); if (!name) return;
+  const d = document.createElement('div'); d.id = 'pickPop'; d.className = 'pickpop' + (opp ? ' opp' : '') + (cleared ? ' cleared' : '');
+  d.innerHTML = `<span class="ck"><svg viewBox="0 0 24 24"><path d="${cleared ? 'M6 12h12' : 'M5 12.5l4.5 4.5L19 7.5'}"/></svg></span><span class="tx"><i>${opp ? 'Opponent' : 'Your deck'}${cleared ? ' · unselected' : ''}</i><b>${esc(name)}</b></span>`;
+  stage.appendChild(d); setTimeout(() => d.classList.add('out'), 1500); setTimeout(() => d.remove(), 1900);
+}
 function toast(t, ms = 2600) { const d = document.createElement('div'); d.className = 'pn toast'; d.textContent = t; (cur === 'duel' ? $('#layer') : stage).appendChild(d); setTimeout(() => d.remove(), ms); }
 
 
@@ -1747,10 +1761,23 @@ function whyText(o, win) {
   return win ? 'The computer ran out of Life Points.' : 'You ran out of Life Points.';
 }
 
+/* the phone home screen (option A, Zack, 2026-11-29: "i love A"): a Duel hero on a daily monster's art, and a Continue row that starts the
+   setup you last picked (format, your deck, the computer's deck and level) in one tap */
+function phoneHome() {
+  const h = $('#mHero'); if (!h) return;
+  const ids = [...TILE_ART].sort((a, b) => a - b), day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
+  if (ids.length) h.querySelector('.art').style.backgroundImage = `url(assets/art/${ids[(day * 7) % ids.length]}.webp)`;
+  const c = $('#mCont'), f = SEL.fmt, s = SEL[f] || {}, you = s.you && deckByKey(f, s.you), cpu = s.cpu && deckByKey(f, s.cpu);
+  if (!you || !cpu || !MATCHES().length) { c.hidden = true; return; }
+  const k = keyCards(f, you)[0]; c.querySelector('.th').style.backgroundImage = `url(${k != null && TILE_ART.has(+k) ? `assets/art/${k}.webp` : artUrl(k)})`;
+  c.querySelector('b').textContent = `Continue: ${you.name}`; c.querySelector('i').textContent = `vs ${cpu.name} · ${levelName(SEL.level)}`;
+  c.hidden = false; c.onclick = () => { S.unlock(); S.play('click'); startDuel(); };
+}
 function updateTicker() {
   const ms = JSON.parse(localStorage.getItem('lrplay:matches') || '[]').filter(m => !m.undos), w = ms.filter(m => m.result === 'win').length, l = ms.filter(m => m.result === 'loss').length;
   const n = f => READY ? READY[f].decks.filter(d => d.ready).length : 0;
   // a static bar, the main points only (Zack, 2026-11-24: "make the bottom bars stop scrolling... simple and direct")
+  try { phoneHome(); } catch (e) { console.error(e); }
   const items = [`Goat: ${n('goat')} decks`, `Edison: ${n('edison')} decks`, '4 computer levels', ms.length ? `Your record: ${w}–${l}` : 'Build your own deck in Decks'];
   $('#ticker').innerHTML = items.map(esc).join(' <i class="dia"></i> ');
 }
@@ -1925,7 +1952,7 @@ const MODES = [
   { k: 'standard', go: 'format', name: 'Standard', art: 72989439, blurb: 'Goat or Edison with a tier deck or one you built. The classic duel.' },
   { k: 'draft', go: 'draft', name: 'Draft', art: 89631139, blurb: 'Pick 1 of 3 cards, 48 times, from Goat, Edison and our own mixes.' },
   { k: 'sealed', go: 'sealed', name: 'Sealed', art: 70781052, blurb: 'Open 10 packs and build a 40-card deck from what you pull.' },
-  { k: 'random', go: 'random', name: 'Random and Jank', art: 27288416, blurb: 'A random legal deck, or a themed jank pile, straight into a duel.' },
+  { k: 'random', go: 'random', name: 'Random & Jank', art: 27288416, blurb: 'A random legal deck, or a themed jank pile, straight into a duel.' },
   { k: 'tourney', name: 'Tournament', art: 73580471, blurb: 'Win four in a row in a 16-player bracket.', soon: true },
 ];
 function renderModes() {
@@ -1976,7 +2003,7 @@ function buildRandom(f, theme) {   // 40 Main (16 to 20 monsters), up to 8 Extra
 function renderRandom(anim) {
   readyP.then(() => {
     const el = $('#rndBody'), f = RND.f; $('#s-random').dataset.step = !f ? 'fmt' : RND.deck ? 'done' : 'theme';
-    if (!f) { $('#rndTitle').textContent = 'Random and Jank';
+    if (!f) { $('#rndTitle').textContent = 'Random & Jank';
       el.innerHTML = `<p class="dintro">A legal 40-card deck built at random from every playable card in the format, or a jank pile with a theme. Pick a format first.</p>
         <div class="fmt-row drow">${[['goat', 'Goat', 73915051, 'Summer 2005 cards and banlist.'], ['edison', 'Edison', 44508094, 'April 2010 cards and banlist. Synchros in the Extra Deck.']].map(([k, n, a, b], i) => `<div class="fmt" data-go2="${k}">${tileBg(a)}<span class="tg hot">${i + 1}</span><div class="txt"><h3 class="disp">${n}</h3><p>${b}</p></div></div>`).join('')}</div>`;
       el.onclick = e => { const t = e.target.closest('[data-go2]'); if (!t) return; S.play('click'); RND = { f: t.dataset.go2, themes: rollThemes(t.dataset.go2), deck: null }; renderRandom(true); }; return; }
@@ -2477,7 +2504,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=244 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=286 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   p.innerHTML = `<h3 class="disp">What's new</h3><div class="rnlist">${NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
