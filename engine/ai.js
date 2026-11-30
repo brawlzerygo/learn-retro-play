@@ -333,7 +333,7 @@ function defaultAnswer(g, pr) {
     const mine = c => c && (E().onField(c) ? c.ctrl : c.owner) === pr.p;
     let order;
     // a cost (Tribute, discard, material) is paid with fodder, floaters and Graveyard-effect cards first (roles)
-    const costRank = c => { if (!c) return 0; const R = rolesOf(E().data(c).n); return val(c) - (R.has('fodder') || R.has('floater') || R.has('gy_effect') ? 400 * KNOW : 0); };
+    const costRank = c => { if (!c) return 0; const R = rolesOf(E().data(c).n); return val(c) - (R.has('fodder') || R.has('floater') || R.has('gy_effect') ? 400 * KNOW : 0) + (isLive(c) ? 1e5 : 0); }; // a card I could play now goes last (LIVE)
     if (pr.hint === 'cost') order = cards.slice().sort((a, b) => (mine(b) - mine(a)) || costRank(a) - costRank(b));
     else if (pr.hint === 'bad') order = cards.slice().sort((a, b) => (mine(a) - mine(b)) || val(b) - val(a));
     else order = cards.slice().sort((a, b) => val(b) - val(a));
@@ -346,9 +346,12 @@ function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st
 function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
   if (pr.declare) return pr.opts.slice(0, Math.max(1, Math.min(pr.suggested || 1, 6))).map(o => [o.key]);
+  if (pr.type === 'choose' && pr.opts.length === 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr)) return [['c1']];
   if (pr.type === 'pick') {
-    if (pr.max === 1) return pr.opts.map(o => [o.key]);
-    const out = []; const keys = pr.opts.map(o => o.key);
+    let popts = pr.opts;
+    if (pr.hint === 'cost') { const keep = popts.filter(o => !isLive(findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
+    if (pr.max === 1) return popts.map(o => [o.key]);
+    const out = []; const keys = popts.map(o => o.key);
     const rec = (s, cur) => { if (out.length > 40) return; if (cur.length >= pr.min && cur.length <= pr.max && cur.length) out.push(cur.slice()); if (cur.length === pr.max) return; for (let i = s; i < keys.length; i++) { cur.push(keys[i]); rec(i + 1, cur); cur.pop(); } };
     rec(0, []); return out.length ? out : [defaultAnswer(g, pr)];
   }
@@ -368,6 +371,25 @@ function weakFlip(g, u) {
   if (learnedSet(d.n) >= LEARN_HARD) return true; // players Set it almost every time (LEARNED)
   return A < FLIP_SET_ATK && Df > A && rolesOf(d.n).has('wall') && !rolesOf(d.n).has('beatstick');
 }
+/* Low-ATK monsters go to Defense (2026-11-30, a player's report R-1020: the computer Special Summoned Treeborn Frog, 100 ATK, in
+ Attack Position when it could choose). A position choice (askPos) for a monster under LOW_ATK goes to Defense at every level, the
+ way Set and Flip monsters already work: the lookahead stops before the opponent's turn, so it never saw the attack that a
+ 100-ATK monster in Attack Position invites, and both positions scored the same. */
+const LOW_ATK = 1000;
+function lowAtkDefense(g, pr) {
+  const n = pr.text.replace(/: which position\?$/, '');
+  const c = g.p[pr.p].m.find(x => x && E().data(x).n === n); return !!(c && (E().atk(g, c) || 0) < LOW_ATK);
+}
+/* Live cards are never paid as a cost (2026-11-30, a player's report from Instagram, Goat: the computer discarded Pot of Greed for
+ Tribute to the Doomed). A card I could activate at my last free action this turn (LIVE: a Spell like Pot of Greed, or a hand
+ effect) is kept while anything else in the hand can pay the discard. Hand values rate a card by itself, so a 1900-ATK Gemini Elf
+ looked worth more than Pot of Greed, which is really two cards. */
+const LIVE = new WeakMap(); let CUR_LIVE = null;
+function noteLive(g, me) {
+  const pr = g.prompt; if (pr && pr.type === 'idle' && pr.p === me) LIVE.set(g, { turn: g.turnNo, me, us: new Set(pr.opts.filter(o => /^a:/.test(o.key) && o.u != null).map(o => o.u)) });
+  const L = LIVE.get(g); CUR_LIVE = L && L.turn === g.turnNo && L.me === me ? L : null;
+}
+function isLive(c) { return !!(CUR_LIVE && c && c.zone === 'hand' && CUR_LIVE.us.has(c.u)); }
 /* Learned from players (2026-11-30, Zack: "log this into the cpu decision making to improve its skill, so structurally the
  cpu will learn the game"). play/tools/learn.mjs replays every saved duel, finds the choices most players make the same
  way in the same kind of spot (at least 30 spots from at least 10 players, one answer 80% of the time or more; the bar in
@@ -541,26 +563,45 @@ function chainOrLose(g, me, cands, L) {
   return sc[0].k[0] === 'pass' ? null : sc[0].k;
 }
 AI.mustDo = (g, me, level = 'tournament') => { setupUnknown(); const c = candidates(g, g.prompt); return c.length > 1 ? mustDo(g, me, c, levelOf(level)) : null; };
+/* One decision path (2026-11-30, Zack: the Hint has to keep up as the computer gets smarter). prepare() and finish() are shared by
+ AI.decide (the computer's own move, with its level's slips and noise in between) and AI.best (the strongest move with none: the
+ Hint, the review). Every must-do play, candidate rule and last check lives in them, so a new rule reaches the computer and the
+ Hint at once. Keep new rules out of decide's middle part, which holds only the deliberate mistakes. */
+function prepare(g, me, L) {
+  setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me); noteLive(g, me);
+  const pr = g.prompt, cands = candidates(g, pr);
+  if (cands.length === 1) return { cands, fixed: cands[0] };
+  const must = mustDo(g, me, cands, L); if (must) return { cands, fixed: must, must: true }; // every level, before any slip (Must-do plays)
+  if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return { cands, fixed: defaultAnswer(g, pr) };
+  return { cands, fixed: null };
+}
+function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best); return best || defaultAnswer(g, g.prompt); }
 AI.decide = function (g, me, level = 'intermediate') {
-  const L = levelOf(level);
-  setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me);
-  const pr = g.prompt;
-  const cands = candidates(g, pr);
-  if (cands.length === 1) return cands[0];
-  const must = mustDo(g, me, cands, L); if (must) return must; // every level, before any slip (Must-do plays)
-  // a plain mistake
+  const L = levelOf(level), pr = g.prompt;
+  const { cands, fixed } = prepare(g, me, L); if (fixed) return fixed;
+  // a plain mistake (the levels' deliberate slips; nothing else belongs here)
   if (Math.random() < L.slip) {
     if (pr.type === 'respond' && Math.random() < 0.6) return ['pass'];
     if (pr.type === 'idle') { const act = cands.filter(k => !['end', 'endbp'].includes(k[0])); if (act.length && Math.random() < 0.7) return act[Math.floor(Math.random() * act.length)]; }
     return cands[Math.floor(Math.random() * cands.length)];
   }
   if (pr.type === 'respond' && L.missResponse && Math.random() < L.missResponse * 0.5) return ['pass']; // didn't see the response
-  if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return defaultAnswer(g, pr);
   const scored = scoreAll(g, me, L, cands);
   let best = null, bestV = -Infinity;
   for (const s of scored) { const v = s.v + (s.v > 5e6 ? 0 : (Math.random() - 0.5) * L.noise); if (v > bestV) { bestV = v; best = s.k; } } // no wobble between won lines (it chained Solemn to its own Brain Control on the way to a win)
-  if (L.sanity) best = sanity(g, me, best);
-  return best || defaultAnswer(g, pr);
+  return finish(g, me, L, best);
+};
+/* The strongest move at a level with no slips or noise, for the Hint and the post-match review (play/js/worker.js):
+ { keys, scores: [{k, v}] best first, must }. keys is what decide would play without its mistakes (must-do plays, candidate
+ rules and the last check included); scores rank every candidate for explaining it (null when there was only one). */
+AI.best = function (g, me, level = 'tournament') {
+  const L = levelOf(level);
+  const { cands, fixed, must } = prepare(g, me, L);
+  if (cands.length === 1) return { keys: cands[0], scores: null, must: false };
+  const sc = scoreAll(g, me, L, cands).map(s => ({ k: s.k, v: s.v })).sort((a, b) => b.v - a.v);
+  const keys = fixed || finish(g, me, L, sc[0] ? sc[0].k : null);
+  const i = sc.findIndex(s => s.k.join() === keys.join()); if (i > 0) sc.unshift(sc.splice(i, 1)[0]); // the chosen move first
+  return { keys, scores: sc, must: !!must };
 };
 /* A last check on the pick (2026-11-27, Advanced and Tournament): with lethal on board in the Battle Phase (direct
  attacks whose ATK adds up to their LP), it swings, biggest first, whatever the lookahead made of it. */
@@ -575,8 +616,12 @@ function sanity(g, me, pick) {
  given level scores them (no slips, no noise), and the position a line leads to, for explaining the difference.
  Keep these two signatures: play/js/worker.js uses them. */
 AI.scoreMoves = function (g, me, level = 'tournament') {
-  const L = levelOf(level); setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me);
-  const cands = candidates(g, g.prompt); const sc = scoreAll(g, me, L, cands);
+  // the same path as AI.best (2026-11-30): the move AI.best would hint always scores at least as high as every other, so the
+  // post-match review never calls a must-do play (stay alive, chain it or lose it, take the win) a mistake
+  const L = levelOf(level); const { cands, fixed } = prepare(g, me, L);
+  const sc = scoreAll(g, me, L, cands);
+  const top = sc.reduce((a, b) => (b.v > a.v ? b : a), sc[0]), pick = fixed || finish(g, me, L, top ? top.k : null);
+  for (const s of sc) if (pick && s.k.join() === pick.join() && s.v < top.v) s.v = top.v + 1;
   return cands.map(k => sc.find(s => s.k === k)).map(s => ({ k: s.k, v: s.v }));
 };
 AI.lineState = function (g, me, keys) { setupUnknown(); KNOWN = SEEN.get(g) || null; try { const h = play(g, me, [keys]); rollout(h, me); return h; } catch (e) { return null; } };
