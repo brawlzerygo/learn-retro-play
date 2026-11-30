@@ -1,12 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=345';
-import * as S from './sfx.js?v=345';
-import * as FX from './fx.js?v=345';
-import { Board, layoutOf, matChoice } from './boards.js?v=345';
-import { NOTES, verLabel } from './notes.js?v=345';
-import { paintMenuBg } from './menubg.js?v=345';
+import { Table } from './table.js?v=350';
+import * as S from './sfx.js?v=350';
+import * as FX from './fx.js?v=350';
+import { Board, layoutOf, matChoice } from './boards.js?v=350';
+import { NOTES, verLabel } from './notes.js?v=350';
+import { BUGFIXES } from './bugfixes.js?v=350';
+import { paintMenuBg } from './menubg.js?v=350';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -197,13 +198,34 @@ const rec = (f, id) => id == null ? null : (CARD[f].get(String(id)) || TOK[id] |
 // menu tile art (Zack, 2026-11-25): the art-only crop from assets/art/ (tools/build_tile_art.mjs), or the full card cropped to its art box
 const TILE_ART = new Set((self.TILE_ART || []).map(Number));
 const tileBg = id => TILE_ART.has(+id) ? `<div class="art" style="background-image:url(assets/art/${id}.webp)"></div>` : `<div class="art framed" style="background-image:url(${artUrl(id)})"></div>`;
-const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : `img/${id}.webp`;
+// a token with no art of its own gets a plain drawn token card (a player's report, 2026-11-30: Insect Queen's token was a black card):
+// the Rewind look, its name, Attribute, Type, Level and ATK/DEF from the engine (TOK, filled by the duel host's toks)
+const TOKTILE = new Map();
+function tokenTile(id) {
+  if (TOKTILE.has(id)) return TOKTILE.get(id);
+  const r = TOK[id] || { n: id.replace(/^tok-/, '').split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ') }, W2 = 421, H2 = 614;
+  const cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const x = cv.getContext('2d');
+  x.fillStyle = '#17120f'; x.fillRect(0, 0, W2, H2); x.strokeStyle = '#4a3c31'; x.lineWidth = 10; x.strokeRect(5, 5, W2 - 10, H2 - 10);
+  x.fillStyle = '#ff5b1f'; x.fillRect(22, 26, W2 - 44, 7); x.fillStyle = '#f59e0b'; x.fillRect(22, 40, W2 - 44, 7);
+  x.fillStyle = '#f59e0b'; x.font = "700 26px 'Space Mono', monospace"; x.textAlign = 'center'; x.fillText('TOKEN', W2 / 2, 100);
+  x.fillStyle = '#f3ead9'; x.font = "700 44px 'Space Grotesk', sans-serif";
+  const words = String(r.n || 'Token').replace(/ Token$/, '').split(' '), lines = []; let ln = '';
+  for (const w of words) { const t = ln ? ln + ' ' + w : w; if (x.measureText(t).width > W2 - 60 && ln) { lines.push(ln); ln = w; } else ln = t; } if (ln) lines.push(ln);
+  lines.slice(0, 4).forEach((l, i) => x.fillText(l, W2 / 2, 250 - (Math.min(lines.length, 4) - 1) * 26 + i * 52));
+  x.fillStyle = '#a89c8d'; x.font = "700 22px 'Space Mono', monospace";
+  if (r.a || r.r) x.fillText([r.a, r.r].filter(Boolean).join(' / ').toUpperCase(), W2 / 2, 420);
+  if (r.lv) x.fillText('LEVEL ' + r.lv, W2 / 2, 456);
+  x.fillStyle = '#221b16'; x.fillRect(22, 510, W2 - 44, 76); x.fillStyle = '#f3ead9'; x.font = "700 30px 'Space Mono', monospace";
+  x.fillText(`ATK ${r.atk != null ? r.atk : '?'}  DEF ${r.def != null ? r.def : '?'}`, W2 / 2, 560);
+  const url = cv.toDataURL('image/png'); TOKTILE.set(id, url); return url;
+}
+const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=345');
+const W = new Worker('js/worker.js?v=350');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
-W.onmessage = e => { const m = e.data; if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
+W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
 
 /* ---------- screens ---------- */
 let cur = 'title';
@@ -892,7 +914,7 @@ async function makeTable() {
   camData = CAMS[key] || (CAMS[key] = await (await fetch(`assets/scenes/${key}-camera.json`)).json());
   // the duel board (boards.js): none is today's Card Shop scene
   const MAT = matChoice(SET.table);
-  table = new Table($('#gl'), camData, { tokenArt: TOKEN_ART, phone: MOBILE, view: MOBILE ? mview() : undefined, layout: MAT ? layoutOf(MAT) : null });
+  table = new Table($('#gl'), camData, { tokenArt: TOKEN_ART, tokenTile, phone: MOBILE, view: MOBILE ? mview() : undefined, layout: MAT ? layoutOf(MAT) : null });
   $('#scene').classList.toggle('mat', !!MAT);
   if (MAT) new Board(table, MAT, { phone: MOBILE, rec: id => rec(D ? D.fmt : SEL.fmt, id) });
   table.speed = SPEED[SET.speed];
@@ -2633,13 +2655,19 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=345 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=350 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
-  p.innerHTML = `<h3 class="disp">What's new</h3><div class="rnlist">${NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
+  // two tabs (Zack, 2026-11-30: "a tab in the whats new window called bug fixes ... which cards were impacted and what the problem was,
+  // with a simple fix line"): What's new keeps the short general lines; Bug fixes names the cards (js/bugfixes.js, written by bug-fixes)
+  const newHTML = NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('');
+  const fixHTML = BUGFIXES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span></div><ul class="bflist">${n.items.map(x => `<li><b class="bfc">${x.cards.map(esc).join(' + ')}</b><span class="bfb">${esc(x.bug)}</span><span class="bff"><i>Fixed:</i> ${esc(x.fix)}</span></li>`).join('')}</ul></section>`).join('');
+  p.innerHTML = `<h3 class="disp">What's new</h3><div class="rntabs" role="tablist"><button class="on" data-rt="new" role="tab">What's new</button><button data-rt="fix" role="tab">Bug fixes</button></div><div class="rnlist">${newHTML}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
   stage.append(v, p); const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); done(); } };
   const done = () => { v.remove(); p.remove(); document.removeEventListener('keydown', key, true); };
-  document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) done(); };
+  document.addEventListener('keydown', key, true); v.onclick = done;
+  p.onclick = e => { if (e.target.closest('[data-y]')) return done(); const t = e.target.closest('[data-rt]'); if (!t || t.classList.contains('on')) return;
+    S.play('click'); p.querySelectorAll('[data-rt]').forEach(b => b.classList.toggle('on', b === t)); const l = p.querySelector('.rnlist'); l.innerHTML = t.dataset.rt === 'fix' ? fixHTML : newHTML; l.scrollTop = 0; };
 }
 $('#verNum').textContent = verLabel(NOTES[0].v); $('#verNotes').onclick = releaseNotes;
 // the footer's panels (option B, Zack, 2026-11-30): the full legal text, and how to report a problem. The report form sends a duel,
