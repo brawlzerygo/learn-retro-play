@@ -12,10 +12,25 @@ self.window = self;
 // every engine, card and data file carries the game's version (the worker's own ?v=), so a phone never keeps an old card list after an
 // update (Zack, 2026-11-25: decks still looked grayed out on a phone that had saved the old files)
 const V = (self.location.search.match(/[?&]v=(\d+)/) || [])[1] || String(Date.now());
+// The YGOPro stand-in engine (2026-11-30, Zack approved the move to YGOPro; plan notes/sessions/game-engine/YGOPRO_PLAN.md): with
+// the rules come from YGOPro (engine-ygo/), everything else here and in the game stays the same. The default since v392 (game-engine,
+// 2026-11-30); ?engine=old loads the old engine for one release and for replaying duels saved before the switch.
+const YGO = !/[?&]engine=old\b/.test(self.location.search);
 importScripts('../engine/manifest.js?v=' + V);
-importScripts(...self.ENGINE_FILES.map(f => '../engine/' + f + '?v=' + V));
-importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
+if (YGO) {
+  importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
+  importScripts('../engine-ygo/data.js?v=' + V, '../engine-ygo/scripts-edison.js?v=' + V, '../engine-ygo/scripts-goat.js?v=' + V, '../engine-ygo/engine-ygo.js?v=' + V);
+  self.EdisonEngine = self.EdisonEngineYGO;
+  importScripts('../engine/ai.js?v=' + V);
+} else {
+  importScripts(...self.ENGINE_FILES.map(f => '../engine/' + f + '?v=' + V));
+  importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
+}
 const E = self.EdisonEngine, AI = self.EdisonAI;
+// YGOPro's core is WebAssembly: loaded once before the first message is handled
+// (tests in node pass their own loader as self.ygoBoot). Without the switch nothing waits: messages are handled at once, as before.
+let BOOTED = !YGO;
+const BOOT = !YGO ? null : (self.ygoBoot ? self.ygoBoot(E) : import('../engine-ygo/ocgcore/dist/index.js').then(mod => mod.default({ sync: true }).then(lib => E.boot(lib, mod)))).then(() => { BOOTED = true; });
 
 let g = null, fmt = null, level = 'intermediate', buf = [], logAt = 0, setup = null;
 let rp = null;
@@ -138,7 +153,12 @@ function runComputer() {
     let k;
     try { k = AI.decide(g, 1, level); }
     catch (e) { console.error(e); const o = g.prompt.opts.find(o => ['pass', 'end', 'endbp', 'n'].includes(o.key)) || g.prompt.opts[0]; k = [o.key]; }
-    E.act(g, k); post();
+    // an answer the rules turn down (a pick of the wrong number of cards, on the YGOPro engine): try the other sizes it allows, then give up
+    try { E.act(g, k); }
+    catch (e) { const pr = g.prompt; if (!pr || pr.type !== 'pick') throw e; let done = false;
+      for (const n of [pr.max, pr.min, ...Array.from({ length: pr.max }, (_, i) => i + 1)]) { if (done || n < pr.min) continue; try { E.act(g, pr.opts.slice(0, n).map(o => o.key)); done = true; } catch (e2) { /* next size */ } }
+      if (!done) throw e; }
+    post();
   }
 }
 
@@ -157,6 +177,9 @@ function optWords(h, keys) { // a plain description of an answer: "Normal Summon
   if (pr.type === 'pick') return keys.map(x => (pr.opts.find(y => y.key === x) || {}).label).filter(Boolean).join(', ');
   return nm && !o.label.includes(nm) ? `${o.label.replace(/: .*$/, '')} ${nm}`.replace(/^Activate /, 'activating ').replace(/^Normal Summon /, 'Normal Summoning ').replace(/^Set face-down /, 'Setting ').replace(/^Set /, 'Setting ') : o.label;
 }
+function optId(h, keys) { // the card a play is about (its art shows beside the tip on the end-of-duel screen)
+  const o = h.prompt.opts.find(x => x.key === keys[0]); if (!o || o.u == null) return null;
+  const all = [...h.p[0].hand, ...h.p[0].extra, ...h.p[0].m, ...h.p[0].st, h.p[0].fz, ...h.p[0].gy, ...h.p[0].ban].filter(Boolean); const c = all.find(x => x.u === o.u); return c ? c.id : null; }
 function side(h, p) { const P = h.p[p]; return { lp: P.lp, mons: P.m.filter(Boolean).length, sets: P.st.filter(c => c && c.pos === 'set').length + P.m.filter(c => c && c.pos === 'set').length, st: P.st.filter(Boolean).length, hand: P.hand.length,
   atk: P.m.filter(c => c && c.pos !== 'set').reduce((a, c) => a + (E.atk(h, c) || 0), 0) }; }
 // why one line beats another, in plain words, from the positions they lead to
@@ -170,9 +193,24 @@ function whyBetter(h0, kBest, kOther) {
   add((o1.mons - b1.mons) * 900, `it removes ${o1.mons - b1.mons === 1 ? 'one more of their monsters' : `${o1.mons - b1.mons} more of their monsters`}`);
   add((o1.sets - b1.sets) * 800, `it clears ${o1.sets - b1.sets === 1 ? 'one of their face-down cards' : `${o1.sets - b1.sets} of their face-down cards`}`);
   add((b0.mons - o0.mons) * 850, `it keeps ${b0.mons - o0.mons === 1 ? 'one more monster' : `${b0.mons - o0.mons} more monsters`} on your field`);
-  add((b0.hand - o0.hand) * 700, `it keeps ${b0.hand - o0.hand === 1 ? 'one more card' : `${b0.hand - o0.hand} more cards`} in your hand`);
+  // a hand card counts only when it isn't paid for from the field (Zack, 2026-12-01: a Tribute Set of Jinzo off Sangan was "keeps one
+  // more card in your hand"): the gain is the smaller of the hand gain and the gain in hand and field together
+  const kept = Math.min(b0.hand - o0.hand, b0.hand + b0.mons + b0.st - (o0.hand + o0.mons + o0.st));
+  add(kept * 700, `it keeps ${kept === 1 ? 'one more card' : `${kept} more cards`} in your hand`);
   add((b0.atk - o0.atk) * 0.4, 'it leaves you a stronger board');
   add((o1.hand - b1.hand) * 600, `it takes ${o1.hand - b1.hand === 1 ? 'a card' : `${o1.hand - b1.hand} cards`} from their hand`);
+  // what the cards themselves do (Zack, 2026-12-01: "this description doesnt say why"): a face-up effect only one line has,
+  // a strong card one line saves for later, a card one line adds to your hand
+  const R = c => new Set(AI.roles(E.name(c))), nm = c => E.name(c);
+  const live = h => h.p[0].m.filter(c => c && c.pos !== 'set');
+  const effOf = c => { const d = E.data(c) || {}; const t = String(d.ps || d.tx || '').split(/(?<=\.)\s/)[0]; return t.length > 110 ? t.slice(0, 107).replace(/\s+\S*$/, '') + '...' : t; };
+  const oLive = new Set(live(ho).map(nm));
+  for (const c of live(hb)) { const r = R(c); if (oLive.has(nm(c)) || !(r.has('floodgate') || r.has('negation'))) continue;
+    add(1500, `${nm(c)}'s effect only works face-up, and it ${r.has('floodgate') ? 'locks your opponent out' : 'stops their plays'}: "${effOf(c)}"`); break; }
+  const handB = new Set(hb.p[0].hand.map(c => c.u)), handO = new Set(ho.p[0].hand.map(c => c.u)), deck0 = new Set(h0.p[0].deck.map(c => c.u));
+  for (const c of hb.p[0].hand) { if (handO.has(c.u)) continue; const r = R(c);
+    if (deck0.has(c.u)) add(1000, `it gains you a card: ${nm(c)} comes from your Deck to your hand`);
+    else if (r.has('boss')) add(950, `it saves ${nm(c)} for a later turn`); }
   return out.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
 }
 function replayTo(n) { const h = E.newDuel({ ...g.cfg, quiet: true }); for (let i = 0; i < n; i++) E.act(h, g.history[i], g.pzs && g.pzs[i]); return h; }
@@ -181,7 +219,7 @@ function reviewOne(d) {
   const scores = AI.scoreMoves(h, 0, 'tournament'); if (scores.length < 2) return;
   scores.sort((a, b) => b.v - a.v); const best = scores[0], mine = scores.find(s => keyEq(s.k, d.keys)); if (!mine) return;
   const r = { turn: d.turn, phase: d.phase, type: d.type, did: optWords(h, d.keys) };
-  if (!keyEq(best.k, d.keys) && best.v - mine.v >= MISTAKE && best.v < 1e6) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = whyBetter(h, best.k, d.keys); }
+  if (!keyEq(best.k, d.keys) && best.v - mine.v >= MISTAKE && best.v < 1e6) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = whyBetter(h, best.k, d.keys); r.didId = optId(h, d.keys); r.betterId = optId(h, best.k); }
   else if (keyEq(best.k, d.keys) && !['pass', 'end', 'endbp', 'bp'].includes(d.keys[0]) && scores[1] && best.v - scores[1].v >= MISTAKE && best.v < 1e6) { r.good = true; r.gain = Math.round(best.v - scores[1].v); r.why = whyBetter(h, best.k, scores[1].k); }
   reviewed.push(r);
 }
@@ -216,7 +254,8 @@ function finishReview() {
   step();
 }
 
-self.onmessage = ({ data: m }) => {
+self.onmessage = ({ data: m }) => { if (BOOTED) handle(m); else BOOT.then(() => handle(m), e => self.postMessage({ type: 'error', message: 'YGOPro failed to load: ' + (e && e.message || e) })); };
+function handle(m) {
   try {
     if (m.type === 'init') {
       const fmtInfo = f => { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; };
@@ -231,7 +270,7 @@ self.onmessage = ({ data: m }) => {
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
       const standbyWin = m.replay ? !!m.replay.standbyWin : true, drawWin = m.replay ? !!m.replay.drawWin : true;
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, board: m.board || undefined });   // board: a preset position (the ?demo recordings)
-      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin };
+      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin, ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
       for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
@@ -265,7 +304,16 @@ self.onmessage = ({ data: m }) => {
       const b = AI.best(g, 0, m.level || 'tournament'), keys = b.keys, alt = b.scores && b.scores[1] ? b.scores[1].k : null;
       const o = g.prompt.opts.find(x => x.key === keys[0]);
       let why = []; try { if (alt) why = whyBetter(g, keys, alt); } catch (e) { /* no reason */ }
-      self.postMessage({ type: 'hint', keys, label: o ? o.label : '', words: optWords(g, keys), why, next: alt ? optWords(g, alt) : null, u: o && o.u != null ? o.u : null });
+      // the plan, not a menu (Zack, 2026-12-01: Tribute Summon Jinzo, "next best" Special Summon BLS, when you should do both): the
+      // play the computer would make right after this one, while it's still your move, shows as "Then"
+      let then = null; try { const hb = AI.lineState(g, 0, keys);
+        if (hb && hb.prompt && hb.prompt.p === 0 && hb.prompt.type === 'idle' && hb.tp === 0 && hb.winner == null) { const nk = AI.best(hb, 0, m.level || 'tournament').keys;
+          if (nk && !['pass', 'end', 'endbp'].includes(nk[0])) then = optWords(hb, nk);
+          // a Trap lock goes first so the next summons are safe from their Set Traps
+          const c0 = o && o.u != null && [...g.p[0].hand, ...g.p[0].m].find(c => c && c.u === o.u), tx = c0 ? String((E.data(c0) || {}).ps || (E.data(c0) || {}).tx || '') : '';
+          if (then && (o.kind === 'ns' || o.kind === 'sp') && /Trap Cards?,? (and their effects on the field,? )?cannot be activated/i.test(tx) && g.p[1].st.some(c => c && c.pos === 'set'))
+            why = [`do it first, so their Set Traps can't be used against your next plays`, ...why].slice(0, 3); } } catch (e) { /* no plan */ }
+      self.postMessage({ type: 'hint', keys, label: o ? o.label : '', words: optWords(g, keys), why, next: alt && !then ? optWords(g, alt) : null, then, u: o && o.u != null ? o.u : null });
     } else if (m.type === 'report') {
       if (!g || !setup) return;
       const pr = g.prompt;
@@ -277,4 +325,4 @@ self.onmessage = ({ data: m }) => {
     console.error(e);
     self.postMessage({ type: 'error', message: String(e && e.message || e), stack: String(e && e.stack || '') });
   }
-};
+}
