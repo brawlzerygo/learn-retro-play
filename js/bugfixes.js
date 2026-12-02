@@ -4,6 +4,11 @@
 // the player's side), fix (what it does now). Plain words, no em dashes, no player names. The computer opponent is called "the CPU" here (Zack, 2026-11-30). The bug-fixes session adds the lines for every
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
+  { v: 187, date: 'Dec 2, 2026', items: [
+    { cards: ['Deck lists'], bug: 'Scrolling through a deck list could select a card as if it had been tapped.', fix: 'A card is only selected when you tap it; scrolling never selects one.' },
+    { cards: ['Deck lists'], bug: 'On phones, tapping a card in an Edison deck list opened nothing after a Goat duel or the Goat Deck Builder.', fix: 'Every card in a deck list now opens its text, in both formats.' },
+    { cards: ['The CPU'], bug: 'On Advanced and Tournament, the CPU sometimes ended its Battle Phase without attacking when your field was empty.', fix: 'It now weighs the attack together with the rest of its turn, so it attacks an open field far more often.' },
+  ] },
   { v: 186, date: 'Dec 1, 2026', items: [
     { cards: ['Face-down cards'], bug: 'Any card or effect that targets or picks your opponent\'s face-down card (for example Brionac or Ultimate Offering, or a new attack target when an attack restarts) showed its name, and a face-down card returned to the hand was named in the log.', fix: 'Face-down cards you can\'t see now show as Face-down monster or Set card everywhere.' },
     { cards: ['Responding to a chain'], bug: 'When the computer activated something during a chain, the question read "Use your triggered effect too?" and never said what was targeted.', fix: 'It now names the card and its target, then asks "Respond?".' },
