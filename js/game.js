@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=491';
-import * as S from './sfx.js?v=491';
-import * as FX from './fx.js?v=491';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=491';
-import { NOTES, verLabel } from './notes.js?v=491';
-import { BUGFIXES } from './bugfixes.js?v=491';
-import { paintMenuBg } from './menubg.js?v=491';
+import { Table } from './table.js?v=494';
+import * as S from './sfx.js?v=494';
+import * as FX from './fx.js?v=494';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=494';
+import { NOTES, verLabel } from './notes.js?v=494';
+import { BUGFIXES } from './bugfixes.js?v=494';
+import { paintMenuBg } from './menubg.js?v=494';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=491' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=494' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -3323,9 +3323,11 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
    of the version it saw. ?annreset shows it again for testing. Replaces the one-time Engine v2 pop-up. */
 (() => {
   const K = 'lrplay:seenv', N = NOTES[0]; if (!N) return;
+  // popRev re-shows a version's pop-up once to everyone after its lines change. ID sits outside the try below so the save after the
+  // pop-up can see it (it never saved, so the pop-up came back on every visit; Zack, 2026-12-01)
+  const ID = N.v + (N.popRev ? 'r' + N.popRev : '');
   try { if (new URLSearchParams(location.search).has('annreset')) localStorage.removeItem(K);
-    // popRev re-shows a version's pop-up once to everyone after its lines change (Zack, 2026-12-01: "pop it up for everyone again")
-    const ID = N.v + (N.popRev ? 'r' + N.popRev : ''), was = localStorage.getItem(K) || '';
+    const was = localStorage.getItem(K) || '';
     if (was === ID || parseFloat(was) > N.v) return;
     const played = localStorage.getItem('lrplay:matches') || localStorage.getItem('lrplay:sel') || localStorage.getItem('lrplay:ann');
     if (!played && !new URLSearchParams(location.search).has('annreset')) { localStorage.setItem(K, ID); return; } } catch (e) { return; }
