@@ -1492,3 +1492,313 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* the Duel hero is one button on the web: an orange edge on hover, a click anywhere opens the duel menu (Zack, 2026-12-02) */
 #stage:not(.m) #s-title .mhero{cursor:pointer;transition:border-color .15s}
 #stage:not(.m) #s-title .mhero:hover{border-color:#ff5b1f;box-shadow:0 0 0 1px #ff5b1f}
+
+/* ===== web Deck Builder, mock-up E (Zack, 2026-12-02: "yes build E"; play/mockups/side-split/E-*.jpg) =====
+   one Main Deck grid, then the Fusion (Extra) and Side Decks side by side under it to the Main Deck's edges; every card one size (--dw, set
+   by renderDeckWeb from the Main Deck's size), so the deck always fits. Each part is a drop zone; only the one under the card lights up. */
+#stage:not(.m) #s-build #bDeck{overflow:visible!important}
+#stage:not(.m) #s-build #bDeck .dsecw{width:calc(var(--mw) + 34px)!important;padding-left:34px!important;margin:0 auto 10px!important;box-sizing:border-box;display:flex;align-items:center;gap:10px;height:30px}
+#stage:not(.m) #s-build #bDeck .dsecw .bready{height:28px;padding:0 10px;font-size:11px;margin-left:6px}
+#stage:not(.m) #s-build #bDeck .dzone,#stage:not(.m) #s-build #bDeck .dlow{width:calc(var(--mw) + 34px);margin:0 auto;box-sizing:border-box;position:relative;border-radius:8px}
+#stage:not(.m) #s-build #bDeck .dgm{display:grid!important;grid-template-columns:28px repeat(10,var(--dw))!important;gap:6px!important;width:auto!important;max-width:none!important;margin:0!important;position:static!important;left:0!important}
+#stage:not(.m) #s-build #bDeck .dgm .x{width:var(--dw);height:var(--dh)}
+#stage:not(.m) #s-build #bDeck .dgm .x img{width:100%;height:100%;aspect-ratio:auto}
+#stage:not(.m) #s-build #bDeck .dgm .x.gap{visibility:hidden}
+#stage:not(.m) #s-build #bDeck .dmempty{width:var(--mw)!important;height:var(--mh)!important;margin:0 0 0 34px!important;transform:none!important;min-height:0!important}
+#stage:not(.m) #s-build #bDeck .dlow{display:grid;grid-template-columns:var(--pw) var(--pw);gap:18px;padding-left:34px;margin-top:16px}
+#stage:not(.m) #s-build #bDeck .dpl{display:flex;gap:8px;align-items:baseline;margin-bottom:8px}
+#stage:not(.m) #s-build #bDeck .dpl b{font:700 13px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#ff5b1f}
+#stage:not(.m) #s-build #bDeck .dpl i{font:400 12px 'Space Mono',monospace;color:#a89c8d;font-style:normal}
+#stage:not(.m) #s-build #bDeck .dpane{position:relative;border-radius:8px}
+#stage:not(.m) #s-build #bDeck .dpg{display:grid;grid-template-columns:repeat(5,var(--w2));gap:6px}
+#stage:not(.m) #s-build #bDeck .dpg .x{width:var(--w2);height:var(--h2);position:relative;cursor:pointer}
+#stage:not(.m) #s-build #bDeck .dpg .x img{display:block;width:100%;height:100%;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#stage:not(.m) #s-build #bDeck .dpg .x.slot{background:#100c0a;border:1px solid #2e241d;border-radius:3px;box-sizing:border-box;cursor:default}
+/* drag: the zone under the card gets the orange outline and a label; zones that can't take it dim */
+#stage:not(.m) #s-build #bDeck.over,#stage:not(.m) #s-build #bDeck.droppable{outline:none!important;background:transparent!important}
+#stage:not(.m) #s-build #bDeck [data-zone].hot{outline:3px solid #ff5b1f;outline-offset:6px;background:rgba(255,91,31,.07)}
+#stage:not(.m) #s-build #bDeck [data-zone].nogo{opacity:.4}
+#stage:not(.m) #s-build #bDeck .dzl{position:absolute;right:6px;top:-18px;z-index:6;background:#ff5b1f;color:#140a04;border-radius:6px;padding:5px 10px;font:700 11px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+/* the pool's right-click menu */
+#stage:not(.m) .addmenu{position:absolute;z-index:40;width:270px;background:#221b16;border:1px solid #4a3c31;border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.65);padding:8px}
+#stage:not(.m) .addmenu .amh{display:flex;gap:10px;align-items:center;padding:4px 6px 10px;border-bottom:1px solid #4a3c31;margin-bottom:6px}
+#stage:not(.m) .addmenu .amh i{width:30px;height:44px;border-radius:3px;background-size:cover;background-position:center;flex:none}
+#stage:not(.m) .addmenu .amh b{display:block;font:700 14px 'Space Grotesk';color:#f3ead9;line-height:1.2}
+#stage:not(.m) .addmenu .amh small{font:400 11px 'Space Mono',monospace;color:#a89c8d;letter-spacing:.06em;text-transform:uppercase}
+#stage:not(.m) .addmenu button{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:#f3ead9;font:700 15px 'Space Grotesk';cursor:pointer;text-align:left}
+#stage:not(.m) .addmenu button:hover{background:#2e241d}
+#stage:not(.m) .addmenu button span{margin-left:auto;font:400 11px 'Space Mono',monospace;color:#a89c8d}
+#stage:not(.m) .addmenu button[disabled]{opacity:.38;pointer-events:none}
+#stage:not(.m) #s-build #bDeck .dsecw{white-space:nowrap}
+#stage:not(.m) #s-build #bDeck .dsecw .bready{margin-left:auto}
+
+/* the Deck Builder's hover counters (Zack, 2026-12-02: mock-up B as a hover; play/mockups/add-popup/B-hover-*.jpg) */
+#stage:not(.m) #s-build .hpop{position:absolute;z-index:40;width:300px;box-sizing:border-box;background:#221b16;border:1px solid #4a3c31;border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.65);padding:8px 8px 6px;font-family:'Space Grotesk',sans-serif;color:#f3ead9}
+#stage:not(.m) #s-build .hpop::before{content:"";position:absolute;left:-8px;top:calc(var(--ny) - 8px);border-top:8px solid transparent;border-bottom:8px solid transparent;border-right:8px solid #4a3c31}
+#stage:not(.m) #s-build .hpop.lft::before{left:auto;right:-8px;border-right:0;border-left:8px solid #4a3c31}
+#stage:not(.m) #s-build .hpop .hpl{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d;padding:6px 6px 8px}
+#stage:not(.m) #s-build .hpop .hpr{display:flex;align-items:center;gap:10px;padding:5px 6px}
+#stage:not(.m) #s-build .hpop .hpr b{font:700 16px 'Space Grotesk';width:58px}
+#stage:not(.m) #s-build .hpop .hpc{display:flex;align-items:center;background:#100c0a;border:1px solid #4a3c31;border-radius:8px;height:40px}
+#stage:not(.m) #s-build .hpop .hpc button{width:40px;height:38px;border:0;background:transparent;color:#f3ead9;font:700 20px 'Space Grotesk';cursor:pointer;border-radius:7px}
+#stage:not(.m) #s-build .hpop .hpc button:hover{background:#2e241d;color:#ff8a52}
+#stage:not(.m) #s-build .hpop .hpc button[disabled]{color:#4a3c31;pointer-events:none}
+#stage:not(.m) #s-build .hpop .hpc em{width:34px;text-align:center;font:700 18px 'Space Grotesk';font-style:normal}
+#stage:not(.m) #s-build .hpop .hpr small{margin-left:auto;font:400 11px 'Space Mono',monospace;color:#a89c8d}
+#stage:not(.m) #s-build .hpop .hpf{font:400 11px 'Space Mono',monospace;color:#a89c8d;letter-spacing:.06em;padding:8px 6px 4px;border-top:1px solid #4a3c31;margin-top:6px}
+/* the card pane only shows the card now; its count and keys live in the pop-up */
+#stage:not(.m):not(.touch) #s-build #czoom .btns,#stage:not(.m):not(.touch) #s-build #czoom .cnt{display:none!important}
+/* the pop-up says which click adds where (Zack, 2026-12-02: "put a visual queue for that in the popup"): a mouse with the button lit */
+#stage:not(.m) #s-build .hpop .hpr b{width:92px;display:flex;flex-direction:column;gap:3px}
+#stage:not(.m) #s-build .hpop .hpk{display:flex;align-items:center;gap:4px;font:700 9.5px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#ff8a52;font-style:normal}
+#stage:not(.m) #s-build .hpop .hpk svg{width:13px;height:13px;fill:none;stroke:#a89c8d;stroke-width:1.6}
+#stage:not(.m) #s-build .hpop .hpk svg .hpf2{fill:#ff5b1f;stroke:none}
+#stage:not(.m) #s-build .hpop{width:330px}
+/* pop-up cues (Zack, 2026-12-02): the next press is lit orange, − lights once there is a copy, full shows in orange */
+#stage:not(.m) #s-build .hpop .hpc button.go{background:#ff5b1f;color:#140a04}
+#stage:not(.m) #s-build .hpop .hpc button.go:hover{background:#ff6f38;color:#140a04}
+#stage:not(.m) #s-build .hpop .hpc button.lit{background:#2e241d;box-shadow:inset 0 0 0 1px #6d5a4a}
+#stage:not(.m) #s-build .hpop .hpl.full{color:#ff8a52}
+/* your deck's cards show the grab hand: they can be dragged to move or remove (Zack, 2026-12-02) */
+#stage:not(.m) #s-build #bDeck .x[data-id],#stage:not(.m) #s-build #bPool .pc{cursor:grab!important}
+#stage:not(.m) #s-build #bDeck .x[data-id]:active,#stage:not(.m) #s-build #bPool .pc:active{cursor:grabbing!important}
+
+/* ===== web Deck Builder, horizontal layout (Zack, 2026-12-02: "Yes, build it"; play/mockups/deck-horizontal/) =====
+   the Main Deck fills the width with no row numbers; the Fusion (Extra) and Side Decks are one line of 15 each; search spans the card pool;
+   Goat / Edison sits beside the deck name */
+#stage:not(.m) #s-build #bBar #bFmt{display:none!important}
+#stage:not(.m) #s-build #bBar .dksearch{flex:1 1 100%!important}
+#stage:not(.m) #s-build #bDhead .bdn{max-width:none;flex:none}
+#stage:not(.m) #s-build #bDhead input{min-width:0!important}
+#stage:not(.m) #s-build #bDhead .dfmt{width:132px;height:38px;flex:none;margin-left:6px}
+#stage:not(.m) #s-build #bDhead .wk{flex:none}
+#stage:not(.m) #s-build #bDeck .dhz{padding:0 20px}
+#stage:not(.m) #s-build #bDeck .dhz .dsecw{width:auto!important;padding-left:0!important;margin:0 0 10px!important}
+#stage:not(.m) #s-build #bDeck .dmain2{position:relative;border-radius:8px}
+#stage:not(.m) #s-build #bDeck .dgm2{display:grid;grid-template-columns:repeat(10,var(--dw));gap:6px;justify-content:center}
+#stage:not(.m) #s-build #bDeck .dgm2 .x{width:var(--dw);height:var(--dh);position:relative}
+#stage:not(.m) #s-build #bDeck .dgm2 .x img{display:block;width:100%;height:100%;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#stage:not(.m) #s-build #bDeck .dmempty2{height:var(--mh);margin:0;box-sizing:border-box;border:1px solid #4a3c31;background:#100c0a;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#stage:not(.m) #s-build #bDeck .dmempty2 b{font:700 24px 'Space Grotesk';color:#f3ead9}
+#stage:not(.m) #s-build #bDeck .dmempty2 span{font:400 15px 'Space Grotesk';color:#a89c8d}
+#stage:not(.m) #s-build #bDeck .dline{position:relative;border-radius:8px;margin-top:12px}
+#stage:not(.m) #s-build #bDeck .dlrow{display:grid;grid-template-columns:repeat(15,var(--w2));gap:5px}
+#stage:not(.m) #s-build #bDeck .dlrow .x{width:var(--w2);height:var(--h2);position:relative}
+#stage:not(.m) #s-build #bDeck .dlrow .x img{display:block;width:100%;height:100%;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#stage:not(.m) #s-build #bDeck .dlrow .x.slot{background:#100c0a;border:1px solid #2e241d;border-radius:3px;box-sizing:border-box;cursor:default!important}
+#stage:not(.m) #s-build #bDeck .dmempty2{width:100%!important;transform:none!important}
+/* the click pop-up, compact (Zack, 2026-12-02: "make the hover a little bit smaller"; click, not hover) */
+#stage:not(.m) #s-build .hpop{width:auto;padding:8px 10px 6px}
+#stage:not(.m) #s-build .hpop .hpl{padding:2px 2px 6px;font-size:10.5px}
+#stage:not(.m) #s-build .hpop .hpr{padding:3px 2px;gap:8px}
+#stage:not(.m) #s-build .hpop .hpr b{width:50px;display:block;font-size:15px}
+#stage:not(.m) #s-build .hpop .hpc{height:34px}
+#stage:not(.m) #s-build .hpop .hpc button{width:32px;height:32px;font-size:18px}
+#stage:not(.m) #s-build .hpop .hpc em{width:28px;font-size:17px}
+/* full screen key in the top-right corner of every web screen but home and the duel (Zack, 2026-12-02) */
+#stage .fsc{display:none}
+#stage:not(.m):not(.touch) .fsc{position:absolute;right:40px;top:37px;z-index:60;display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 18px;border-radius:8px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 4px 0 #0b0807;color:#f3ead9;font:700 16px 'Space Grotesk';cursor:pointer;white-space:nowrap}
+#stage:not(.m):not(.touch) .fsc:hover{border-color:#8a7560}
+#stage:not(.m):not(.touch) .fsc:active{transform:translateY(3px);box-shadow:0 1px 0 #0b0807}
+#stage:not(.m):not(.touch) .fsc[hidden]{display:none}
+#stage .fsc svg{width:20px;height:20px;fill:none;stroke:currentColor}
+#stage .fsc kbd{font:700 11px 'Space Mono',monospace;color:#a89c8d;border:1px solid #4a3c31;border-radius:4px;padding:2px 6px}
+#stage:not(.m):not(.touch) .restart{right:240px;top:37px}
+/* hover pop-up again, compact, with the small mouse cues on list cards (Zack, 2026-12-02) */
+#stage:not(.m) #s-build .hpop .hpr b:has(.hpk){width:78px;display:flex;flex-direction:column;gap:2px}
+#stage:not(.m) #s-build .hpop .hpk{font-size:9px}
+/* the card list: no lift on hover, and room for the orange ring, so no card is cut off at the pane's edges (Zack, 2026-12-02) */
+#stage:not(.m) #s-build #bPool{padding:5px 5px 8px;box-sizing:border-box}
+#stage:not(.m) #s-build #bPool .pc:hover .card,#stage:not(.m) #s-build #bPool .pc:hover img{transform:none}
+#stage:not(.m) #s-build .hpop .hpr b:has(.hpk){width:88px}#stage:not(.m) #s-build .hpop .hpk{white-space:nowrap}
+/* close key on the pop-up (Zack, 2026-12-02: "a visual cue that the hover can be closed") */
+#stage:not(.m) #s-build .hpop .hpl{padding-right:30px}
+#stage:not(.m) #s-build .hpop .hpx{position:absolute;right:6px;top:6px;width:24px;height:24px;border:1px solid #4a3c31;border-radius:6px;background:#100c0a;color:#a89c8d;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#stage:not(.m) #s-build .hpop .hpx:hover{color:#f3ead9;border-color:#8a7560}
+#stage:not(.m) #s-build .hpop .hpx svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+/* the web home tiles paint as soon as the page does; the pick and download start in the head (Zack, 2026-12-02) */
+#stage:not(.m) #s-title .wtiles > .wtile:nth-child(1) .art{background-image:var(--t1)}
+#stage:not(.m) #s-title .wtiles > .wtile:nth-child(2) .art{background-image:var(--t2)}
+#stage:not(.m) #s-title .wtiles > .wtile:nth-child(3) .art{background-image:var(--t3)}
+#stage:not(.m) #s-title .wtiles > .wtile:nth-child(4) .art{background-image:var(--t4)}
+/* Goat/Edison switch at the right of the card list's title (Zack, 2026-12-02) */
+#stage:not(.m) #s-build #bFmtD.pfmt{position:absolute;left:364px;top:160px;width:132px;height:38px;z-index:4;margin:0}
+#stage:not(.m) #s-build.listview #bFmtD.pfmt{display:none}
+/* card list filters (Zack, 2026-12-02): a Filters key beside the search, a panel over the list */
+#stage:not(.m) #s-build #bBar .fltk{flex:none;height:42px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:8px;background:#100c0a;border:1px solid #4a3c31;color:#f3ead9;font:700 15px 'Space Grotesk';cursor:pointer}
+#stage:not(.m) #s-build #bBar .fltk:hover{border-color:#8a7560}
+#stage:not(.m) #s-build #bBar .fltk.on{border-color:#ff5b1f;color:#ff8a52}
+.fltk svg{width:18px;height:18px;fill:none;stroke:currentColor}
+.fltk b{min-width:20px;height:20px;border-radius:10px;background:#ff5b1f;color:#140a04;font:700 12px 'Space Mono',monospace;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box}
+.fltp{position:absolute;z-index:45;display:flex;flex-direction:column;background:#1c1612;border:1px solid #4a3c31;border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.7);color:#f3ead9;font-family:'Space Grotesk',sans-serif;box-sizing:border-box}
+#stage:not(.m) .fltp{left:56px;top:318px;width:448px;max-height:700px}
+.fltp .fhd{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid #4a3c31}
+.fltp .fhd b{font:700 18px 'Space Grotesk';margin-right:auto}
+.fltp .fclr{background:none;border:0;color:#ff8a52;font:700 12px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:6px}
+.fltp .fltx{width:30px;height:30px;border:1px solid #4a3c31;border-radius:7px;background:#100c0a;color:#a89c8d;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.fltp .fltx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.fltp .fbody{overflow-y:auto;padding:4px 16px 8px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+.fltp section{padding:10px 0 6px}
+.fltp h4{margin:0 0 8px;font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
+.fltp .fch{display:flex;flex-wrap:wrap;gap:6px}
+.fltp .fch button{height:30px;padding:0 11px;border-radius:7px;border:1px solid #4a3c31;background:#100c0a;color:#d9cdbd;font:600 13px 'Space Grotesk';cursor:pointer}
+.fltp .fch button:hover{border-color:#8a7560;color:#f3ead9}
+.fltp .fch button.on{background:#ff5b1f;border-color:#ff5b1f;color:#140a04}
+.fltp .frng{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.fltp .frng span{width:38px;font:700 13px 'Space Mono',monospace;color:#d9cdbd}
+.fltp .frng input{width:110px;height:34px;box-sizing:border-box;border-radius:7px;border:1px solid #4a3c31;background:#100c0a;color:#f3ead9;font:600 14px 'Space Grotesk';padding:0 10px;outline:none}
+.fltp .frng input:focus{border-color:#ff5b1f}
+.fltp .frng i{font-style:normal;color:#a89c8d;font-size:13px}
+.fltp .fft{padding:12px 16px 14px;border-top:1px solid #4a3c31}
+.fltp .fgo{width:100%;height:42px;border:0;border-radius:8px;background:#ff5b1f;color:#140a04;font:700 15px 'Space Grotesk';cursor:pointer;box-shadow:0 4px 0 #7c2a08}
+/* phones: the key beside the search, the panel as a bottom sheet */
+#stage.m #bBar .fltk{height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:10px;background:#100c0a;border:1px solid #4a3c31;color:#f3ead9;font:700 14px 'Space Grotesk'}
+#stage.m #bBar .fltk.on{border-color:#ff5b1f;color:#ff8a52}
+#stage.m .fltp{left:0;right:0;bottom:0;max-height:82%;border-radius:16px 16px 0 0;z-index:80}
+#stage.m .fltp .fch button{height:36px;font-size:14px}
+#stage.m .fltp .frng input{font-size:16px;height:40px}
+#stage.m .fltp .fgo{height:48px}
+#stage:not(.m) #s-build #bBar .dksearch{flex:1 1 0!important;min-width:0}
+#stage:not(.m) #s-build #bBar{flex-wrap:wrap}
+#stage:not(.m) #s-build #bBar #bType{flex-basis:100%}
+#stage.m #bBar .fltk{width:52px;justify-content:center;padding:0;position:relative}
+#stage.m #bBar .fltk span{display:none}
+#stage.m #bBar .fltk b{position:absolute;top:-6px;right:-6px}
+/* banlist and copy tags with real icons, and their legend (Zack, 2026-12-02: B's icons in A's circles) */
+#stage .pc .lim,#stage .tlg .lim{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;gap:1px;color:#fff;border:2px solid rgba(255,255,255,.22);box-sizing:border-box;box-shadow:0 2px 6px rgba(0,0,0,.6);font:700 12px 'Space Grotesk';line-height:1}
+#stage .lim svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#stage .lim.F svg{width:17px;height:17px}
+#stage .lim.L svg,#stage .lim.S svg{width:11px;height:11px}
+#stage .lim b{font:700 12px 'Space Grotesk'}
+#stage .lim.F{background:#c2261e}#stage .lim.L{background:#e07b0f}#stage .lim.S{background:#2f6fb3}
+#stage .pc .in:not(.own),#stage .tlg .in{min-width:30px;height:30px;padding:0 6px;border-radius:15px;display:inline-flex;align-items:center;justify-content:center;gap:3px;background:#ff5b1f;color:#140a04;box-sizing:border-box;box-shadow:0 2px 6px rgba(0,0,0,.6);font:700 14px 'Space Grotesk'}
+#stage .in svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linejoin:round}
+#stage .tlg{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font:500 13px 'Space Grotesk';color:#d9cdbd}
+#stage .tlg span:not(.lim):not(.in){margin-right:6px}
+#stage .tlg .lim,#stage .tlg .in{width:24px;height:24px;min-width:24px;padding:0;box-shadow:none;border-width:1.5px}
+#stage .tlg .lim.F svg{width:14px;height:14px}#stage .tlg .lim b{font-size:10px}#stage .tlg .lim.L svg,#stage .tlg .lim.S svg{width:9px;height:9px}
+/* web: the legend sits under the card list */
+#stage:not(.m) #s-build #bPool{bottom:104px!important}
+#stage:not(.m) #s-build #bLegend{position:absolute;left:64px;width:432px;top:986px;z-index:3}
+#stage:not(.m) #s-build.listview #bLegend{display:none}
+#stage.m #bBar .tlg{grid-column:1/-1;width:100%;padding:2px 2px 0;font-size:13px}
+#stage .tlg{gap:6px 6px;flex-wrap:nowrap}
+#stage .tlg span:not(.lim):not(.in){margin-right:4px;white-space:nowrap}
+#stage:not(.m) #s-build #bPool{padding:9px 8px 8px}
+#stage.m #bPool .plg{grid-column:1/-1;flex-wrap:wrap;justify-content:center;padding:14px 4px 6px;font-size:14px}
+#stage.m #bPool{padding-left:8px;padding-top:8px}
+/* Back, on brand (Zack, 2026-12-02: "the back button also seems off brand... fit this ui across the whole site"): the same dark key as
+   Full screen and the header keys, Space Grotesk in sentence case, on every screen; Start over (Draft, Sealed) matches */
+#stage #gBack,#stage .restart{background:#221b16!important;border:1px solid #4a3c31!important;border-radius:8px!important;box-shadow:0 4px 0 #0b0807!important;color:#f3ead9!important;font-family:'Space Grotesk',sans-serif!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important;transform:none}
+#stage #gBack .shine,#stage .restart .shine{display:none!important}
+#stage #gBack::before,#stage .restart::before{display:none!important}
+#stage #gBack:hover,#stage .restart:hover{border-color:#8a7560!important}
+#stage #gBack:active,#stage .restart:active{transform:translateY(3px)!important;box-shadow:0 1px 0 #0b0807!important}
+#stage #gBack svg{fill:none;stroke:currentColor}
+#stage:not(.m) #gBack{top:37px;left:40px;height:46px;padding:0 18px 0 14px;gap:8px;font-size:16px!important;align-items:center}
+#stage:not(.m) #gBack svg{width:20px;height:20px}
+#stage:not(.m) .restart{height:46px;padding:0 18px;font-size:16px!important;display:inline-flex;align-items:center}
+#stage.m:not(.ml) #gBack{font:700 13px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+/* Your deck toolbar B + tools (Zack, 2026-12-02) */
+#stage:not(.m) #s-build .bnm{display:flex;align-items:center;gap:6px}
+#stage:not(.m) #s-build .bren{width:28px;height:28px;border:0;background:transparent;color:#a89c8d;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
+#stage:not(.m) #s-build .bren:hover{color:#f3ead9;background:#2a211b}
+#stage:not(.m) #s-build .bren svg{width:16px;height:16px;fill:none;stroke:currentColor}
+#stage:not(.m) #s-build .bst{display:flex;align-items:center;gap:5px;margin-top:3px;font:400 12px 'Space Mono',monospace;color:#7fbf6a;white-space:nowrap}
+#stage:not(.m) #s-build .bst.un{color:#f5b04a}
+#stage:not(.m) #s-build .bst svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.6}
+#stage:not(.m) #s-build .tdiv{width:1px;height:28px;background:#4a3c31;margin:0 2px;flex:none}
+#stage:not(.m) #s-build #bMenu .chev{width:15px;height:15px;margin-left:-2px;color:#a89c8d}
+#stage:not(.m) #s-build .wk[disabled]{color:#6b5d50;pointer-events:none}
+.dkmenu{position:absolute;z-index:65;width:250px;padding:6px;background:#1c1612;border:1px solid #4a3c31;border-radius:10px;box-shadow:0 18px 40px rgba(0,0,0,.7);display:flex;flex-direction:column}
+.dkmenu button{display:flex;align-items:center;gap:12px;height:40px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:#f3ead9;font:600 15px 'Space Grotesk';cursor:pointer;text-align:left}
+.dkmenu button:hover{background:#2e241d}
+.dkmenu button.red{color:#ff7a6b}
+.dkmenu button svg{width:17px;height:17px;fill:none;stroke:currentColor;flex:none}
+.dkmenu button span{flex:1}
+.dkmenu i{display:block;height:1px;background:#4a3c31;margin:5px 8px}
+/* tools on the Main Deck line */
+#stage:not(.m) #s-build #bDeck .dtools{display:inline-flex;gap:4px;margin-left:auto;margin-right:10px}
+#stage:not(.m) #s-build #bDeck .dtools button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:7px;border:1px solid #4a3c31;background:#100c0a;color:#d9cdbd;font:600 13px 'Space Grotesk';cursor:pointer}
+#stage:not(.m) #s-build #bDeck .dtools button:hover{border-color:#8a7560;color:#f3ead9}
+#stage:not(.m) #s-build #bDeck .dtools svg{width:15px;height:15px;fill:none;stroke:currentColor}
+#stage:not(.m) #s-build #bDeck .dsec .dtools + .bready{margin-left:0}
+/* deck tool dialogs */
+.tdlg{width:760px;max-width:92%;padding:0!important;display:flex;flex-direction:column;max-height:86%;background:#1c1612!important;border:1px solid #4a3c31!important;border-radius:14px!important;color:#f3ead9;font-family:'Space Grotesk',sans-serif}
+.tdlg .tdh{display:flex;align-items:center;padding:18px 20px 12px;border-bottom:1px solid #4a3c31}
+.tdlg .tdh h3{margin:0;font:700 24px 'Space Grotesk';flex:1;text-transform:none;letter-spacing:0}
+.tdlg .tdx{width:34px;height:34px;border:1px solid #4a3c31;border-radius:8px;background:#100c0a;color:#a89c8d;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.tdlg .tdx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.tdlg .tdb{padding:16px 20px;overflow:auto}
+.tdlg .tdf{display:flex;justify-content:flex-end;gap:10px;padding:12px 20px 18px;border-top:1px solid #4a3c31}
+.tdlg .tdf:empty{display:none}
+.tdlg .tbtn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:8px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 4px 0 #0b0807;color:#f3ead9;font:700 15px 'Space Grotesk';cursor:pointer}
+.tdlg .tbtn.pri{background:#ff5b1f;border-color:#ff5b1f;box-shadow:0 4px 0 #7c2a08;color:#140a04}
+.tdlg .tbtn[disabled]{opacity:.45;pointer-events:none}
+.tdlg .tbtn svg{width:17px;height:17px;fill:none;stroke:currentColor}
+.tdlg .tnote{margin:0 0 12px;color:#a89c8d;font:400 14px 'Space Grotesk';line-height:1.45}
+.tdlg .tta{width:100%;height:300px;box-sizing:border-box;background:#100c0a;border:1px solid #4a3c31;border-radius:8px;color:#f3ead9;font:400 14px 'Space Mono',monospace;padding:12px;resize:vertical;outline:none}
+.tdlg .tta:focus{border-color:#ff5b1f}
+.tdlg .tmsg{margin-top:8px;color:#ff8a52;font:400 13px 'Space Mono',monospace}
+.tdlg.thand{width:900px}
+.tdlg .thc{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.tdlg .thc img{width:150px;border-radius:6px;box-shadow:0 6px 16px rgba(0,0,0,.6)}
+.tdlg .thn{text-align:center;margin-top:14px;color:#a89c8d;font:400 13px 'Space Mono',monospace}
+.tdlg.tstats{width:1000px}
+.tdlg .scols{display:grid;grid-template-columns:1fr 1.25fr;gap:26px}
+.tdlg h4{margin:14px 0 8px;font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
+.tdlg h4:first-child{margin-top:0}
+.tdlg .sbar{display:grid;grid-template-columns:84px 1fr 30px;align-items:center;gap:10px;margin:6px 0;font:600 14px 'Space Grotesk'}
+.tdlg .sbar i{height:10px;border-radius:5px;background:#100c0a;overflow:hidden}.tdlg .sbar i b{display:block;height:100%;border-radius:5px}
+.tdlg .sbar em{font-style:normal;text-align:right}
+.tdlg .schips{display:flex;flex-wrap:wrap;gap:6px}
+.tdlg .schips span{padding:4px 9px;border-radius:6px;background:#100c0a;border:1px solid #4a3c31;font:500 13px 'Space Grotesk';color:#d9cdbd}
+.tdlg .schips b{color:#ff8a52;margin-left:3px}
+.tdlg .stbl{max-height:520px;overflow:auto;border:1px solid #4a3c31;border-radius:8px}
+.tdlg table{width:100%;border-collapse:collapse;font:500 13.5px 'Space Grotesk'}
+.tdlg th{position:sticky;top:0;background:#221b16;text-align:left;padding:8px 10px;font:700 11px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#a89c8d;white-space:nowrap}
+.tdlg td{padding:6px 10px;border-top:1px solid #2e241d;white-space:nowrap}
+.tdlg td:first-child{white-space:normal}
+.tdlg td:not(:first-child),.tdlg th:not(:first-child){text-align:right}
+#stage.m .tdlg{width:100%;max-width:none;left:0;right:0;bottom:0;top:auto;transform:none;border-radius:16px 16px 0 0!important}
+#stage.m .tdlg .scols{grid-template-columns:1fr}
+#stage.m .tdlg .thc img{width:30%}
+.tdlg.thand{width:1060px}.tdlg .thc img{width:130px}#stage.m .tdlg .thc img{width:30%}
+/* phones: the deck toolbar row (Zack, 2026-12-02: "add to phones... optimized for phones"): Undo, Redo, Tools and Deck, each opening a sheet */
+#stage.m .board .act .mtb{display:flex;gap:8px;width:100%}
+#stage.m .board .act .mk{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;flex:1;padding:0 12px;border-radius:9px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 3px 0 #0b0807;color:#f3ead9;font:700 15px 'Space Grotesk';letter-spacing:0;text-transform:none}
+#stage.m .board .act .mk.ic{flex:none;width:44px;padding:0}
+#stage.m .board .act .mk[disabled]{color:#5a4d42;box-shadow:none}
+#stage.m .board .act .mk:active{transform:translateY(2px);box-shadow:0 1px 0 #0b0807}
+#stage.m .board .act .mk svg{width:19px;height:19px;fill:none;stroke:currentColor;flex:none}
+#stage.m .board .act .mk .chev{width:15px;height:15px;color:#a89c8d;margin-left:-2px}
+#stage.m .board .act:has(.mtb){overflow:visible}
+/* phone menu sheet */
+#stage.m .pmenu2{display:flex;flex-direction:column;padding-top:6px!important;background:#1c1612!important;border:1px solid #4a3c31!important;color:#f3ead9;font-family:'Space Grotesk',sans-serif}
+#stage.m .pmenu2 h3{margin:6px 4px 10px;font:700 22px 'Space Grotesk';text-transform:none;letter-spacing:0}
+#stage.m .pmenu2 button{display:flex;align-items:center;gap:14px;min-height:52px;padding:6px 10px;border:0;border-radius:10px;background:transparent;color:#f3ead9;text-align:left;font-family:'Space Grotesk'}
+#stage.m .pmenu2 button:active{background:#2e241d}
+#stage.m .pmenu2 button.red{color:#ff7a6b}
+#stage.m .pmenu2 button svg{width:21px;height:21px;fill:none;stroke:currentColor;flex:none}
+#stage.m .pmenu2 button span{display:flex;flex-direction:column;gap:2px}
+#stage.m .pmenu2 button b{font:600 17px 'Space Grotesk'}
+#stage.m .pmenu2 button small{font:400 13px 'Space Grotesk';color:#a89c8d}
+#stage.m .pmenu2 i{display:block;height:1px;background:#4a3c31;margin:6px 8px}
+/* phone tool dialogs: bottom sheets */
+#stage.m .tdlg{padding:0!important;max-height:88%;display:flex;flex-direction:column}
+#stage.m .tdlg .tdh{padding:8px 16px 10px}
+#stage.m .tdlg .tdh h3{font-size:22px}
+#stage.m .tdlg .tdb{padding:14px 16px;flex:1 1 auto;min-height:0;overflow-y:auto}
+#stage.m .tdlg .tdf{padding:12px 16px calc(var(--sab) + 14px)}
+#stage.m .tdlg .tbtn{height:48px;flex:1;justify-content:center;font-size:16px}
+#stage.m .tdlg .tta{height:220px;font-size:16px}
+#stage.m .tdlg .thc{gap:8px}
+#stage.m .tdlg .thc img{width:calc((100% - 16px) / 3)}
+#stage.m .tdlg .stbl{max-height:none}
+#stage.m .tdlg table{font-size:14px}
+#stage.m .tdlg th{font-size:10px;padding:8px 6px;white-space:normal}
+#stage.m .tdlg td{padding:8px 6px}
+/* the pop-up stands out: an orange outline and an orange pointer to its card (Zack, 2026-12-02) */
+#stage:not(.m) #s-build .hpop{border:1.5px solid #ff5b1f;box-shadow:0 0 0 4px rgba(255,91,31,.14),0 16px 40px rgba(0,0,0,.7)}
+#stage:not(.m) #s-build .hpop::before{border-right-color:#ff5b1f;left:-9px}
+#stage:not(.m) #s-build .hpop.lft::before{border-right:0;border-left:8px solid #ff5b1f;right:-9px;left:auto}
