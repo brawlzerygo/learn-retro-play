@@ -292,6 +292,11 @@ const zoneName = l => !l ? null : l.location === LOC.MZONE ? 'm' : l.location ==
 const PN = (g, p) => g.p[p].name;
 const log = (g, s) => g.log.push(s);
 const ev = (g, e) => { if (g.hooks && g.hooks.ev) g.hooks.ev(g, { turn: g.turnNo, phase: g.phase, ...e }); };
+// a card on the field the player can't see (face-down, controlled by the other player) is never named to them: pick lists, attack
+// targets after a replay, the log (a player's report, 2026-12-01: Brionac named a Set card, and a monster Set by Ultimate Offering was
+// named in the replay's target list; Zack: "shouldnt tell player what theyre targeting if target is face down")
+const hidFrom = (c, p) => !!c && ['m', 'st', 'fz'].includes(c.zone) && c.pos === 'set' && c.ctrl !== p;
+const nameFor = (c, p) => hidFrom(c, p) ? (c.zone === 'm' ? 'Face-down monster' : 'Set card') : E.name(c);
 // " targeting X" for the response question: the target the player can see (a face-down card is "a Set card")
 const tgtWords = (g, L) => { const t = (L.t || []).filter(Boolean); if (!t.length) return ''; const nm = c => (c.pos === 'set' || c.pos === 'fdd' || c.faceDown) ? 'a Set card' : E.name(c); const n = [...new Set(t.map(nm))]; return ' targeting ' + (n.length > 2 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n.join(' and ')); };
 const note = (g, n) => { if (g.hooks && g.hooks.note) g.hooks.note(g, n); };
@@ -358,7 +363,7 @@ function apply(g, m) {
        counts them (2026-12-01): its draws come in the End Phase, past where the computer looks ahead, so it reads them here */
       if ((fz === 'hand' || fz === 'm') && m.reason & (R.DISCARD | R.RELEASE) && /Dragon/.test((D(c) || {}).r || '')) {
         if (!g.dOut || g.dOut[0] !== g.turnNo) g.dOut = [g.turnNo, 0, 0]; g.dOut[1 + prevCtrl]++; }
-      if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
+      if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${['hand', 'deck', 'extra'].includes(tz) && !(snap && snap.faceUp) ? (fz === 'm' ? 'A face-down monster' : 'A Set card') : E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
       else if (fz === 'hand' && tz === 'gy' && m.reason & R.DISCARD) log(g, `${PN(g, prevCtrl)} discarded ${E.name(c)}.`);
       else if ((fz === 'deck' || fz === 'gy' || fz === 'ban') && tz === 'hand') log(g, `${PN(g, c.ctrl)} added ${E.name(c)} to the hand.`);
       else if (fz === 'hand' && tz === 'deck') log(g, `${PN(g, prevCtrl)} returned ${snap && snap.faceUp || g.revealed && g.revealed.has(c) ? E.name(c) : 'a card'} to the Deck.`);
@@ -536,7 +541,7 @@ function surface(g, m) {
     case 'SELECT_PLACE': return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m) };
     case 'SELECT_CARD': case 'SELECT_TRIBUTE': case 'SELECT_SUM': {
       const list = m.selects; const cards = list.map(l => by(g, l));
-      const opts = cards.map((c, i) => { const u = c ? c.u : 900000 + i; return { key: 'u' + u, u, label: c ? E.name(c) : (Y().N[list[i].code] || 'Card') }; });
+      const opts = cards.map((c, i) => { const u = c ? c.u : 900000 + i; return { key: 'u' + u, u, label: c ? nameFor(c, p) : (Y().N[list[i].code] || 'Card') }; });
       const min = t === 'SELECT_SUM' ? 1 : m.min, max = t === 'SELECT_SUM' ? list.length : m.max;
       const hint = g.selHint; const mine = cards.every(c => c && c.ctrl === p);
       const isCost = mine && COST_HINTS.has(hint) && !g.costDone;
@@ -545,7 +550,7 @@ function surface(g, m) {
     }
     case 'SELECT_UNSELECT_CARD': {
       // one card at a time (Synchro materials, some costs): each step is a pick of one card, or none to finish
-      const opts = m.select_cards.map((l, i) => { const c = by(g, l); const u = c ? c.u : 900000 + i; add('u' + u, { type: RT.SELECT_UNSELECT_CARD, index: i }); return { key: 'u' + u, u, label: c ? E.name(c) : 'Card' }; });
+      const opts = m.select_cards.map((l, i) => { const c = by(g, l); const u = c ? c.u : 900000 + i; add('u' + u, { type: RT.SELECT_UNSELECT_CARD, index: i }); return { key: 'u' + u, u, label: c ? nameFor(c, p) : 'Card' }; });
       if (m.can_finish) add('done', { type: RT.SELECT_UNSELECT_CARD, index: null });
       if (!opts.length) return { type: RT.SELECT_UNSELECT_CARD, index: m.can_finish ? null : m.select_cards.length };
       g.sel.unsel = true;

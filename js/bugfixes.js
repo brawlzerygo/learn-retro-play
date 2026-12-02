@@ -5,6 +5,7 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 186, date: 'Dec 1, 2026', items: [
+    { cards: ['Brionac, Dragon of the Ice Barrier', 'Ultimate Offering'], bug: 'Choosing a face-down card as a target, or as the new target when an attack restarts, showed its name, and a face-down card returned to the hand was named in the log.', fix: 'Face-down cards you can\'t see now show as Face-down monster or Set card everywhere.' },
     { cards: ['Responding to a chain'], bug: 'When the computer activated something during a chain, the question read "Use your triggered effect too?" and never said what was targeted.', fix: 'It now names the card and its target, then asks "Respond?".' },
     { cards: ['Version pop-up'], bug: 'The "Version 1.86 is live!" window came back every time the game opened.', fix: 'Once closed, it stays closed until the next version.' },
     { cards: ['Banished pile'], bug: 'On phones the banished pile sat past the edge of the screen, so it was barely visible and could not be tapped.', fix: 'A Banished tag with the count now sits on each Graveyard; tap it to see the cards.' },
