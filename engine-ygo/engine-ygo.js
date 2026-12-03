@@ -509,7 +509,7 @@ function surface(g, m) {
       m.attacks.forEach((l, i) => { const a = by(g, l); if (!a) return;
         for (const tgt of attackTargets(g, i, l)) {   // probed on a copy: who this monster can attack
           const k = `atk:${a.u}:${tgt.u == null ? 'd' : tgt.u}`; const tc = tgt.u == null ? null : g.p.flatMap(P => P.m).find(x => x && x.u === tgt.u);
-          out.push({ key: k, u: a.u, t: tgt.u == null ? null : tgt.u, kind: 'atk', label: tgt.u == null ? 'Attack directly' : `Attack ${tc && tc.pos === 'set' ? 'the face-down monster' : tc ? E.name(tc) : 'a monster'}` });
+          out.push({ key: k, u: a.u, t: tgt.u == null ? null : tgt.u, kind: 'atk', label: tgt.pre ? 'Attack' : tgt.u == null ? 'Attack directly' : `Attack ${tc && tc.pos === 'set' ? 'the face-down monster' : tc ? E.name(tc) : 'a monster'}` });
           add(k, { type: RT.SELECT_BATTLECMD, action: A.SELECT_BATTLE, index: i, then: tgt.then });
         } });
       m.chains.forEach((l, i) => { const c = by(g, l); if (!c) return; const k = `a:${c.u}:${i}`; out.push({ key: k, u: c.u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }); add(k, { type: RT.SELECT_BATTLECMD, action: A.SELECT_CHAIN, index: i }); });
@@ -678,7 +678,9 @@ function attackTargets(g, i, l) {
       if (s && T()[s.type] === 'SELECT_CARD' && s.player === l.controller) {
         s.selects.forEach((x, j) => { const c = findAt(g, x); out.push({ u: c ? c.u : null, then: { type: MOD.OcgResponseType.SELECT_CARD, indicies: [j] } }); });
         if (l.can_direct) out.push({ u: null, then: null });
-      } else out.push({ u: null, then: null });   // no target question: a direct attack
+      } else out.push({ u: null, then: null, pre: !!s && s.player === l.controller && (l.can_direct === false || g.p[1 - l.controller].m.some(Boolean)) });
+      // no target question: a direct attack, unless the attack asks something first (an attack cost like Jirai Gumo's coin call), when the
+      // target comes after it: `pre` makes the label just "Attack" (edison-engine's goat-era guards, 2026-12-03: it said "Attack directly")
       break;
     }
   } finally { load(keep.mem); keep.done(); }
@@ -754,7 +756,11 @@ E.act = function (g, keys, pz) {
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;
   const kp = snapKeep('act'), keep = { mem: kp.mem, prompt: pr, sel, hist: g.history.length };
   g.prompt = null; g.sel = null;
-  try { run(g, r); }
+  try { run(g, r);
+    /* a pick that comes straight from your own free action (an Equip Spell's target, a cost) can be backed out of even where the core
+       won't cancel it: back: true tells the game it may take the action back with its Undo (rebuild without that play), as if it was
+       never made (players' reports R-1098, R-1102, 2026-12-03). The core's own cancel stays cancel: true */
+    if (g.prompt && g.prompt.type === 'pick' && !g.prompt.cancel && pr.type === 'idle' && g.prompt.p === pr.p) g.prompt.back = true; }
   catch (e) {
     if (!/refused/.test(e.message)) throw e;
     // YGOPro turned the answer down (a set of cards that doesn't add up, say): put the duel back as it was and say so
