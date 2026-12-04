@@ -583,7 +583,7 @@ function surface(g, m) {
          your own play is a real one (2026-12-01, players' reports: a second Trap chained to Heavy Storm, Injection Fairy Lily on its
          own attack, Tribe-Infecting Virus's priority after its summon), and a waiting trigger (a second Gladiator Beast tag-out) never is */
         const why = g.lastEv, minor = !why && !(m.spe_count > 0); if (!g.inDmg) g.lastEv = null;
-        const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }; });
+        const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: m.forced && c ? `${nameFor(c, p)}: ${desc(l.code, l.description) || 'its effect'}` : desc(l.code, l.description) || 'Activate' }; });
         if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
         const L = g.chain[g.chain.length - 1];
         /* the core's spe_count is not a trigger count (inside a chain it is every option offered); its trigger step, where optional
@@ -596,7 +596,7 @@ function surface(g, m) {
           return from ? `from its ${from} to ${to}` : `to its ${to}`; };
         /* the opponent's phase chance comes after the turn player's and before the new phase is played: "is moving to its ...",
          not "is starting its ...", which read as if the opponent had priority at the start of a phase (a player's report, 2026-12-04) */
-        const text = m.forced ? 'Your effects must activate: which first?' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
+        const text = m.forced ? 'Your effects trigger at the same time. Which goes on the chain first? (It resolves last.)' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? 'Use your triggered effect too?' : 'Your effect can activate now too. Use it?'}` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
           : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?` : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';

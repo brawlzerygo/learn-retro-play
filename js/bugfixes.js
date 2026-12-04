@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 189, date: 'Dec 3, 2026', items: [
+      { cards: ['Duels'], bug: 'When two of your effects triggered at once, the choice to order them did not name each card.', fix: 'The choice now names each card, so you can pick which resolves first.' },
       { cards: ['Barrel Dragon'], bug: 'Drawing Barrel Dragon showed a blank black card in the hand that could not be tapped or played.', fix: 'Barrel Dragon now shows and plays normally.' },
       { cards: ['Duels'], bug: 'The CPU sometimes summoned a monster in Attack Position next to a bigger monster of yours, with nothing to gain that turn.', fix: 'It Sets the monster instead.' },
       { cards: ['Spellbinding Circle', 'Stealth Bird'], bug: 'A monster held by Spellbinding Circle, like Stealth Bird, was let go once it turned itself face-down, so it could be Flip Summoned and attack.', fix: 'The Circle keeps holding it face-down, so it stays put.' },
