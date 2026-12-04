@@ -85,7 +85,7 @@ function view() {
     upcoming: (() => { try { return E.upcoming ? E.upcoming(g).slice(0, 2) : []; } catch (e) { return []; } })(),
     p: g.p.map((P, i) => ({
       lp: P.lp, name: P.name, deckName: P.deckName,
-      hand: P.hand.map(c => i === 0 ? { u: c.u, id: cid(c) } : { u: c.u }),
+      hand: P.hand.map(c => i === 0 || (rp && rp.reveal) ? { u: c.u, id: cid(c) } : { u: c.u }),
       deck: P.deck.length,
       extra: i === 0 ? P.extra.map(c => ({ u: c.u, id: cid(c) })) : P.extra.map(c => ({ u: c.u })),
       gy: P.gy.map(c => ({ u: c.u, id: cid(c) })), ban: P.ban.map(c => ({ u: c.u, id: cid(c) })),
@@ -130,7 +130,7 @@ function promptFor0() {
   const all = [...g.p[0].hand, ...g.p[1].hand, ...g.p[0].deck, ...g.p[0].extra, ...g.p[0].gy, ...g.p[0].ban, ...g.p[1].gy, ...g.p[1].ban,
     ...g.p[0].m, ...g.p[0].st, g.p[0].fz, ...g.p[1].m, ...g.p[1].st, g.p[1].fz].filter(Boolean);
   const byU = new Map(all.map(c => [c.u, c]));
-  return { type: pr.type, text: pr.text, min: pr.min, max: pr.max, hint: pr.hint || null, oneAtATime: !!pr.oneAtATime, cancel: !!pr.cancel, back: !!pr.back,   /* backing out of a pick (R-1098, R-1102, 2026-12-03): the game shows Cancel */
+  return { type: pr.type, text: pr.text, min: pr.min, max: pr.max, hint: pr.hint || null, oneAtATime: !!pr.oneAtATime, cancel: !!pr.cancel, back: !!pr.back, trig: !!pr.trig,   /* backing out of a pick (R-1098, R-1102, 2026-12-03): the game shows Cancel */
     opts: pr.opts.map(o => { const c = o.u != null ? byU.get(o.u) : null; const r = { key: o.key, label: o.label, kind: o.kind || null, u: o.u != null ? o.u : null, t: o.t != null ? o.t : null };
       // an effect that lets you look at the opponent's hand names those cards (the engine's label): show their art too
       const revealed = c && pr.type === 'pick' && c.zone === 'hand' && c.owner === 1 && o.label === E.name(c);
@@ -168,6 +168,37 @@ function playWords(key) {
   const nm = c ? E.name(c) : '';
   return { turn, phase, what: (nm && !String(o.label).includes(nm) ? `${o.label} ${nm}` : String(o.label)).slice(0, 80), id: c ? E.data(c) && E.data(c).id || null : null };
 }
+/* replays (1.89): every move of a saved duel in plain words, for the move list. Passes and phase changes are left out (the list is
+   grouped by turn and phase), a pick or a yes joins the play it belongs to, and damage joins the last listed move */
+function moveText(h, keys) {
+  const pr = h.prompt, k = keys[0], o = pr.opts.find(x => x.key === k); if (!o) return null;
+  if (['pass', 'end', 'endbp', 'bp', 'n', 'no'].includes(k) && pr.type !== 'pick') return null;
+  const all = h.p.flatMap(P => [...P.hand, ...P.extra, ...P.m, ...P.st, P.fz, ...P.gy, ...P.ban, ...P.deck]).filter(Boolean);
+  const nm = u => { const c = u != null ? all.find(x => x.u === u) : null; return c ? E.name(c) : ''; };
+  if (pr.type === 'pick') return { join: true, text: keys.map(x => { const q = pr.opts.find(y => y.key === x); return q ? (nm(q.u) || q.label) : ''; }).filter(Boolean).join(', ') };
+  if (pr.type === 'yesno') { const q = String(pr.text || '').replace(/\?$/, '').trim(); return q && q.length < 80 ? { text: q } : { join: true, text: 'yes' }; }
+  if (pr.type === 'choose') return { join: true, text: String(o.label) };
+  const n = nm(o.u), label = String(o.label);
+  let t = o.kind === 'atk' ? `${n} attacks${/directly/i.test(label) ? ' directly' : ' ' + label.replace(/^Attack:?\s*/i, '')}` : n && !label.includes(n) ? `${label.replace(/: .*$/, '')} ${n}` : label;
+  t = t.replace(/^Set face-down (.+)$/, 'Set $1 face-down');
+  if (pr.type === 'respond') t = 'Chain: ' + t.replace(/^Activate /, '');
+  return { text: t.slice(0, 90) };
+}
+let rpEnd = null;
+function moveList() {
+  const h = E.newDuel({ ...g.cfg, quiet: true }), out = [];
+  for (let i = 0; i < rp.h.length && h.prompt; i++) {
+    const pr = h.prompt, keys = rp.h[i], lp = [h.p[0].lp, h.p[1].lp], at = { p: pr.p, turn: h.turnNo, phase: h.phase };
+    let w = null; try { w = moveText(h, keys); } catch (e) { w = null; }
+    const last = out[out.length - 1];
+    if (w && w.join && last && last.p === at.p && last.turn === at.turn) { last.text += (last.joined ? ', ' : ': ') + w.text; last.joined = true; last.to = i + 1; }
+    else if (w && !w.join) out.push({ i, to: i + 1, ...at, text: w.text });
+    try { E.act(h, keys, rp.pz[i] || undefined); } catch (e) { rpEnd = { broken: true }; return []; }
+    const L = out[out.length - 1]; if (L) { for (const p of [0, 1]) { const d = lp[p] - h.p[p].lp; if (d > 0) (L.dmg = L.dmg || []).push([p, d]); } L.to = Math.max(L.to, i + 1); }
+  }
+  rpEnd = { turn: h.turnNo, winner: h.winner, done: !h.prompt || h.winner != null, lp: [h.p[0].lp, h.p[1].lp] };
+  return out.map(x => ({ i: x.i, to: x.to, p: x.p, turn: x.turn, phase: x.phase, text: x.text + (x.dmg ? x.dmg.map(([p, d]) => ` · ${d} damage to ${p === 0 ? 'you' : 'the computer'}`).join('') : '') }));
+}
 function newLog() { const out = g.log.slice(logAt); logAt = g.log.length; return out; }
 function post() {
   const over = g.winner != null || !g.prompt ? { winner: g.winner, why: g.why } : null;
@@ -180,7 +211,7 @@ function post() {
   self.postMessage({ type: 'update', events: buf, view: vw, prompt: over || rp ? null : promptFor0(), over, log: newLog(), undo: !over && canUndo(), toks, resume });
   buf = [];
   if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
-    self.postMessage({ type: 'rpl', i: rp.i, total: rp.h.length, turn: g.turnNo, phase: g.phase, cpuHand: g.p[1].hand.map(nm), cpuSet: g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(nm),
+    self.postMessage({ type: 'rpl', i: rp.i, total: rp.h.length, turn: g.turnNo, phase: g.phase, cpuHand: g.p[1].hand.map(nm), cpuSet: g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(nm), cpuSetIds: g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(c => cid(c)),
       next: rp.i < rp.h.length && pr ? { p: pr.p, text: pr.text || pr.type, pick: rp.h[rp.i].map(k => { const o = pr.opts.find(x => x.key === k) || { label: k }; const c = o.u != null ? g.p.flatMap(P => [...P.hand, ...P.m, ...P.st, P.fz, ...P.gy, ...P.extra, ...P.ban]).find(x => x && x.u === o.u) : null; return o.label + (c && !o.label.includes(E.name(c)) ? ' ' + E.name(c) : ''); }).join(', ') } : null, over: !!over });
     return; }
   if (noReview) return;   // quick tests skip the post-match review
@@ -246,7 +277,10 @@ function whyBetter(h0, kBest, kOther) {
   const kept = Math.min(b0.hand - o0.hand, b0.hand + b0.mons + b0.st - (o0.hand + o0.mons + o0.st));
   add(kept * 700, `it keeps ${kept === 1 ? 'one more card' : `${kept} more cards`} in your hand`);
   add((b0.atk - o0.atk) * 0.4, 'it leaves you a stronger board');
-  add((o1.hand - b1.hand) * 600, `it takes ${o1.hand - b1.hand === 1 ? 'a card' : `${o1.hand - b1.hand} cards`} from their hand`);
+  // their hand only compares when both lines stop in the same turn: ending your turn lets them draw, so a line that stays in your
+  // turn always looked like it "takes a card from their hand" (Zack, 2026-12-03: Graceful Charity vs ending the turn)
+  const sameTurn = hb.turnNo === ho.turnNo && hb.tp === ho.tp;
+  if (sameTurn) add((o1.hand - b1.hand) * 600, `it takes ${o1.hand - b1.hand === 1 ? 'a card' : `${o1.hand - b1.hand} cards`} from their hand`);
   // what the cards themselves do (Zack, 2026-12-01: "this description doesnt say why"): a face-up effect only one line has,
   // a strong card one line saves for later, a card one line adds to your hand
   const R = c => new Set(AI.roles(E.name(c))), nm = c => E.name(c);
@@ -256,13 +290,20 @@ function whyBetter(h0, kBest, kOther) {
   for (const c of live(hb)) { const r = R(c); if (oLive.has(nm(c)) || !(r.has('floodgate') || r.has('negation'))) continue;
     add(1500, `${nm(c)}'s effect only works face-up, and it ${r.has('floodgate') ? 'locks your opponent out' : 'stops their plays'}: "${effOf(c)}"`); break; }
   const handB = new Set(hb.p[0].hand.map(c => c.u)), handO = new Set(ho.p[0].hand.map(c => c.u)), deck0 = new Set(h0.p[0].deck.map(c => c.u));
+  /* a card from your Deck is named only when it was searched (you pick it). A draw is a guess at your Deck order (the review plays the
+   line on a shuffled copy), so drawn cards are only counted (Zack, 2026-12-03: "it wouldnt know he wouldve drawn" Black Luster Soldier) */
+  const used = (k => { const m = /^a:(\d+):/.exec(k && k[0] || ''); if (!m) return null; const u = +m[1]; for (const P of h0.p) for (const z of ['hand', 'm', 'st', 'gy']) { const c = P[z].find(x => x && x.u === u); if (c) return c; } return null; })(kBest);
+  const utx = used ? (d => String(d.ps && !/^No Edison-Accurate/i.test(d.ps) ? d.ps : d.tx || ''))(E.data(used) || {}) : '';
+  const drawsBest = used && (R(used).has('draw') || /\bdraws?\b/i.test(utx)); let drawn = 0;
   for (const c of hb.p[0].hand) { if (handO.has(c.u)) continue; const r = R(c);
-    if (deck0.has(c.u)) add(1000, `it gains you a card: ${nm(c)} comes from your Deck to your hand`);
+    if (deck0.has(c.u)) { if (drawsBest) drawn++; else add(1000, `it gains you a card: ${nm(c)} comes from your Deck to your hand`); }
     else if (r.has('boss')) add(950, `it saves ${nm(c)} for a later turn`); }
+  if (drawn) add(1000 * drawn, `it draws you ${drawn === 1 ? 'a card' : `${drawn} cards`}`);
   // a play that opens up another (Sirocco the Dawn makes Bora the Spear's Special Summon possible; a marketing screenshot, 2026-12-01)
   if (hb.prompt && hb.prompt.p === 0 && hb.prompt.type === 'idle' && h0.prompt && h0.prompt.type === 'idle') {
     const had = new Set(h0.prompt.opts.map(o => o.kind + ':' + o.u));
-    const opened = hb.prompt.opts.filter(o => o.u != null && ['sp', 'ns', 'act', 'syn'].includes(o.kind) && !had.has(o.kind + ':' + o.u));
+    // never a card the line drew: what you'd draw is a guess (only a searched card, picked by you, can be named)
+    const opened = hb.prompt.opts.filter(o => o.u != null && ['sp', 'ns', 'act', 'syn'].includes(o.kind) && !had.has(o.kind + ':' + o.u) && !(drawsBest && deck0.has(o.u)));
     if (opened.length) add(1200, `it lets you ${optWords(hb, [opened[0].key]).replace(/^Special Summon/, 'Special Summon').replace(/^activating /, 'activate ').replace(/^Normal Summoning /, 'Normal Summon ').replace(/^using /, 'use ').replace(/^Setting /, 'Set ')} next`);
   }
   // never an empty answer (Zack, 2026-12-01: "didnt give any context"): say what the play itself does
@@ -372,7 +413,7 @@ function handle(m) {
       if (finishing && g) { finishing = false; try { self.postMessage({ type: 'summary', summary: summary() }); } catch (e) { console.error(e); } }
       revGen++;
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set(); inflight.clear(); finishing = false;
-      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0; markInfo = []; markSnap = []; aiWhy = [];
+      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0, reveal: !!m.replay.reveal } : null; marks = []; undos = 0; markInfo = []; markSnap = []; aiWhy = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
         const R = m.resume; setup = { ...R.setup }; level = setup.level || level; lvv = setup.lvv || null; undos = R.undos || 0; aiWhy = Array.isArray(R.aiWhy) ? R.aiWhy.filter(x => x && x.at < R.history.length) : [];
         g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
@@ -395,6 +436,22 @@ function handle(m) {
       // the opening hands were dealt before the hooks were attached: send them as draws
       for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
       post(); runComputer();
+      if (rp) { let moves = []; rpEnd = null; try { moves = moveList(); } catch (e) { console.error('moves', e); rpEnd = { broken: true }; }
+        // the check (1.89): a saved duel is only shown if replaying it ends the way it really ended (same turn, same winner, or a give-up
+        // with no winner yet). A duel from an older engine revision can drift; it's refused rather than shown wrong
+        const x = m.replay.expect, e2 = rpEnd || {}; let ok = !e2.broken;
+        if (ok && x) { if (x.turn && e2.turn !== x.turn) ok = false; else if (x.winner != null && e2.winner !== x.winner && !(e2.winner == null && /gave up|quit|restart/i.test(x.why || ''))) ok = false; }
+        self.postMessage({ type: 'rmoves', moves, ok, end: e2 }); }
+    } else if (m.type === 'seek') {
+      // replays (1.89): jump to a move. The duel is rebuilt from its seed up to move n, with no animations, and the board redrawn as it is there
+      if (!rp || !g) return; const n = Math.max(0, Math.min(rp.h.length, m.to | 0));
+      const h = E.newDuel({ ...g.cfg, quiet: true }); for (let i = 0; i < n && h.prompt; i++) E.act(h, rp.h[i], rp.pz[i] || undefined);
+      g = h; g.hooks = hooks; rp.i = n; buf = []; logAt = g.log.length;
+      const vw = view(); self.postMessage({ type: 'update', events: [], view: vw, prompt: null, over: null, log: [], reset: true, rewound: true, fullLog: true, toks: tokenDefs(vw, []) });
+      buf = []; post();
+    } else if (m.type === 'reveal') {
+      // replays: Show both hands (for study) puts the computer's hand and Set cards face up
+      if (!rp || !g) return; rp.reveal = !!m.on; post();
     } else if (m.type === 'rewindList') {
       // Rewind (a player's request, 2026-12-01: "go back to a chosen point and play on"): every play you made, newest last
       self.postMessage({ type: 'rewindList', points: markInfo.map((x, i) => ({ i, ...x })) });
