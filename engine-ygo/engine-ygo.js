@@ -48,6 +48,9 @@ function ourId(code) { // a Goat-era version or an alias stands for its card; to
   if (GVBACK.has(+code)) return GVBACK.get(+code);
   if (d && d.alias && BYID.has(String(d.alias))) return d.alias;
   if (d && (d.type & TYPE.TOKEN)) { const ta = root.TOKEN_ART || {}; for (const [k, ids] of Object.entries(ta)) if (ids.includes(code)) return k; return 'tok-' + code; }
+  // our list has a few cards under an id YGOPro doesn't know (Barrel Dragon: ours 81480461, YGOPro 81480460). codeFor() sends them
+  // in by name, so map them back by name too, or the card has no data or art and shows blank (players' reports, 2026-12-04)
+  const nm = Y().N[code], ours = nm && BYNAME.get(nm); if (ours && BYID.has(String(ours.id))) return +ours.id;
   return code;
 }
 const ATTR = { 1: 'EARTH', 2: 'WATER', 4: 'FIRE', 8: 'WIND', 16: 'LIGHT', 32: 'DARK', 64: 'DIVINE' };
