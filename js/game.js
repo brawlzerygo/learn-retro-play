@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=683';
-import * as S from './sfx.js?v=683';
-import * as FX from './fx.js?v=683';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=683';
-import { NOTES, verLabel } from './notes.js?v=683';
-import { BUGFIXES } from './bugfixes.js?v=683';
-import { paintMenuBg } from './menubg.js?v=683';
-import { initAccount } from './account.js?v=683';
+import { Table } from './table.js?v=686';
+import * as S from './sfx.js?v=686';
+import * as FX from './fx.js?v=686';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=686';
+import { NOTES, verLabel } from './notes.js?v=686';
+import { BUGFIXES } from './bugfixes.js?v=686';
+import { paintMenuBg } from './menubg.js?v=686';
+import { initAccount } from './account.js?v=686';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -281,7 +281,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=683' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=686' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1924,11 +1924,24 @@ async function makeTable() {
 // turning a phone mid-duel: a fresh table (and canvas) for the new layout's camera, then every card, pile and highlight put back
 // the 3D table lost its graphics context and it didn't come back (table.js): build a new one in place, at most once every 10 s
 let glRebuiltAt = 0; addEventListener('lr:gllost', () => { if (!table || Date.now() - glRebuiltAt < 10000) return; glRebuiltAt = Date.now(); rebuildTable(); });
+// a phone that just dropped the 3D context (low memory, or the app sent to the background) can refuse a new one for a while: building the
+// table then throws and left table = null for good, so the next board update crashed and the duel screen stayed blank (a player's report
+// R-1153, 2026-12-04, "Blank duel screen"; likely R-1138's white field too). Try again once the page is visible, a fresh canvas each time.
+async function makeTableRetry() {
+  for (let n = 0; ; n++) {
+    try { await makeTable(); return; } catch (e) {
+      console.error('table', e); if (table) { try { table.dispose(); } catch (e2) {} table = null; }
+      if (n === 2) toast('Reloading the board…', 4000);
+      await new Promise(r => { const go = () => setTimeout(r, Math.min(10000, 1500 * (n + 1))); if (document.visibilityState === 'visible') go(); else document.addEventListener('visibilitychange', function f() { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', f); go(); }); });
+      const c = document.createElement('canvas'); c.id = 'gl'; $('#gl').replaceWith(c);
+    }
+  }
+}
 async function rebuildTable() {
   const old = table; table = null; old.dispose();
   const c = document.createElement('canvas'); c.id = 'gl'; $('#gl').replaceWith(c);
   for (const el of [...badges.values()]) el.remove(); badges.clear(); for (const k in pileEls) { pileEls[k].remove(); delete pileEls[k]; }
-  await makeTable(); table.speed = SPEED[SET.speed];
+  await makeTableRetry(); table.speed = SPEED[SET.speed];
   if (D && D.view) { D.piles = {}; reconcile(D.view); renderChain(); if (D.prompt) setPrompt(D.prompt); }
 }
 /* Google Analytics (Zack, 2026-11-29: "how can we see users who are playing? ... total players, new players, average daily/monthly"):
@@ -2285,6 +2298,8 @@ async function pump() {
   D.busy = true;
   while (D.q.length) {
     const m = D.q.shift(); const myD = D;
+    // the 3D table is being rebuilt (lost graphics context, makeTableRetry): wait for it instead of drawing onto nothing (R-1153)
+    while (!table) { await new Promise(r => setTimeout(r, 250)); if (D !== myD) return; }
     if (m.fullLog) D.log = []; const revealed = [];
     for (const l of m.log) { D.log.push(l); const dm = /^Computer declared (?!an attack)(.+?)\.?$/.exec(l); if (dm) declPop(dm[1]); const rv = /^Computer revealed (.+)\.$/.exec(l); if (rv) revealed.push(revealIds(rv[1])); }
     clearInteract();

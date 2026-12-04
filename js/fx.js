@@ -118,12 +118,14 @@ let comboN = 0, comboT = 0, CUT = 'big';
 export function setCutins(v) { CUT = v || 'big'; }   // Settings > Summon cut-ins: big | all | off
 
 /* ---------- the camera push (Cinematic): the backdrop, the 3D table and the badges scale together, so cards stay on the painted mat ---------- */
-const CAM = () => ['#scene', '#gl', '#ov'].map(s => document.querySelector(s)).filter(Boolean);
+// the 3D table zooms inside its own renderer (table.zoom): a CSS scale on the WebGL canvas broke the board in Chrome (R-1155, 2026-12-04)
+const CAM = () => ['#scene', '#ov'].map(s => document.querySelector(s)).filter(Boolean);
 async function push(pt, k = 1.12, ms = 520) {
   if (STYLE !== 'b' || !pt) return;
+  if (T && T.zoom) T.zoom(pt, k, ms, 'out');
   for (const e of CAM()) { e.style.transformOrigin = `${pt.x}px ${pt.y}px`; e.style.transition = `transform ${ms}ms cubic-bezier(.2,.7,.2,1)`; e.style.transform = `scale(${k})`; }
 }
-function release(ms = 600) { if (STYLE !== 'b') return; for (const e of CAM()) { e.style.transition = `transform ${ms}ms cubic-bezier(.4,0,.2,1)`; e.style.transform = ''; } }
+function release(ms = 600) { if (STYLE !== 'b') return; if (T && T.zoom) T.zoom(null, 1, ms, 'inOut'); for (const e of CAM()) { e.style.transition = `transform ${ms}ms cubic-bezier(.4,0,.2,1)`; e.style.transform = ''; } }
 function letterbox(onn) { if (STYLE !== 'b') return; document.getElementById('s-duel').classList.toggle('lbox', onn); }
 
 /* ---------- ambient life around the table ---------- */

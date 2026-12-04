@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 189, date: 'Dec 3, 2026', items: [
+      { cards: ['Duels'], bug: 'On some computers the board broke up or went missing during attacks and turn changes, when the black bars showed.', fix: 'The camera zoom is drawn a new way, so the board stays whole.' },
+      { cards: ['Duels'], bug: 'On some phones the duel screen went blank or froze after the phone dropped the 3D board.', fix: 'The game now rebuilds the board and the duel carries on.' },
+      { cards: ['Threatening Roar', 'Computer'], bug: 'The computer let a Set card be destroyed without using it, like Threatening Roar against Heavy Storm.', fix: 'It now uses a Set card that is about to be destroyed.' },
       { cards: ['Deck Builder', 'Command Knight'], bug: '12 Goat-legal cards were missing from the Goat card pool, including Command Knight.', fix: "They're all in now." },
       { cards: ['Duels'], bug: "On phones, the opponent's Banished count covered their leftmost monster.", fix: 'It is now a small Ban tag on the edge of the Graveyard.' },
       { cards: ['Report a problem', 'Suggest a feature'], bug: 'Closing either form flashed a second window behind it for a split second.', fix: 'The form now closes cleanly.' },

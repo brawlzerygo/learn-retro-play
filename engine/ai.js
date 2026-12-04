@@ -946,7 +946,7 @@ function scoreAll(g, me, L, cands) {
   3. Chain it or lose it (2026-11-30, a player's report R-1015: Gladiator Beast Gyzarus's effect targeted the computer's Set
      Bottomless Trap Hole, which could answer Gyzarus right then, and Intermediate passed and lost it): when passing a
      response window would take one of my Set Spells or Traps off the field unused, and it can be activated now, activate it,
-     unless that scores worse than losing it.
+     unless losing it scores clearly better (by more than CHAIN_TIE; R-1154: near ties go to using it).
  A new rule joins this list only when it's something every player does every time, with a guard in build/test_root.js. */
 const MUST_BURN = 2500;
 function losesAfter(g, me, k) {
@@ -975,8 +975,13 @@ function chainOrLose(g, me, cands, L) {
   const doomed = mineSet.filter(x => { const c = findCard(h, x.c.u); return !(c && c.zone === 'st' && c.pos === 'set'); });
   if (!doomed.length) return null;
   const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, [['pass'], ...doomed.map(x => x.k)]); sc.sort((a, b) => b.v - a.v);
-  return sc[0].k[0] === 'pass' ? null : sc[0].k;
+  // the card is gone either way, so near ties go to using it: the score is read at the next free action, before a later phase, so a card
+  // whose worth comes later (Threatening Roar stops this turn's attacks) looked as good as losing it (a player's report R-1154, 2026-12-04:
+  // Tournament passed Roar to Heavy Storm at 4845 to 4840, then took the attacks). Passing still wins when it is clearly better.
+  const pass = sc.find(s => s.k[0] === 'pass'), best = sc.find(s => s.k[0] !== 'pass');
+  return best && best.v >= pass.v - CHAIN_TIE ? best.k : null;
 }
+const CHAIN_TIE = 120;
 AI.mustDo = (g, me, level = 'tournament') => { setupUnknown(); const c = candidates(g, g.prompt); return c.length > 1 ? mustDo(g, me, c, levelOf(level)) : null; };
 /* One decision path (2026-11-30, Zack: the Hint has to keep up as the computer gets smarter). prepare() and finish() are shared by
  AI.decide (the computer's own move, with its level's slips and noise in between) and AI.best (the strongest move with none: the

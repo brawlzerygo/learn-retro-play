@@ -110,7 +110,8 @@ export class Table {
   tween(dur, fn, e = ease.out) {
     dur = dur * this.speed;
     // a hidden tab gets no animation frames: finish at once so the duel never stalls in the background
-    return new Promise(res => { if (dur < 8 || document.hidden) { fn(1); res(); return; } this.tweens.push({ t0: performance.now(), dur, fn, e, res }); });
+    // a table thrown away (lost graphics, rotation, a board change) finishes too: its loop is gone, so a tween left waiting froze the duel (R-1153)
+    return new Promise(res => { if (dur < 8 || document.hidden || this.dead) { fn(1); res(); return; } this.tweens.push({ t0: performance.now(), dur, fn, e, res }); });
   }
   wait(ms) { return this.tween(ms, () => {}); }
   // moves a card group to a pose along a lifted arc
@@ -329,7 +330,7 @@ export class Table {
   // offsetParent can force a layout, so the answer is kept for half a second
   canvasHidden() { if (document.hidden) return true; const now = performance.now(); if (now - (this.hidAt || 0) > 500) { const c = this.renderer.domElement; this.hidAt = now; this.hid = !c.isConnected || c.offsetParent === null; } return this.hid; }
   // a rebuilt table (rotating a phone, changing the board) frees the old one: no listener keeps it alive, and its GPU memory goes at once
-  dispose() { this.dead = true; clearInterval(this.tick); document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  dispose() { this.dead = true; clearInterval(this.tick); for (const tw of this.tweens.splice(0)) { try { tw.fn(1); } catch (e) {} tw.res(); } document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
   loop(t) {
     if (this.dead) return;
     requestAnimationFrame(this.loop);
@@ -349,6 +350,17 @@ export class Table {
       m.position.set(c.g.position.x, 0.006, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x);
       m.material.uniforms.uTime.value = T; m.material.uniforms.uAmp.value = 1.25 * (1 - k * k); }
     this.onFrame();
-    this.renderer.render(this.scene, this.camera);
+    // the Cinematic push (fx.js): a crop of the camera's view, the same picture as scaling the image about that point. Scaling the WebGL
+    // canvas with CSS made Chrome drop parts of the board (black bands, cards gone) whenever the letterbox bars came on (a player's report
+    // R-1155, 2026-12-04, likely R-1127/R-1134 too); the DOM overlays keep their CSS zoom and project() stays unzoomed, so they line up
+    let cam = this.camera; const k = this.zk || 1;
+    if (Math.abs(k - 1) > 1e-4) { const vc = this.zcam || (this.zcam = this.camera.clone()), V = this.V, cx = this.zp.x - V.ox, cy = this.zp.y - V.oy;
+      vc.copy(this.camera); vc.setViewOffset(V.w, V.h, cx - cx / k, cy - cy / k, V.w / k, V.h / k); vc.updateMatrixWorld(); cam = vc; }
+    this.renderer.render(this.scene, cam);
+  }
+  // zoom the view to k about stage point pt (null keeps the last point), over ms real milliseconds
+  zoom(pt, k = 1, ms = 500, e = 'out') {
+    if (pt) this.zp = { x: pt.x, y: pt.y }; if (!this.zp) return Promise.resolve(); const k0 = this.zk || 1;
+    return this.tween(ms / (this.speed || 1), t => { this.zk = k0 + (k - k0) * t; }, ease[e] || ease.out);
   }
 }
