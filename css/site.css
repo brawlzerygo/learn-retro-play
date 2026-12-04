@@ -3004,3 +3004,11 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .sfmt .stbx .lbl{display:none}
 #stage.m .sfmt .stbx svg{margin:0;width:20px;height:20px}
 #stage.m #stBody .sttab .mrow td:first-child{white-space:nowrap}
+/* Settings scroll (1.89 hotfix v691, 2026-12-04): 17 rows outgrew the 1080 stage, so the list and the in-duel Settings scroll on their own */
+#stage:not(.m) #setList{bottom:200px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent;padding-right:6px}
+#stage:not(.m) #s-settings:has(.cfoot) #setList{bottom:300px}
+#stage .pmenu .pset{max-height:640px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent;padding-right:6px}
+#stage.m #pauseMenu:has(.pset){display:flex;flex-direction:column;overflow:hidden}
+#stage.m #pauseMenu .pset{flex:1 1 auto;min-height:0;max-height:none;padding-right:4px}
+#stage.m #pauseMenu:has(.pset) .btns{flex:none}
+:is(#setList,.pmenu .pset)::-webkit-scrollbar{width:8px}:is(#setList,.pmenu .pset)::-webkit-scrollbar-track{background:transparent}:is(#setList,.pmenu .pset)::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:8px}
