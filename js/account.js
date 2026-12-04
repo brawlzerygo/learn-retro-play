@@ -272,7 +272,7 @@ function signInDlg(mode = 'in') {
 function verifyStep() {
   const em = user.email || '', masked = em.replace(/^(.)[^@]*/, (m, c) => c + '•••');
   const d = openDlg(`<div class="abd ctr verify"><div class="aring">${ic('mail')}</div><b class="abig">Check your email</b>
-    <p class="amute">We sent a link to <b>${esc(masked)}</b>. Open it, then come back here to pick your username.</p><p class="aerr" hidden></p>
+    <p class="amute">We sent a link to <b>${esc(masked)}</b>. Open it, then come back here to pick your username.</p><p class="amute sm">It comes from Learn Retro (noreply@learn-retro.firebaseapp.com) and can take a few minutes. Not there? Check your spam or junk folder.</p><p class="aerr" hidden></p>
     ${key('I verified it', { pri: 1, d: 'done', cls: 'wide' })}<p class="amute sm">No email? <button class="alink" data-a="again" type="button">Send it again</button> · <button class="alink" data-a="change" type="button">Use another email</button></p></div>`, 'verify', true);
   d.onclick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
@@ -508,8 +508,8 @@ function renameNote() {
    Phones: a fourth Profile tab, Reports, and a sheet per report. Web: My reports in the Profile menu, list and answer side by side.
    An unread answer puts an orange dot on Profile and Reports and gives Home a one-time pop-up (js/game.js). */
 const RP = { list: null, unread: 0, busy: null, kind: 'all', sel: null };
-const RPST = { rec: 'Received', look: 'Looking into it', fix: 'Fixed', nb: 'Not a bug', info: 'Need more info', plan: 'Planned', wont: 'Won\'t do' };
-const RPCODE = { looking: 'look', fixed: 'fix', 'not-bug': 'nb', 'need-info': 'info', planned: 'plan', 'wont-do': 'wont' };
+const RPST = { rec: 'Received', look: 'Looking into it', fix: 'Fixed', nb: 'Not a bug', info: 'Need more info', plan: 'Planned', have: 'Already in the game', wont: 'Won\'t do' };
+const RPCODE = { looking: 'look', fixed: 'fix', 'not-bug': 'nb', 'need-info': 'info', planned: 'plan', exists: 'have', 'wont-do': 'wont' };   // exists: a fix or feature the game already has (game-design spec, Dec 4)
 const rpCls = r => RPCODE[r.answer] || 'rec';
 const rpVer = v => v ? (v / 100).toFixed(2) : '';
 const rpChip = r => { const c = rpCls(r); return `<span class="mrst s-${c}">${c === 'fix' && r.fixedV ? 'Fixed in ' + rpVer(r.fixedV) : RPST[c]}</span>`; };

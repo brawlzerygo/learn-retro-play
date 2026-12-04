@@ -410,8 +410,8 @@ function apply(g, m) {
   switch (t) {
     case 'RETRY': throw new Error('YGOPro refused that answer');
     case 'HINT': if (m.hint_type === 3) g.selHint = Number(m.hint); break;
-    case 'NEW_TURN': g.eotD = false; if (g.later) g.later = g.later.filter(d => dueTurn(d) >= g.turnNo + 1); g.turnNo++; g.tp = seatOf(g, m.player); g.ns = [0, 0]; timers(g, 'turn'); log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
-    case 'NEW_PHASE': { g.ipOk = false; const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); if (ph === 'standby' || ph === 'end') timers(g, ph); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
+    case 'NEW_TURN': g.eotD = false; if (g.later) g.later = g.later.filter(d => dueTurn(d) >= g.turnNo + 1); g.turnNo++; g.prevPh = null; g.tp = seatOf(g, m.player); g.ns = [0, 0]; timers(g, 'turn'); log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
+    case 'NEW_PHASE': { g.ipOk = false; const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { if (ph !== g.phase) g.prevPh = ph === 'draw' ? null : g.phase; g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); if (ph === 'standby' || ph === 'end') timers(g, ph); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
     case 'DRAW': { const p = seatOf(g, m.player), P = g.p[p];
       for (let i = 0; i < m.drawn.length; i++) { const c = P.deck.pop(); if (!c) break; c.zone = 'hand'; P.hand.push(c); ev(g, { type: 'move', c, from: 'deck', to: 'hand', reason: 'draw', prevCtrl: p }); }
       log(g, `${PN(g, p)} drew ${m.drawn.length === 1 ? 'a card' : m.drawn.length + ' cards'}.`); break; }
@@ -435,7 +435,10 @@ function apply(g, m) {
        counts them (2026-12-01): its draws come in the End Phase, past where the computer looks ahead, so it reads them here */
       if ((fz === 'hand' || fz === 'm') && m.reason & (R.DISCARD | R.RELEASE) && /Dragon/.test((D(c) || {}).r || '')) {
         if (!g.dOut || g.dOut[0] !== g.turnNo) g.dOut = [g.turnNo, 0, 0]; g.dOut[1 + prevCtrl]++; }
-      if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${['hand', 'deck', 'extra'].includes(tz) && !(snap && snap.faceUp) ? (fz === 'm' ? 'A face-down monster' : 'A Set card') : E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
+      /* a token leaving the field goes nowhere (no tz): it still gets its line, or Jowgen destroying Sheep Tokens looked like it did
+       nothing (a player's report, R-1173, 2026-12-04) */
+      if (wasField && !tz && fz === 'm') log(g, `${E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : 'left the field'}.`);
+      else if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${['hand', 'deck', 'extra'].includes(tz) && !(snap && snap.faceUp) ? (fz === 'm' ? 'A face-down monster' : 'A Set card') : E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
       else if (fz === 'hand' && tz === 'gy' && m.reason & R.DISCARD) log(g, `${PN(g, prevCtrl)} discarded ${E.name(c)}.`);
       else if ((fz === 'deck' || fz === 'gy' || fz === 'ban') && tz === 'hand') log(g, `${PN(g, c.ctrl)} added ${E.name(c)} to the hand.`);
       else if (fz === 'hand' && tz === 'deck') log(g, `${PN(g, prevCtrl)} returned ${snap && snap.faceUp || g.revealed && g.revealed.has(c) ? E.name(c) : 'a card'} to the Deck.`);
@@ -584,10 +587,16 @@ function surface(g, m) {
          triggers are offered, is marked 0x7f. Only that is "a triggered effect": Book of Moon alone after Des Koala's flip was asked as
          "Use your triggered effect too?" and read as Des Koala not working (a player's report, R-1085, 2026-12-02; also R-1081) */
         const trigStep = m.spe_count === 0x7f;
+        /* both phases named, "from its Battle Phase to Main Phase 2" (Zack, 2026-12-04: "yes add both"); the first phase of a turn has
+         no phase before it that turn, so it keeps "to its Draw Phase" */
+        const phaseMove = (g, why) => { const to = why === 'bp' ? 'Battle Phase' : PHNAME[g.phase], from = why === 'bp' ? 'Main Phase 1' : g.prevPh && g.prevPh !== g.phase ? PHNAME[g.prevPh] : null;
+          return from ? `from its ${from} to ${to}` : `to its ${to}`; };
+        /* the opponent's phase chance comes after the turn player's and before the new phase is played: "is moving to its ...",
+         not "is starting its ...", which read as if the opponent had priority at the start of a phase (a player's report, 2026-12-04) */
         const text = m.forced ? 'Your effects must activate: which first?' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? 'Use your triggered effect too?' : 'Your effect can activate now too. Use it?'}` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is starting its ${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect before it plays?` : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
+          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?` : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
         /* trig: your own optional trigger, offered by SEGOC after the opponent's (a player's report R-1126, 2026-12-03: Black Luster Soldier's

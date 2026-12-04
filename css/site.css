@@ -2011,6 +2011,9 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .tapeworld .twl.op{text-align:right}
 #stage .tapeworld .twl.op b{color:#7fb2ff}
 #stage:not(.m) #s-duel .prompt{height:46px!important}   /* slimmer, so it covers less of the computer's Spell/Trap row */
+/* the longest prompts ("The computer is moving from its Battle Phase to Main Phase 2...", Zack 2026-12-04) ran under the computer's Life
+   Points panel at 1100 px: keep the bar clear of it (stage x 460-1460) and let only a prompt that long wrap to two balanced lines */
+#stage:not(.m) #s-duel .prompt{max-width:1000px;white-space:normal;text-wrap:balance;line-height:1.2;height:auto!important;min-height:46px;padding-top:6px;padding-bottom:6px}
 #stage.m .ct.banct{white-space:nowrap;width:auto!important;min-width:0!important;max-width:none!important}   /* the Banished pile tag stays on one line, sized to its text */
 
 /* Start from a deck picker (game-design's spec play/mockups/start-from/, 2026-12-03) */
@@ -2752,6 +2755,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .mrst.s-nb{background:#173447;color:#8fd0f0}
 #stage .mrst.s-info{background:#4d2410;color:#ff9a66}
 #stage .mrst.s-plan{background:#35264d;color:#c9a8ff}
+#stage .mrst.s-have{background:#163f2c;color:#6fe3a6}
 #stage .mrst.s-wont{background:#262220;color:#8c8178}
 #stage .mrempty{margin:8px 0}
 #stage .mrdh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -2916,6 +2920,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .lp .em::after{box-shadow:inset 0 0 0 2px var(--you)}
 #stage.m .lp.op .em::after{box-shadow:inset 0 0 0 2px var(--opp)}
 
+
 /* Confirm computer plays (Settings): a bar under the board names the computer's play and waits for OK */
 #s-duel .cpuok{position:absolute;left:50%;bottom:250px;translate:-50% 0;z-index:58;display:flex;align-items:center;gap:16px;max-width:760px;padding:12px 14px 12px 12px;background:#16110e;border:1px solid #6aa8e8;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.6);animation:popIn .2s cubic-bezier(.2,.8,.2,1)}
 #s-duel .cpuok .art{flex:none;width:58px;aspect-ratio:421/614;background-size:cover;border-radius:5px;cursor:pointer;box-shadow:0 0 0 1px rgba(106,168,232,.6)}
@@ -2939,3 +2944,25 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .amenu.respond .omute{margin-left:auto;margin-right:6px;width:30px;height:30px;display:grid;place-items:center;border-radius:6px;color:rgba(239,227,207,.55);flex:none}
 .amenu.respond .omute:hover{color:#f3ead9;background:rgba(239,227,207,.12)}.amenu.respond .omute svg{width:17px;height:17px}
 #stage.m .amenu.respond .omute{width:38px;height:38px}
+/* Start of your turn: Wait for me (players' asks, Dec 4): the lower-third Start turn bar, orange like your side */
+#s-duel .cpuok.stwait{border-color:#ff5b1f;padding:12px 12px 12px 22px;gap:14px}
+#s-duel .cpuok.stwait p b{color:#ff5b1f;font-weight:700}
+#s-duel .cpuok.stwait .gb svg{width:18px;height:18px;margin-right:6px}
+#stage.m #s-duel .cpuok.stwait{padding:8px 8px 8px 14px}
+#stage.m #s-duel .cpuok.stwait p{font-size:15px}
+/* sound group rows sit under Sound effects, indented */
+#setList .vrow.vsub > span:first-child{padding-left:22px;opacity:.85}
+#setList .vrow.vsub > span:first-child::before{content:'';display:inline-block;width:10px;height:1px;background:currentColor;opacity:.5;margin-right:8px;vertical-align:middle}
+#stage:has(#stWait) #thinkp{display:none}
+#stage:has(#stWait) #prompt{visibility:hidden}
+#stage.m #setList .vrow.vsub > span:first-child{padding-left:12px}
+/* Duel keys picker (web; Discord ask, Dec 4) */
+.kpick{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:90;width:560px;padding:26px 28px}
+.kpick .ksub{margin:4px 0 14px;color:#cdbfa9;font:400 16px 'Space Grotesk',sans-serif}
+.kpick .klist{display:flex;flex-direction:column;gap:6px}
+.kpick .krow{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 6px 14px;border-radius:8px;background:rgba(255,255,255,.04);font:500 18px 'Space Grotesk',sans-serif;color:#f3ead9}
+.kpick .krow.wait{box-shadow:0 0 0 1px #ff5b1f}
+.kpick .kkey{min-width:150px;justify-content:center;font-family:'Space Mono',monospace}
+.kpick .krow.wait .kkey{color:#ff5b1f}
+.kpick .kmsg{min-height:22px;margin:10px 0 6px;color:#ff8a5c;font:400 15px 'Space Grotesk',sans-serif}
+.kpick .btns{display:flex;gap:10px;justify-content:flex-end}
