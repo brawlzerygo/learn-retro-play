@@ -527,6 +527,10 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #s-duel .oppshow.many{display:flex;flex-direction:column}#s-duel .oppshow.many .grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;overflow-y:auto;width:100%;min-height:0;flex:1 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#s-duel .oppshow.many .hint{flex:none;padding:6px 14px;border:1px solid #6aa8e8;border-radius:6px}
 #s-duel .oppshow.many .grid img{width:100%;box-shadow:0 0 0 1px rgba(106,168,232,.6);border-radius:4px}
 #s-duel .oppshow.many .hint{font:12px 'Space Mono',monospace;color:#bfb3a2}
+#s-duel .oppshow.many.grp{width:min(760px,92%)}#s-duel .oppshow.many.grp .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#s-duel .oppshow.many.grp .gl{grid-column:1/-1;font:700 12px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#6aa8e8;padding-top:4px}
+#s-duel .oppshow.many.grp .gl.me{color:#ff5b1f}#s-duel .oppshow.many.grp .gl.me~img{box-shadow:0 0 0 1px rgba(255,91,31,.7)}#s-duel .oppshow.many.grp .gl:not(.me)~img{box-shadow:0 0 0 1px rgba(106,168,232,.6)}
+#stage.m #s-duel .oppshow.many.grp .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 #stage.m #s-duel .oppshow.many{width:94%;padding:10px}#stage.m #s-duel .oppshow.many .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#stage.m #s-duel .oppshow.many .grid img{width:100%}
 /* home footer (desktop): the save note sits 16 px above the three-line legal text, no overlap (Zack, 2026-11-30: "this text is too close together") */
 #stage:not(.m) #s-title .savenote{bottom:154px!important}
@@ -2199,6 +2203,9 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #miniLog .mlx svg{width:16px;height:16px}
 #miniLog .mll{font:500 16px/1.35 'Space Grotesk',sans-serif;color:rgba(239,227,207,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0;cursor:pointer}
 #miniLog .mll.new{color:#f3ead9}
+#miniLog .mlh{cursor:pointer}
+#miniLog.min{width:auto;padding:4px 6px 4px 14px}
+#miniLog.min .mlh{margin-bottom:0;gap:10px}
 #stage:has(#logp) #miniLog{display:none}
 #phTrack .phs{flex:none}
 #stage.m #phTrack .pht{height:24px}
@@ -2908,3 +2915,27 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* phones: the duel picture's ring is thinner on the small circles (Zack, 2026-12-04: "the circle shouldn't be so thick on mobile") */
 #stage.m .lp .em::after{box-shadow:inset 0 0 0 2px var(--you)}
 #stage.m .lp.op .em::after{box-shadow:inset 0 0 0 2px var(--opp)}
+
+/* Confirm computer plays (Settings): a bar under the board names the computer's play and waits for OK */
+#s-duel .cpuok{position:absolute;left:50%;bottom:250px;translate:-50% 0;z-index:58;display:flex;align-items:center;gap:16px;max-width:760px;padding:12px 14px 12px 12px;background:#16110e;border:1px solid #6aa8e8;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.6);animation:popIn .2s cubic-bezier(.2,.8,.2,1)}
+#s-duel .cpuok .art{flex:none;width:58px;aspect-ratio:421/614;background-size:cover;border-radius:5px;cursor:pointer;box-shadow:0 0 0 1px rgba(106,168,232,.6)}
+#s-duel .cpuok p{margin:0;font:500 19px/1.3 'Space Grotesk',sans-serif;color:#f3ead9}
+#s-duel .cpuok .gb{flex:none;height:50px;padding:0 20px;font-size:18px}
+#stage.m #s-duel .cpuok{left:12px;right:12px;width:auto;max-width:none;translate:none;bottom:auto;top:50%;margin-top:-44px;gap:10px;padding:8px 8px 8px 8px}
+#stage.m #s-duel .cpuok .art{width:44px}#stage.m #s-duel .cpuok p{font-size:15px}#stage.m #s-duel .cpuok .gb{height:44px;padding:0 16px;font-size:16px}
+
+/* Minimize, never close: a minimized panel is a slim tab on its screen edge (game.js minTab; Recent plays folds into the same tab) */
+#s-duel .mintab{position:absolute;top:430px;z-index:31;display:flex;flex-direction:column;align-items:center;gap:10px;width:38px;padding:14px 0;border:1px solid rgba(239,227,207,.2);background:rgba(22,17,14,.94);color:#f3ead9;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#s-duel .mintab.r{right:0;border-right:0;border-radius:10px 0 0 10px}#s-duel .mintab.l{left:0;border-left:0;border-radius:0 10px 10px 0}
+#s-duel .mintab svg{width:16px;height:16px;flex:none;color:#ff5b1f}#s-duel .mintab span{writing-mode:vertical-rl;font:700 12px/1 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase}
+#s-duel .mintab.r span{transform:rotate(180deg)}#s-duel .mintab:hover{background:#231b16}
+#stage.m #s-duel .mintab{top:calc(var(--sat, 0px) + 160px);width:34px;padding:12px 0}
+#miniLog.min{left:0;bottom:420px;width:38px;padding:14px 0;border-left:0;border-radius:0 10px 10px 0}
+#miniLog.min .mlh{flex-direction:column-reverse;height:auto;gap:10px;margin:0}
+#miniLog.min .mlh span{writing-mode:vertical-rl;transform:rotate(180deg);color:#f3ead9}
+#miniLog.min .mlx{margin:0;width:24px;height:24px;color:#ff5b1f}
+
+/* a mute on each card's row in the respond box: don't ask about this card again this phase */
+.amenu.respond .omute{margin-left:auto;margin-right:6px;width:30px;height:30px;display:grid;place-items:center;border-radius:6px;color:rgba(239,227,207,.55);flex:none}
+.amenu.respond .omute:hover{color:#f3ead9;background:rgba(239,227,207,.12)}.amenu.respond .omute svg{width:17px;height:17px}
+#stage.m .amenu.respond .omute{width:38px;height:38px}
