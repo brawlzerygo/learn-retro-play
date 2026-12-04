@@ -26,8 +26,7 @@ const HINTMSG = { 500: 'Choose a monster to Tribute', 501: 'Choose a card to dis
   518: 'Choose a card to equip', 520: 'Choose a monster to take control of', 521: 'Choose a monster to change position', 522: 'Choose a face-up Attack Position monster',
   523: 'Choose a face-up Defense Position monster', 524: 'Choose a face-down Attack Position monster', 525: 'Choose a face-down Defense Position monster',
   526: 'Choose a card to confirm', 527: 'Choose a card for the field', 529: 'Choose a card for its effect', 549: 'Choose the attack target', 550: 'Choose an effect to activate',
-  551: 'Choose a target', 552: 'Choose a coin side', 60: 'Heads', 61: 'Tails', 553: 'Choose a number', 555: 'Choose a card to apply',
-  70: 'Monster', 71: 'Spell', 72: 'Trap' };   // card types to declare (Vampire Lady...): they read "Option 1/2/3" before (a player's report R-1168, 2026-12-04)
+  551: 'Choose a target', 552: 'Choose a coin side', 60: 'Heads', 61: 'Tails', 553: 'Choose a number', 555: 'Choose a card to apply' };
 const COST_HINTS = new Set([500, 501, 503, 504]);
 /* removal hints (destroy, banish, send, bounce, take control): when the choice includes the opponent's cards on the field, the prompt
  is marked 'bad' like our engine's targets, so the computer's lookahead aims it at their cards (2026-12-01: weighing Black Luster
@@ -327,28 +326,9 @@ function searchFrom(c) {
   const from = (m[1] || m[2] || '').toLowerCase() === 'deck' ? 'deck' : 'gy', sent = tx.split(/(?<=\.)\s+/).find(x => SEARCH_RE.test(x)) || m[0];
   return { from, what: sent.replace(/\s+/g, ' ').trim() };
 }
-// does the pile hold a card the search clause asks for? true / false, or null when the clause's limits can't be read
-function couldTake(pile, what) {
-  const w = String(what || ''), kind = /\bmonsters?\b/i.test(w) ? 'm' : /\bSpell\b/.test(w) ? 'spell' : /\bTrap\b/.test(w) ? 'trap' : null;
-  if (!kind) return null;
-  if (/"[^"]+"|with the same name|named/i.test(w)) return null;   // archetype or name searches: left to the old message
-  const num = re => { const m = w.match(re); return m ? +m[1] : null; };
-  const atkMax = num(/ATK of (\d+)(?: points)? or less|(\d+) or less ATK/i) ?? num(/(\d+) or less ATK/i), defMax = num(/DEF of (\d+)(?: points)? or less|(\d+) or less DEF/i);
-  const lvMax = num(/Level (\d+) or (?:lower|less)/i), attr = (w.match(/\b(LIGHT|DARK|EARTH|WATER|FIRE|WIND|DIVINE)\b/) || [])[1], type = (w.match(/\b([A-Z][a-z]+(?:-[A-Z][a-z]+)?)-Type\b/) || [])[1];
-  const n = v => parseInt(v, 10);
-  return pile.some(c => { const d = D(c) || {};
-    const isM = !!d.k && d.k !== 'spell' && d.k !== 'trap'; if (kind === 'm' ? !isM : d.k !== kind) return false;
-    if (atkMax != null && !(n(d.atk) <= atkMax)) return false; if (defMax != null && !(n(d.def) <= defMax)) return false;
-    if (lvMax != null && !(n(d.lv) <= lvMax)) return false; if (attr && d.a !== attr) return false; if (type && d.r !== type) return false; return true; });
-}
 function noFind(g, L) {
   if (!g.cfg || !g.cfg.nofind || !g.solving || g.solving.L !== L || L.negated || !L.c) return;   // only when the game asks for it (cfg.nofind): saved duels replay unchanged
   const s = searchFrom(L.c); if (!s || g.solving.out.has(s.from + L.p)) return;
-  /* a card the effect could have taken is there: the search didn't come up empty, the effect's condition wasn't met (Last Will with no
-   monster of yours sent to the GY this turn), so it just had no effect: no "found no valid card" and no Fail to find pause (a player's
-   report R-1163, 2026-12-04). Only when the clause's limits can be read; otherwise the old message stands. Guard NF3 in tests/nofind.mjs. */
-  const could = couldTake(g.p[L.p][s.from === 'deck' ? 'deck' : 'gy'], s.what);
-  if (could) { log(g, `${E.name(L.c)} had no effect.`); return; }
   const e = { type: 'nofind', p: L.p, u: L.c.u, name: E.name(L.c), from: s.from, what: s.what };
   ev(g, e); log(g, `${E.name(L.c)} found no valid card${s.from === 'deck' ? ' in the Deck' : ' in the GY'}.`);
   if (g.cfg && g.cfg.ftfSeat === L.p) g.ftfWait = e;
@@ -487,11 +467,6 @@ function apply(g, m) {
       /* m.player is who gets to see the cards; the one revealing them is the cards' holder (a reported duel logged "Computer revealed"
        for the player's own Deck shown by Toon Table of Contents, 2026-12-01). Looking at your own hidden cards is not a reveal */
       if (cs.length) { const by = cs[0].ctrl != null ? cs[0].ctrl : cs[0].owner; log(g, by === p ? `${PN(g, p)} looked at ${cs.length} of ${PN(g, p) === 'You' ? 'your' : 'their'} own cards.` : `${PN(g, by)} revealed ${cs.map(c => E.name(c)).join(', ')}.`); } break; }
-    /* the top cards of a Deck shown to both players (Cyber Jar, Morphing Jar #2...): the core sends CONFIRM_DECKTOP with the Deck's owner as
-     player; it used to log nothing, so Cyber Jar's 5 cards each were never shown (game-design, 2026-12-04) */
-    case 'CONFIRM_DECKTOP': { const cs = (m.cards || []).filter(c => c && c.code); if (cs.length) { const by = seatOf(g, cs[0].controller != null ? cs[0].controller : m.player);
-      const ours = l => { const c = findAt(g, l); if (c && +c.code === +l.code) return E.name(c); const d = g.p[by].deck.find(x => x && +x.code === +l.code); return d ? E.name(d) : (Y().N[l.code] || '?'); };
-      log(g, `${PN(g, by)} revealed ${cs.map(ours).join(', ')}.`); } break; }
     case 'ADD_COUNTER': case 'REMOVE_COUNTER': break;   // sync() reads counters
     // coin tosses and die rolls also go to the screen (a player's report R-1111, 2026-12-03: Blowback Dragon 'not flipping coins', the result was only in the log)
     case 'TOSS_COIN': log(g, `${m.results.map(r => r ? 'Heads' : 'Tails').join(', ')}.`); ev(g, { type: 'coin', res: m.results.map(r => r ? 'Heads' : 'Tails'), p: seatOf(g, m.player) }); break;
@@ -502,9 +477,6 @@ function apply(g, m) {
 
 /* ---------- the core's questions as our prompts ---------- */
 const by = (g, l) => findAt(g, l);
-/* the Level a card in hand has right now (Cost Down lowers it): the summon label read the printed Level, so a Level 5 at Level 3 still
-   said "Tribute Summon" though the core summons it with no Tribute (a player's report R-1161, 2026-12-04: "Cost Down did nothing") */
-const lvNow = (g, l, c) => { try { const r = LIB.duelQuery(g.h, { flags: 16, controller: l.controller, location: l.location, sequence: l.sequence }); if (r && r.level != null) return r.level & 0xff; } catch (e) {} return E.lv(c); };
 const uOf = (g, l) => { const c = by(g, l); return c ? c.u : null; };
 // a series of choices inside one YGOPro question (an order, counters, zones): asked one step at a time; the answers are recorded like any
 // other, so a duel replays exactly. items: [{c (a card) or label, have (how many times it can be picked)}]
@@ -525,7 +497,7 @@ function surface(g, m) {
   switch (t) {
     case 'SELECT_IDLECMD': {
       const A = MOD.SelectIdleCMDAction, out = [];
-      m.summons.forEach((l, i) => { const c = by(g, l); if (!c) return; const lv = lvNow(g, l, c); out.push({ key: 'ns:' + c.u, u: c.u, kind: 'ns', label: lv >= 5 && g.p[seatOf(g, m.player)].m.some(Boolean) ? 'Tribute Summon' : 'Normal Summon' }); /* no monster of yours to Tribute: it can only be a summon without Tributes (Blackwing - Sirocco the Dawn, a marketing screenshot 2026-12-01) */ add('ns:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_SUMMON, index: i }); });
+      m.summons.forEach((l, i) => { const c = by(g, l); if (!c) return; const lv = E.lv(c); out.push({ key: 'ns:' + c.u, u: c.u, kind: 'ns', label: lv >= 5 && g.p[seatOf(g, m.player)].m.some(Boolean) ? 'Tribute Summon' : 'Normal Summon' }); /* no monster of yours to Tribute: it can only be a summon without Tributes (Blackwing - Sirocco the Dawn, a marketing screenshot 2026-12-01) */ add('ns:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_SUMMON, index: i }); });
       m.monster_sets.forEach((l, i) => { const c = by(g, l); if (!c) return; out.push({ key: 'set:' + c.u, u: c.u, kind: 'set', label: 'Set face-down' }); add('set:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_MONSTER_SET, index: i }); });
       m.special_summons.forEach((l, i) => { const c = by(g, l); if (!c) return; const syn = c.zone === 'extra' && (D(c) || {}).k === 'synchro'; const k = (syn ? 'syn:' : 'sp:') + c.u; out.push({ key: k, u: c.u, kind: syn ? 'syn' : 'sp', label: syn ? 'Synchro Summon' : 'Special Summon' }); add(k, { type: RT.SELECT_IDLECMD, action: A.SELECT_SPECIAL_SUMMON, index: i }); });
       m.pos_changes.forEach((l, i) => { const c = by(g, l); if (!c) return; const flip = c.pos === 'set'; const k = (flip ? 'flip:' : 'pos:') + c.u; out.push({ key: k, u: c.u, kind: flip ? 'flip' : 'pos', label: flip ? 'Flip Summon' : c.pos === 'atk' ? 'Change to Defense' : 'Change to Attack' }); add(k, { type: RT.SELECT_IDLECMD, action: A.SELECT_POS_CHANGE, index: i }); });
@@ -625,9 +597,7 @@ function surface(g, m) {
         return ask(g, p, 'choose', 'Which Normal Summon does this use?', out); }
       // a coin call (Heads/Tails are system strings 60 and 61; they read "Option 1 / Option 2" before, seen replaying a player's report R-1039, 2026-12-01)
       if (m.options.length === 2 && m.options.every(o => [60, 61].includes(Number(o)))) return ask(g, p, 'choose', 'Call the coin toss', out);
-      if (out.length === 1) return g.sel.map.get('c0');
-      if (m.options.every(o => [70, 71, 72].includes(Number(o)))) return ask(g, p, 'choose', 'Declare a card type', out);
-      return ask(g, p, 'choose', 'Choose an effect', out); }
+      if (out.length === 1) return g.sel.map.get('c0'); return ask(g, p, 'choose', 'Choose an effect', out); }
     case 'SELECT_POSITION': {
       const ps = [[POS.FUA, 'Attack Position'], [POS.FUD, 'Defense Position'], [POS.FDD, 'Face-down Defense Position'], [POS.FDA, 'Face-down Attack Position']].filter(([b]) => m.positions & b);
       if (ps.length === 1) return { type: RT.SELECT_POSITION, position: ps[0][0] };
