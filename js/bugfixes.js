@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Updates'], bug: 'Some players still got the old Discord is live pop-up instead of the new update pop-up.', fix: 'The old pop-up is gone. The update pop-up has its own Discord row.', group: 'Phone layouts' },
       { cards: ['Practice', 'Updates'], bug: 'On phones, the update pop-up\'s tall stacked keys covered the Discord row, and the Test hands sheet would only swipe closed from its very top.', fix: 'The pop-up\'s keys are smaller and side by side so everything shows, and sheets that fit on screen swipe closed from anywhere.', group: 'Phone layouts' },
       { cards: ['Practice'], bug: 'On phones, the Practice setup screen had Back on top of the format key, crowded deck pickers and tool labels running past their buttons, and both Practice screens left empty space at the bottom.', fix: 'The setup is cleaned up: Back and the format key share one row, each deck picker has its own row, every label fits, and both screens run to the bottom.', group: 'Phone layouts', dc: 'the Practice screens are cleaned up and run to the bottom' },
       { cards: ['Music'], bug: 'The music faded out and then started the same song over again.', fix: 'Music now moves on to the next track with a smooth fade, and a new duel starts on a different track.', dc: 'music moves through a set of tracks instead of repeating one song' },

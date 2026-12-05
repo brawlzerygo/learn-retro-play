@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=726';
-import * as S from './sfx.js?v=726';
-import * as FX from './fx.js?v=726';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=726';
-import { NOTES, verLabel } from './notes.js?v=726';
-import { BUGFIXES } from './bugfixes.js?v=726';
-import { paintMenuBg } from './menubg.js?v=726';
-import { initAccount } from './account.js?v=726';
-import { initRanks, xpAfterDuel } from './ranks.js?v=726';
+import { Table } from './table.js?v=727';
+import * as S from './sfx.js?v=727';
+import * as FX from './fx.js?v=727';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=727';
+import { NOTES, verLabel } from './notes.js?v=727';
+import { BUGFIXES } from './bugfixes.js?v=727';
+import { paintMenuBg } from './menubg.js?v=727';
+import { initAccount } from './account.js?v=727';
+import { initRanks, xpAfterDuel } from './ranks.js?v=727';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -370,7 +370,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=726' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=727' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -5619,22 +5619,8 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
   // (Zack, 2026-12-02: "move the work in progress banner to the top bar on web and make sure its on brand with our new ui")
   if (w && !MOBILE) { $('#s-title').appendChild(w); w.classList.add('wiptop'); const sp = w.querySelector('span'); sp.innerHTML = 'Still being built. Found a bug? <a href="#" id="wipRep">Report a problem</a>'; $('#wipRep').onclick = e => { e.preventDefault(); const r = $('#cfReport'); if (r) r.click(); }; } }
 
-/* Discord is live pop-up (Zack, 2026-12-03, via website-dev: "a pop-up ... saying Discord is live"): once per browser, on the home screen,
-   after the version pop-up if that one shows first. ?dcreset shows it again for testing. */
-(() => {
-  const K = 'lrplay:discord';
-  try { if (new URLSearchParams(location.search).has('dcreset')) localStorage.removeItem(K); if (localStorage.getItem(K)) return; } catch (e) { return; }
-  const tryShow = () => {
-    if (cur !== 'title' || D || document.querySelector('.cfdlg')) return setTimeout(tryShow, 1500);   // home screen only, never once a duel exists
-    try { if (localStorage.getItem(K)) return; localStorage.setItem(K, '1'); } catch (e) {}   // the version pop-up's Discord row counts as seen (1.90)
-    infoPanel('Discord is live!', '<p class="dcp">Join the Learn Retro Discord to talk Goat and Edison, share decks, report bugs and tell us what to build next.</p>',
-      '<a class="gb dcgo" href="https://discord.gg/tftPbNRSFX" target="_blank" rel="noopener" data-y><svg><use href="#i-dc"/></svg>Join the Discord<span class="shine"></span></a>');
-    const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) d.classList.add('dcdlg');   // a bigger panel than the other info pop-ups (Zack, 2026-12-03)
-    // a duel started in the same moment (a quick Play now): close it and show it on the next visit home instead
-    const watch = setInterval(() => { if (!d || !d.isConnected) return clearInterval(watch); if (cur !== 'title') { clearInterval(watch); const y = d.querySelector('[data-y]:not(a)'); if (y) y.click(); try { localStorage.removeItem(K); } catch (e) {} setTimeout(tryShow, 1500); } }, 300);
-  };
-  readyP.then(() => setTimeout(tryShow, 1600));
-})();
+/* The old one-time "Discord is live" pop-up was retired in 1.90 hotfix v727 (Zack, 2026-12-05: "Yes push that right now"): the version
+   pop-up carries its own Discord row, and the old one kept showing to browsers that skipped that version's pop-up. */
 
 /* Welcome pop-up (Zack, 2026-12-03: "right after they sign up ... welcome to Learn Retro ... almost like a note from the founder ... link the
    Discord"): once, on the home screen, right after a new profile is made (account.js sets lrplay:welcome). It invites them to the Discord,
