@@ -3444,3 +3444,4 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .cfdlg.anndlg:not(.annup) .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #stage.m .cfdlg.anndlg .btns .gb{min-height:44px!important;height:44px;font-size:14px!important;padding:0 10px;margin:0;width:100%;min-width:0;justify-content:center}
 #stage.m .cfdlg.anndlg .btns .gb svg{width:16px;height:16px}
+#muteChip{flex-direction:column;align-items:stretch;gap:8px}#muteChip .mrw{display:flex;align-items:center;gap:12px}

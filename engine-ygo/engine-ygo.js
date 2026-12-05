@@ -402,15 +402,18 @@ const zoneName = l => !l ? null : l.location === LOC.MZONE ? 'm' : l.location ==
  zone found no valid card. The game is told (event 'nofind'); for the seat in cfg.ftfSeat (the player) the duel also pauses on a single
  "Fail to find" choice, so they see their Deck with nothing valid in it. The computer's search tells only that it found nothing: no
  Deck contents. Read from the card's period text (its Edison or Goat wording), not from the core, which says nothing when a search is empty. */
-const SEARCH_RE = /(?:add|special summon|send|banish|remove from play|select|take|search)[^.]*?from (?:your|their own|the owner's)? ?(deck|graveyard)|from (?:your|their own) (deck|graveyard)[^.]*?(?:to your hand|special summon|to the graveyard)/i;
+const SEARCH_RE = /(?:add|special summon|send|banish|remove from play|select|take|search|choose)[^.]*?from (?:your|their own|the owner's)? ?(deck|graveyard)|from (?:your|their own) (deck|graveyard)[^.]*?(?:to your hand|special summon|to the graveyard)/i;
 function searchFrom(c) {
-  const d = D(c); if (!d) return null; const tx = String(PTXT(d)).replace(/[①-⑩]/g, ''), m = tx.match(SEARCH_RE); if (!m) return null;
+  // the trigger condition before a colon isn't the search: Wulf's "If this card is sent from your Deck to the GY:" read as a Deck search
+  // and logged "found no valid card in the Deck" after it summoned itself (R-1249, 2026-12-05). Guard NF5 in tests/nofind.mjs.
+  const d = D(c); if (!d) return null; const tx = String(PTXT(d)).replace(/[①-⑩]/g, '').replace(/[^.:;\n]*:/g, ' '), m = tx.match(SEARCH_RE); if (!m) return null;
   const from = (m[1] || m[2] || '').toLowerCase() === 'deck' ? 'deck' : 'gy', sent = tx.split(/(?<=\.)\s+/).find(x => SEARCH_RE.test(x)) || m[0];
   return { from, what: sent.replace(/\s+/g, ' ').trim() };
 }
 // does the pile hold a card the search clause asks for? true / false, or null when the clause's limits can't be read
 function couldTake(pile, what) {
-  const w = String(what || ''), kind = /\bmonsters?\b/i.test(w) ? 'm' : /\bSpell\b/.test(w) ? 'spell' : /\bTrap\b/.test(w) ? 'trap' : null;
+  const w = String(what || ''); if (/Spell\/Trap/i.test(w)) return null;   // either kind (Magical Hats): left to the old message
+  const kind = /\bmonsters?\b/i.test(w) ? 'm' : /\bSpell\b/.test(w) ? 'spell' : /\bTrap\b/.test(w) ? 'trap' : null;
   if (!kind) return null;
   if (/with the same name|named/i.test(w)) return null;   // name-matching searches: left to the old message
   // an archetype or name in quotes ("Gravekeeper's" monster): the card's name must contain it (R-1210, Zack picked option C 2026-12-05)
@@ -1182,7 +1185,11 @@ E.why = function (g, p, u, opts = {}) {
     if (/banish|remov(?:e|ing) from play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) { for (const w of lock('no_banish')) add('no_banish', w.by); if (R.length) return R; }
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
-      const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: 'wrong_kind' };
+      const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: kindWhy(t.x) };
+      /* say why a card can't be picked when the text shows it (a player's report, R-1253, 2026-12-05: Brain Control called Mataza the Zapper
+       and the player's own Giant Rat 'not the right kind of card'): control can't switch, it's on the wrong side, else the old wording */
+      const kindWhy = x => /take control|control of/i.test(txt) && /control of this[^.]*cannot (?:switch|change)/i.test(TXT(x)) ? 'no_switch'
+        : /target[^.;]*your opponent controls/i.test(txt) && x.ctrl === p ? 'yours' : /target[^.;]*\byou control/i.test(txt) && x.ctrl !== p ? 'theirs' : 'wrong_kind';
       const fails = cand.map(why);
       if (!cand.length || fails.every(Boolean)) { const prot = fails.find(f => f && f.why === 'protected'); if (prot) add('cant_target', prot.by, { target: prot.n, targetU: prot.u }); add('no_targets', null, { candidates: fails.filter(Boolean), kind: wantMon ? 'monster' : wantST ? 'spelltrap' : 'card' }); return R; } }
     if (c.zone === 'm' && /when this card is (?:normal |flip |special )?summoned|when this card is sent|when this card destroys/i.test(txt)) { add('wrong_timing'); return R; }

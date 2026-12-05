@@ -6,6 +6,11 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Brain Control', 'Mataza the Zapper'], bug: 'When a card could not be targeted, the rules check only said it was not the right kind of card.', fix: 'It now says why, for example that the monster is your own or that its control cannot change.' },
+      { cards: ['Duels'], bug: 'On a weak connection or an older phone, a duel could stop loading or close without ending.', fix: 'The game now retries loading, restarts the duel helper if it fails, and uses less memory during a duel.' },
+      { cards: ['Duels'], bug: 'After picking Tributes, the game chose the zone for your monster.', fix: 'You now pick the zone after the Tributes leave, so their zones are open too.' },
+      { cards: ['Wulf, Lightsworn Beast', 'Rose Fairy', 'Watapon'], bug: 'After Wulf, Lightsworn Beast summoned itself, the log said it found no valid card in the Deck.', fix: 'That message only shows for cards that really search the Deck.' },
+      { bug: 'In the home-screen app on some phones, the game was taller than the screen and your Life Points were cut off at the bottom.', fix: 'The game now fits the screen in the home-screen app.' },
       { cards: ['Jain, Lightsworn Paladin', 'Blizzard Dragon'], bug: 'The rules check blamed a monster for its own attack lock when another card, like Blizzard Dragon, had put it there.', fix: 'The rules check now names the card that stopped the attack.' },
       { cards: ['Duels'], bug: 'In a mirror match, both Decks were shuffled into the same order, so the computer drew the same cards you did.', fix: 'Each player now gets their own shuffle.' },
       { cards: ['Synchro Summon'], bug: 'A Synchro Monster couldn\'t go in a zone its materials left, so with a full field you couldn\'t Synchro Summon.', fix: 'You pick the zone after the materials go to the Graveyard, so their zones are open too.' },

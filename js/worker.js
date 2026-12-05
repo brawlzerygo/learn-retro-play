@@ -15,10 +15,21 @@ const V = (self.location.search.match(/[?&]v=(\d+)/) || [])[1] || String(Date.no
 // The rules come from YGOPro (engine-ygo/), the game's only engine since the old one was removed after 1.84 (Zack approved, 2026-12-01).
 // The computer is engine/ai.js. Everything else here and in the game is unchanged.
 const YGO = true;
-importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
-importScripts('../engine-ygo/data.js?v=' + V, '../engine-ygo/scripts-edison.js?v=' + V, '../engine-ygo/scripts-goat.js?v=' + V, '../engine-ygo/engine-ygo.js?v=' + V);
+// a file that fails to load on a weak phone connection is tried twice more before the duel host gives up (players' crash notes on 1.88
+// and 1.89: "NetworkError: Failed to execute 'importScripts'", which left the game unable to start a duel until a reload)
+const load = (...f) => { for (let i = 0; ; i++) try { return importScripts(...f); } catch (e) { if (i >= 2) throw e; } };
+load('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
+load('../engine-ygo/data.js?v=' + V, '../engine-ygo/scripts-edison.js?v=' + V, '../engine-ygo/scripts-goat.js?v=' + V, '../engine-ygo/engine-ygo.js?v=' + V);
 self.EdisonEngine = self.EdisonEngineYGO;
-importScripts('../engine/ai.js?v=' + V);
+load('../engine/ai.js?v=' + V);
+/* Leaner duels (Zack, 2026-12-05: "make the game run leaner and lighter so crashes are limited"): each format's card scripts are several MB
+   (Edison 5.6, Goat 2.8). Both load at first so the deck lists can show what's playable; once a duel starts, the other format's scripts
+   are let go, and they load again from the browser's cache the moment anything asks for them (switching format, the Deck Builder). */
+const dropScripts = {};
+for (const f of Object.keys(self.YGO_SCRIPTS || {})) { let val = self.YGO_SCRIPTS[f];
+  Object.defineProperty(self.YGO_SCRIPTS, f, { configurable: true, enumerable: true, get() { if (!val) load('../engine-ygo/scripts-' + f + '.js?v=' + V); return val; }, set(x) { val = x; } });
+  dropScripts[f] = () => { val = null; }; }
+const onlyScripts = f => { for (const k in dropScripts) if (k !== f) dropScripts[k](); };
 const E = self.EdisonEngine, AI = self.EdisonAI;
 // YGOPro's core is WebAssembly: loaded once before the first message is handled
 // (tests in node pass their own loader as self.ygoBoot). Without the switch nothing waits: messages are handled at once, as before.
@@ -339,6 +350,9 @@ function reviewOne(d) {
   else if (keyEq(best.k, d.keys) && !['pass', 'end', 'endbp', 'bp'].includes(d.keys[0]) && scores[1] && best.v - scores[1].v >= MISTAKE && best.v < 1e6) { r.good = true; r.gain = Math.round(best.v - scores[1].v); r.why = whyBetter(h, best.k, scores[1].k); }
   reviewed.push(r);
 }
+// the reviewer is a second full copy of the engine (100+ MB on a phone): once a duel's review is sent it's closed, and the next duel
+// starts a fresh one, so its memory never piles up across duels (Zack, 2026-12-05: "leaner and lighter so crashes are limited")
+function rvStop() { if (!RV) return; try { RV.terminate(); } catch (e) {} RV = null; inflight.clear(); }
 // review in small steps while you think, so the duel never waits on it
 function reviewer() {
   if (RV || rvFail || REVIEWER) return RV;
@@ -349,7 +363,7 @@ function reviewer() {
     if (m.type !== 'rv') return;
     const d = inflight.get(m.id); if (!d) return;   // a choice taken back by Undo or Rewind, or an earlier duel
     inflight.delete(m.id); if (m.r) reviewed.push(m.r);
-    if (finishing) { if (!pending.length && !inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); } }
+    if (finishing) { if (!pending.length && !inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); rvStop(); } }
     else reviewSoon();
   };
   RV.onerror = () => { rvFail = true; RV = null; for (const d of inflight.values()) pending.unshift(d); inflight.clear();   // fall back to reviewing here
@@ -396,12 +410,12 @@ function finishReview() {
   const step = () => { if (my !== revGen) return;   // a new duel started: its start already sent this game's summary
     for (let i = 0; i < 3 && pending.length; i++) { try { reviewOne(pending.shift()); } catch (e) { console.error(e); } }
     if (pending.length) { self.postMessage({ type: 'reviewing', left: pending.length + inflight.size }); setTimeout(step, 0); }
-    else if (!inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); }
+    else if (!inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); rvStop(); }
     else { self.postMessage({ type: 'reviewing', left: inflight.size });
       // waiting on the reviewer's last answer: if it never comes (stuck or crashed without an error), send the review with what's checked
       // rather than leave the results screen on "Reviewing your duel..." (R-1203, 2026-12-04)
       setTimeout(() => { if (my !== revGen || !finishing || !inflight.size) return; inflight.clear(); finishing = false;
-        try { self.postMessage({ type: 'summary', summary: summary() }); } catch (e) { console.error(e); } }, 45000); } };
+        try { self.postMessage({ type: 'summary', summary: summary() }); } catch (e) { console.error(e); } rvStop(); }, 45000); } };
   step();
 }
 
@@ -409,7 +423,7 @@ self.onmessage = ({ data: m }) => { if (BOOTED) handle(m); else BOOT.then(() => 
 function handle(m) {
   try {
     if (m.type === 'rv') {   // the reviewer: check one of your choices and send back its row
-      if (fmt !== m.fmt) { E.init(CARDS(m.fmt), { format: m.fmt }); fmt = m.fmt; }
+      if (fmt !== m.fmt) { onlyScripts(m.fmt); E.init(CARDS(m.fmt), { format: m.fmt }); fmt = m.fmt; }
       g = { cfg: m.cfg, history: m.history, pzs: m.pzs }; reviewed = [];
       try { reviewOne(m.d); } catch (e) { console.error('review', e); }
       self.postMessage({ type: 'rv', id: m.id, r: reviewed[0] || null }); return;
@@ -419,7 +433,7 @@ function handle(m) {
       self.postMessage({ type: 'ready', formats: { edison: fmtInfo('edison'), goat: fmtInfo('goat') }, tokens: self.TOKEN_ART });
     } else if (m.type === 'start') {
       fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; noReview = !!m.noReview; frozen = !!m.preview; showCpu = !!m.showCpu;
-      E.init(CARDS(fmt), { format: fmt });
+      onlyScripts(fmt); E.init(CARDS(fmt), { format: fmt });
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
       // the last game's review is still finishing (best of three, next game started fast): send its summary now with what's checked,

@@ -88,6 +88,12 @@ export class Table {
     const t = this.loader.load(this.url(id)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     const m = new THREE.MeshLambertMaterial({ map: t }); this.tex.set(id, m); return m;
   }
+  /* lets go of the card pictures nothing on the table still shows (Zack, 2026-12-05: "leaner and lighter so crashes are limited"): the
+     table lives for the whole visit, and before this every picture it had ever shown stayed in graphics memory, about 1.4 MB a card, so
+     a few duels with different decks held hundreds of MB, which on a phone is the same memory the page runs in. Run when a duel's field
+     is cleared; a card that comes back loads again from the browser's cache. */
+  pruneTex() { const live = new Set(); this.scene.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) live.add(m); });
+    for (const [id, m] of this.tex) if (!live.has(m) && id !== 'back') { if (m.map) m.map.dispose(); m.dispose(); this.tex.delete(id); } }
   makeCard(id, up) {
     const face = id != null ? this.faceMat(id) : this.backMat;
     // BoxGeometry faces: +x, -x, +y (top), -y (bottom), +z, -z
@@ -329,6 +335,7 @@ export class Table {
       for (const [u, c] of this.cards) if (c.m === o) return { u };
       return null;
     };
+    this.pickAt = pick;   // the game's finger drag asks what's under a point
     el.addEventListener('pointermove', e => this.onHover(pick(e), e));
     // a touch has no hover: the finger going down shows the card the same way a mouse over it would (Zack, 2026-11-24: touch)
     el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') this.onHover(pick(e), e); });
