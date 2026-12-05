@@ -373,6 +373,7 @@ export class Table {
     let cam = this.camera; const k = this.zk || 1;
     if (Math.abs(k - 1) > 1e-4) { const vc = this.zcam || (this.zcam = this.camera.clone()), V = this.V, cx = this.zp.x - V.ox, cy = this.zp.y - V.oy;
       vc.copy(this.camera); vc.setViewOffset(V.w, V.h, cx - cx / k, cy - cy / k, V.w / k, V.h / k); vc.updateMatrixWorld(); cam = vc; }
+    if (this.onZoom && (k !== this.zkDrawn)) { this.zkDrawn = k; this.onZoom(k, this.zp); }
     this.renderer.render(this.scene, cam);
   }
   // zoom the view to k about stage point pt (null keeps the last point), over ms real milliseconds

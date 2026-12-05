@@ -4,6 +4,25 @@
 // A line can carry an annotated picture: { t: '...', shot: '<version>/<name>', has: 'web'|'phone' } (has: only one exists; left out = both),
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
 export const NOTES = [
+  // pop lines can be [bold lead, rest]; every version pop-up ends with the Discord row (layout A, Zack 2026-12-05: "always keep that discord banner in update popups")
+  { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings, Practice and Music are here!', pop: [
+    ['Why can\'t I do this? (live rulings)', 'Tap a card you can\'t use and the game shows the rule or card stopping it.'],
+    ['Practice mode.', 'Set up any board, hand and Graveyard, then duel the computer from there.'],
+    ['Music and new sounds.', 'Menu and duel music, plus new card, summon and battle sounds.'],
+    ['Keyboard keys.', 'Pick cards and change phases from the keyboard, and mute one card at a time in the Play now box.'],
+    ['Since 1.89:', 'deck folders, hand size, ATK/DEF sort, card text search and lots of card fixes.'],
+  ], items: [
+    { t: 'Why can\'t I do this? Tap a card you can\'t use: its menu shows what\'s locked and a Why? key (? on a keyboard) that names the card or rule stopping it and points to it on the board.', shot: '190/why', has: 'web' },
+    { t: 'Report a problem from that window and it fills in the card and what the game said.', noshot: 'part of Why can\'t I do this?, pictured above' },
+    { t: 'Practice mode, in the Play menu: set up both sides\' hands, fields, Graveyards, banished cards and Life Points by hand or at random, pick who goes first and the phase, then duel the computer.', shot: '190/practice' },
+    { t: 'In Practice, Restart puts the board back any time, Undo is always on, and practice duels never count toward stats.', noshot: 'part of Practice mode, pictured above' },
+    { t: 'Save your setups and come back to them later.', shot: '190/setups', has: 'web' },
+    { t: 'Test hands: duel any deck with a random opening hand, or press Duel with this hand in the Deck Builder\'s Test hand.', shot: '190/test-hands', has: 'web' },
+    { t: 'Keyboard: 1 to 9 pick hand cards, Q W E R T your monsters, A S D F G your Spells and Traps, M goes to Main Phase 2. Key labels on the cards can be turned on in Settings, Duel keys.', shot: '190/keys', has: 'web' },
+    { t: 'The Play now box: each card has its own mute that lasts the turn, and 1 to 9 pick its cards.', shot: '190/playnow', has: 'web' },
+    { t: 'Music: a menu theme, new music and sound effects have launched. Set its volume in Settings, Music.', shot: '190/music' },
+    { t: 'New sound effects: cards sound like cards, battles like swords, and each kind of summon (Normal, Tribute, Synchro, by effect) has its own hit.', noshot: 'sounds, nothing to picture' },
+  ] },
   { v: 189, date: 'Dec 3, 2026', popTitle: 'Profiles and replays are here!', popCta: 'profile',
     popLead: 'Make a free Learn Retro profile and take your game with you.',
     popFoot: 'Everything you\'ve saved in this browser comes with you when you make one.',
