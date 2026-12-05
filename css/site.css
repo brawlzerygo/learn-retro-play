@@ -3287,8 +3287,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .prdecks{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
 .prdecks label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:180px}.prdecks label span{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
 .prdecks select,.prsel select{appearance:none;-webkit-appearance:none;height:40px;border-radius:8px;border:1px solid #4a3c31;background:#100c0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ff8a52' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;color:#f3ead9;font:500 15px 'Space Grotesk';padding:0 38px 0 12px;cursor:pointer}
-.prleft .seg button,.prright .seg button,.prsheet .seg button,.prpick .seg button{height:38px;padding:0 14px;border-radius:8px;border:1px solid #4a3c31;background:#100c0a;color:#d8ccbb;font:600 14px 'Space Grotesk';cursor:pointer}
-.prleft .seg button.on,.prright .seg button.on,.prsheet .seg button.on,.prpick .seg button.on{background:#ff5b1f;border-color:#ff5b1f;color:#140a04}
+.prleft .seg button,#prFmtM button,.prright .seg button,.prsheet .seg button,.prpick .seg button{height:38px;padding:0 14px;border-radius:8px;border:1px solid #4a3c31;background:#100c0a;color:#d8ccbb;font:600 14px 'Space Grotesk';cursor:pointer}
+.prleft .seg button.on,#prFmtM button.on,.prright .seg button.on,.prsheet .seg button.on,.prpick .seg button.on{background:#ff5b1f;border-color:#ff5b1f;color:#140a04}
 .prsheet .seg button[disabled]{opacity:.5;cursor:default}
 .prprev{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid #4a3c31;border-radius:12px;background:radial-gradient(ellipse at center,#241b15,#120e0b)}
 .pvs{display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:10px;border:1px solid transparent}.pvs.cur{border-color:#ff5b1f55}.pvs.op.cur{border-color:#6aa8e855}
@@ -3391,13 +3391,21 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.prpvm #s-practice::before,#stage.prpvm #s-practice::after{display:none!important}
 
 /* phone setup: eye key in the header, start options in one row */
-#stage.m #s-practice .preye{position:fixed;top:calc(var(--sat,0px) + 26px);right:14px;width:44px;height:40px;padding:0;justify-content:center;z-index:42}
-#stage.m #s-practice .preye svg{margin:0}
+/* phones, Set up the board (Zack, 2026-12-05: "Practice ui needs cleanup on phones", "Overlapping buttons"): the top row is Back on the left
+   and the format key on the right, both below the safe area; the setup starts under that row and scrolls to the real bottom; the deck
+   pickers get a row each with the board eye inside the Your deck field; the three tools fit their labels */
+#stage.m #s-practice #prBody{bottom:0;padding-bottom:calc(var(--sab) + 16px)}#stage.m #s-practice.pedit #prBody{top:calc(var(--sat) + 62px)}
+#stage.m #s-practice.pedit .prfmt{position:absolute;top:calc(var(--sat) + 16px);right:14px;height:32px;z-index:42}
+#stage.m #s-practice.pedit .prfmt button{height:32px;padding:0 12px;font-size:13px;border-radius:5px}
+#stage.m .prdecks{flex-direction:column;align-items:stretch;gap:12px}#stage.m .prdecks label{min-width:0;width:100%}
+#stage.m .prselw{position:relative}#stage.m .prselw select{width:100%;padding-right:84px;background-position:right 54px center}
+#stage.m #s-practice .preye{position:absolute;top:6px;right:1px;height:28px;min-height:0;margin:0;width:44px;box-shadow:none;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-left:1px solid #4a3c31;border-radius:0 6px 6px 0;background:transparent;color:#f3eadf;cursor:pointer}
+#stage.m #s-practice .preye svg{width:20px;height:20px;margin:0}
 #stage.m .prstart{flex-wrap:wrap;gap:8px}#stage.m .prstart>div{flex-direction:row}#stage.m .prstart .cap{display:none}
 #stage.m .prstart>div:nth-child(1),#stage.m .prstart>div:nth-child(2){flex:1 1 0;min-width:0}#stage.m .prstart .seg{width:100%}#stage.m .prstart .seg button{flex:1 1 auto;padding:0 5px;min-width:0;white-space:nowrap;font-size:13px}
 #stage.m .prstart>div:nth-child(3){flex-basis:100%;align-items:center;gap:10px}#stage.m .prstart>div:nth-child(3)::before{content:'Turn';font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
-#stage.m .prtools{flex-wrap:nowrap;gap:6px}#stage.m .prtools .gb{flex:1 1 0;min-width:0;height:40px;padding:0 6px;font-size:11px;letter-spacing:.04em}#stage.m .prtools .gb svg{width:14px;height:14px}
-#stage.m .prnote{font-size:12px}#stage.m .prnote .prnc{font-size:10px}
+#stage.m .prtools{flex-wrap:nowrap;gap:6px}#stage.m .prtools .gb{flex:1 1 0;min-width:0;height:40px;padding:0 6px;gap:5px;font:600 13px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none;white-space:nowrap;justify-content:center}#stage.m .prtools .gb svg{width:14px;height:14px;margin:0;flex:none}
+#stage.m .prnote{font-size:12px}#stage.m .prnote .prnc{font-size:10px;display:table;margin:0 0 6px}
 .prtools .gb{text-transform:none!important;font:600 13px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;height:36px!important}.prtools .gb svg{width:15px;height:15px}
 #stage.m .prtools .gb{font-size:12px!important}
 .anndlg h3.disp{text-wrap:balance;padding-right:56px}
@@ -3420,3 +3428,6 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.th-rewind .inspect .stl{font-size:24px;margin-top:8px}
 #stage.phone .inspect .stl{font-size:26px}
 #stage:not(.m) #s-build #czoom .stl,#stage:not(.m) .czoom .stl{font-size:18px;margin-top:8px}
+
+/* "New" tag on the Practice tile, web and phones (Zack, 2026-12-05: "add a 'new' tag on the practice tile on both web and phones"); the Coming soon tag's shape in the brand orange */
+#stage #s-title .soon.new,#stage #mainMenu .mi .soon.new{color:#ff8a52!important;background:rgba(255,91,31,.16)!important;border:1px solid rgba(255,91,31,.6)!important;box-shadow:none!important}

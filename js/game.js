@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=724';
-import * as S from './sfx.js?v=724';
-import * as FX from './fx.js?v=724';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=724';
-import { NOTES, verLabel } from './notes.js?v=724';
-import { BUGFIXES } from './bugfixes.js?v=724';
-import { paintMenuBg } from './menubg.js?v=724';
-import { initAccount } from './account.js?v=724';
-import { initRanks, xpAfterDuel } from './ranks.js?v=724';
+import { Table } from './table.js?v=725';
+import * as S from './sfx.js?v=725';
+import * as FX from './fx.js?v=725';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=725';
+import { NOTES, verLabel } from './notes.js?v=725';
+import { BUGFIXES } from './bugfixes.js?v=725';
+import { paintMenuBg } from './menubg.js?v=725';
+import { initAccount } from './account.js?v=725';
+import { initRanks, xpAfterDuel } from './ranks.js?v=725';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -370,7 +370,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=724' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=725' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -5771,7 +5771,7 @@ const prTitle = P => { const a = prDeck(P, 0), b = prDeck(P, 1); return P.name |
 /* ---- Practice home ---- */
 function renderPractice() {
   prPvOff();
-  const el = $('#prBody'); if (!el) return; prView = 'home'; $('#s-practice').classList.remove('pedit'); $('#prCrumb').textContent = 'Practice';
+  const el = $('#prBody'); if (!el) return; $('#prFmtM')?.remove(); prView = 'home'; $('#s-practice').classList.remove('pedit'); $('#prCrumb').textContent = 'Practice';
   const list = prList(), dr = prDraftLoad(), hasDraft = dr && !prEmpty(dr);
   const tile = x => `<div class="prsv" data-id="${esc(x.id)}">${miniBoard(prView0(x))}<div class="prsvt"><b>${esc(prTitle(x))}</b><small>${esc(prLine(x))}</small><small class="prlp">LP ${x.sides[0].lp} / ${x.sides[1].lp} · ${x.fmt === 'goat' ? 'Goat' : 'Edison'}</small></div>
     <div class="prsvb"><button class="gb" data-a="edit">Edit<span class="shine"></span></button><button class="gb pri" data-a="play"><svg><use href="#i-play"/></svg>Play<span class="shine"></span></button><button class="gb prdel" data-a="del" aria-label="Delete this setup"><svg><use href="#i-trash"/></svg><span class="shine"></span></button></div></div>`;
@@ -5814,8 +5814,8 @@ function prEdit() {
   const scr0 = [$('#prBody'), $('#prBody .prlist')].map(e => e ? e.scrollTop : 0);   // a change keeps the list where it was (Zack, 2026-12-05: no jump to the top)
   $('#prBody').innerHTML = `<div class="predit">
     <div class="prleft">
-      <div class="prdecks">${MOBILE ? '<button class="gb preye" data-t="eye" aria-label="See the board" title="See the board"><svg><use href="#i-eye"/></svg><span class="shine"></span></button>' : ''}<div class="seg prfmt">${['edison', 'goat'].map(x => `<button class="${f === x ? 'on' : ''}" data-fmt="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>
-        <label><span>Your deck</span><select id="prYou">${opt(P.you)}</select></label><label><span>Computer's deck</span><select id="prCpu">${opt(P.cpu)}</select></label></div>
+      <div class="prdecks"><div class="seg prfmt">${['edison', 'goat'].map(x => `<button class="${f === x ? 'on' : ''}" data-fmt="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>
+        <label><span>Your deck</span>${MOBILE ? `<div class="prselw"><select id="prYou">${opt(P.you)}</select><button class="preye" data-t="eye" aria-label="See the board" title="See the board"><svg><use href="#i-eye"/></svg></button></div>` : `<select id="prYou">${opt(P.you)}</select>`}</label><label><span>Computer's deck</span><select id="prCpu">${opt(P.cpu)}</select></label></div>
       ${MOBILE ? '' : '<div class="prprev" id="prPrev"></div>'}
       <div class="prtools"><button class="gb" data-t="swap"><svg><use href="#i-turn"/></svg>Swap sides<span class="shine"></span></button><button class="gb" data-t="clear"><svg><use href="#i-trash"/></svg>Clear board<span class="shine"></span></button><button class="gb" data-t="save"><svg><use href="#i-save"/></svg>Save setup<span class="shine"></span></button></div>
       <p class="prnote"><span class="prnc">Not counted</span>Practice duels never count toward ${RANKS_ON ? 'stats, XP or Ranks' : 'your stats'}. Hints are off.</p>
@@ -5841,6 +5841,8 @@ function prEdit() {
     </div></div>`;
   { const bd = $('#prBody'), ls = $('#prBody .prlist'); if (bd) bd.scrollTop = scr0[0]; if (ls) ls.scrollTop = scr0[1]; }
   const body = $('#prBody'), redo = () => { prDraftSave(); prEdit(); };
+  // phones: the format key sits on the Back row, outside the scrolling setup (iOS Safari hides a fixed key inside a scroller)
+  $('#prFmtM')?.remove(); if (MOBILE) { const fm = body.querySelector('.prfmt'); if (fm) { fm.id = 'prFmtM'; $('#s-practice').appendChild(fm); fm.onclick = e => body.onclick(e); } }
   $('#prYou').onchange = e => { P.you = e.target.value || null; redo(); };
   $('#prCpu').onchange = e => { P.cpu = e.target.value || null; redo(); };
   $('#prLP').onchange = e => { const v = parseInt(e.target.value, 10); Sd.lp = isNaN(v) ? Sd.lp : Math.max(0, Math.min(99999, v)); redo(); };
