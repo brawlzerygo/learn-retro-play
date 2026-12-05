@@ -1231,3 +1231,21 @@ html.m.hs #stage.m{position:absolute}
 /* the buttons of a pick sheet stay on screen: with 5 or more cards (Pot of Avarice, Return from the Different Dimension, Salvage) Confirm sat
    under the cards, off the bottom of the phone, and players read it as stuck (players' reports R-1116, R-1123, 2026-12-03) */
 #stage.m .dlg .btns{position:sticky;bottom:calc(-18px - var(--sab));z-index:3;margin:16px -18px calc(-18px - var(--sab));padding:12px 18px calc(12px + var(--sab));background:linear-gradient(to top,#16110e 80%,rgba(22,17,14,0))}
+
+/* deck pictures and version pins (Dec 4 hotfix) */
+#stage.m .ppick{width:auto;max-height:82%}
+#stage.m .ppg{grid-template-columns:repeat(4,1fr);gap:10px}
+#stage.m .bpic{width:52px;height:52px;margin-right:10px}
+#stage.m .dkpop .vsave{min-height:48px;font-size:16px}
+#stage.m .ppick .ppc .card{width:100%;height:auto;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+#stage.m .ppick .ppg{overflow:visible;padding:6px 4px}
+#stage.m .respond .pko{min-height:44px;font-size:15px}
+/* R-1170: on phones the name buttons get their own full-width row above Confirm / Cancel (the bar wraps in reverse, so order puts them on top) */
+#stage.m .amenu.respond .pkopts{flex:1 1 100%;order:99;flex-direction:row;flex-wrap:wrap;gap:6px;margin:0}
+#stage.m .amenu.respond .pko{flex:1 1 calc(50% - 3px);width:auto;min-width:0;text-align:center}
+#stage.m .amenu.respond .pkopts:has(.pko:only-child) .pko{flex-basis:100%}
+/* phones: name buttons only for 1 or 2 choices (one row, solid so the board doesn't show through); with more, the glowing cards are the picker */
+#stage.m .amenu.respond .pko{background:#1d2a30}
+#stage.m .amenu.respond .pko.on{background:#3a2216}
+#stage.m .amenu.respond .pkopts:has(.pko:nth-child(3)){display:none}
+

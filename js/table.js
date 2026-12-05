@@ -273,10 +273,10 @@ export class Table {
         }`,
     });
   }
-  glow(u, color = 0xff7a30) {
-    const c = this.cards.get(u); if (!c) return; if (this.glows.has(u)) { this.glows.get(u).material.uniforms.uColor.value.setHex(color); return; }
+  glow(u, color = 0xff7a30, amp = 1) {   // amp: how strong; cards you can pick for a cost or effect glow brighter (R-1170, Dec 4)
+    const c = this.cards.get(u); if (!c) return; if (this.glows.has(u)) { const g = this.glows.get(u); g.material.uniforms.uColor.value.setHex(color); g.userData.amp = amp; return; }
     const m = new THREE.Mesh(new THREE.PlaneGeometry(this.CW + 2 * this.GPAD, this.CH + 2 * this.GPAD), this.glowMat(color));
-    m.rotation.x = -Math.PI / 2; m.userData.halo = u; m.userData.t0 = performance.now(); this.scene.add(m); this.glows.set(u, m);
+    m.rotation.x = -Math.PI / 2; m.userData.halo = u; m.userData.t0 = performance.now(); m.userData.amp = amp; this.scene.add(m); this.glows.set(u, m);
   }
   unglow(u) { const m = this.glows.get(u); if (m) { this.scene.remove(m); this.glows.delete(u); } }
   unglowAll() { for (const u of [...this.glows.keys()]) this.unglow(u); }
@@ -354,7 +354,7 @@ export class Table {
     this.lastDraw = now; if (busy) this.renderer.shadowMap.needsUpdate = true;
     const pulse = 0.5 + 0.5 * Math.sin(now / 220);
     const T = now / 1000; for (const z of this.zones) if (z.visible) z.material.uniforms.uTime.value = T + z.userData.zone.i * 0.7;
-    for (const [u, m] of this.glows) { const c = this.cards.get(u); if (!c) continue; m.position.set(c.g.position.x, 0.005, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x); m.material.uniforms.uTime.value = T + (u % 7) * 0.9; m.material.uniforms.uAmp.value = Math.min(1, (now - m.userData.t0) / 220); }
+    for (const [u, m] of this.glows) { const c = this.cards.get(u); if (!c) continue; m.position.set(c.g.position.x, 0.005, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x); m.material.uniforms.uTime.value = T + (u % 7) * 0.9; m.material.uniforms.uAmp.value = Math.min(1, (now - m.userData.t0) / 220) * (m.userData.amp || 1); }
     for (const m of [...this.rings]) { const c = this.cards.get(m.userData.follow), k = (now - m.userData.t0) / 900;
       if (!c || k >= 1) { this.scene.remove(m); this.rings.splice(this.rings.indexOf(m), 1); continue; }
       m.position.set(c.g.position.x, 0.006, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x);

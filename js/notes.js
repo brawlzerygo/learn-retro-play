@@ -23,6 +23,7 @@ export const NOTES = [
     'Phones: when an effect asks you to pick lots of cards, Confirm stays on screen.',
     'My reports: see our answers to your bug reports and ideas in your Profile, and reply to them.',
     'Profile pictures: pick any monster\'s art as your picture.',
+    'Deck Builder: pick any card in a deck as its picture, and pin a tournament deck\'s version or save a copy of it to My decks.',
     'In duels, both players\' pictures are now circles, to match profile pictures.',
   ] },
   { v: 188, date: 'Dec 3, 2026', pop: [

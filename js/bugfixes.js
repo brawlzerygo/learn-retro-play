@@ -6,6 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 189, date: 'Dec 3, 2026', items: [
+      { cards: ['Deck versions'], bug: 'A tournament deck\'s picked version could quietly change when the deck lists updated.', fix: 'Your pinned version now stays put. If it leaves the lists, the game says so and uses the best finish.', group: 'Deck screen' },
+      { cards: ['Icarus Attack', 'Duels'], bug: 'When a cost or effect asked you to pick a card on the field, like Icarus Attack\'s Tribute, it was hard to see which cards you could pick.', fix: 'Those cards now glow brighter and are named in the prompt and on buttons.' },
+      { cards: ['Duel keys'], bug: 'With your own keys set, the Confirm button still showed Enter, and Space also started your turn on the Start of your turn screen.', fix: 'The Confirm button shows your key, and only your Start turn key starts the turn.', group: 'Duel keys' },
+      { cards: ['Draft', 'Sealed', 'Random and Jank'], bug: 'After Save and duel, pressing Duel said to lock in your deck first, even though you had just picked it.', fix: 'Save and duel now locks in your deck, so you only pick the computer\'s deck and duel.', group: 'Deck screen' },
       { cards: ['Settings'], bug: 'The Settings screen and the Settings in the duel menu could not scroll, so the bottom settings were out of reach.', fix: 'Both lists now scroll, so every setting can be reached.' },
       { cards: ['Duels'], bug: 'When two of your effects triggered at once, the choice to order them did not name each card.', fix: 'The choice now names each card, so you can pick which resolves first.' },
       { cards: ['Barrel Dragon'], bug: 'Drawing Barrel Dragon showed a blank black card in the hand that could not be tapped or played.', fix: 'Barrel Dragon now shows and plays normally.' },
