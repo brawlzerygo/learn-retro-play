@@ -244,7 +244,8 @@ E.newDuel = function (cfg) {
       for (const x of placed) { const nm0 = typeof x === 'string' ? x : x.n, code = codeFor(byName(nm0)), d = BYNAME.get(nm0) || {};
         const pile = ['synchro', 'fusion'].includes(d.k) ? extraCodes : main, i = pile.indexOf(code);
         if (i >= 0) pile.splice(i, 1); else g.setupAny.push({ p, n: nm0 }); } }
-    if (!cfg.noShuffle) { let a = (s * 2654435761 + p * 97 + 1) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+    // yv 6: each player gets their own shuffle (before, the float product rounded away p*97 and mirror matches dealt both Decks in the same order: a player's report, R-1236, 2026-12-05)
+    if (!cfg.noShuffle) { let a = g.yv >= 6 ? (Math.imul(s >>> 0, 2654435761) + Math.imul(p + 1, 0x9E3779B1) + p * 97 + 1) >>> 0 : (s * 2654435761 + p * 97 + 1) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
       for (let i = main.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [main[i], main[j]] = [main[j], main[i]]; } }
     for (const code of main) put(p, code, LOC.DECK, 0, POS.FDD);
     for (const x of (b.deckTop || []).slice().reverse()) put(p, codeFor(byName(typeof x === 'string' ? x : x.n)), LOC.DECK, 0, POS.FDD);
@@ -385,7 +386,9 @@ function timers(g, tick) {
     if (!c.tl || c.tl.at !== c.turnIn) c.tl = { left: T[0], at: c.turnIn };
     if (tick && (T[1] === 'turn' ? tick === 'turn' : tick === T[1].replace(/^(opp|own)/, '').toLowerCase() && (T[1].startsWith('opp') ? g.tp !== c.ctrl : g.tp === c.ctrl))) c.tl.left = Math.max(0, c.tl.left - 1);
     c.turnsLeft = c.tl.left; } }
-function ctrs(list) { if (!list) return undefined; const o = {}; if (Array.isArray(list)) { for (const x of list) o[x.type != null ? x.type : 'c'] = x.count; } else for (const k in list) if (list[k]) o[k] = list[k]; return Object.keys(o).length ? o : undefined; }
+// the core library's query keys each counter by its count and stores the type as the value (it reads the two halves swapped): turned
+// back to { type: count } here (R-1223, 2026-12-05: Skilled White Magician showed 1 Spell Counter after 3 Spells)
+function ctrs(list) { if (!list) return undefined; const o = {}; if (Array.isArray(list)) { for (const x of list) o[x.type != null ? x.type : 'c'] = x.count; } else for (const k in list) if (+k && list[k]) o[list[k]] = (o[list[k]] || 0) + +k; return Object.keys(o).length ? o : undefined; }
 function findAt(g, l) {   // the card at a location the core names
   if (!l) return null; const p = seatOf(g, l.controller), P = g.p[p];
   if (l.location === LOC.MZONE) return P.m[l.sequence] || null;
@@ -487,6 +490,7 @@ function run(g, resp) {
   if (resp) setResponse(g.h, resp);
   for (let guard = 0; guard < 5000; guard++) {
     const st = LIB.duelProcess(g.h), msgs = LIB.duelGetMessage(g.h);
+    g.dirty = true;   // the core moved on: a probe here (noFind's spLock) must save this memory, not an older copy (a probe clears dirty; R-1221 froze rewinding to it)
     let sel = null;
     if (root.YGO_TRACE) for (const m of msgs) root.YGO_TRACE(g, m); // debugging: every core message (tests only)
     for (const m of msgs) { const r = apply(g, m); if (r) sel = m; }
@@ -709,7 +713,7 @@ function surface(g, m) {
         const text = m.forced ? 'Your effects trigger at the same time. Which goes on the chain first? (It resolves last.)' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? 'Use your triggered effect too?' : 'Your effect can activate now too. Use it?'}` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?` : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
+          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
         /* trig: your own optional trigger, offered by SEGOC after the opponent's (a player's report R-1126, 2026-12-03: Black Luster Soldier's
@@ -1052,7 +1056,7 @@ function whyLua(g, p, c) {
   const find = (c.zone === 'm' || c.zone === 'st' || c.zone === 'fz') ? `Duel.GetFieldCard(${coreOf(g, c.ctrl)},${loc},${seq})`
     : `Duel.GetFieldGroup(${coreOf(g, c.ctrl)},${loc},0):Filter(function(x) return x:GetSequence()==${seq} end,nil):GetFirst()`;
   return `local tp=${cp} local c=${find} if not c then return end
-local function out(k,e,x) local h=e and e.GetHandler and e:GetHandler() or nil
+local function out(k,e,x) local h=e and e.GetHandler and e:GetHandler() or nil local o=e and e.GetOwner and e:GetOwner() or nil if h and o and o~=h and o.GetLocation and o:IsLocation(LOCATION_ONFIELD+LOCATION_GRAVE+LOCATION_REMOVED) then h=o end
   if h then Debug.Message('W|'..k..'|'..h:GetControler()..'|'..h:GetLocation()..'|'..h:GetSequence()..'|'..(x or '')) else Debug.Message('W|'..k..'||||'..(x or '')) end end
 local function each(k,f,...) for _,e in ipairs({...}) do if e~=nil and type(e)~='boolean' and type(e)~='number' then local ok=true if f then local s,r=pcall(f,e) ok=(not s) or r end if ok then out(k,e) end end end end
 local te=Effect.CreateEffect(c) te:SetType(EFFECT_TYPE_ACTIVATE)
@@ -1063,6 +1067,7 @@ each('no_normal_summon',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SUMMO
 each('no_set_lock',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_MSET))
 each('no_special_summon',tgok,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON))
 each('no_banish',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_REMOVE))
+for x in aux.Next(Duel.GetFieldGroup(tp,LOCATION_GRAVE,0)) do each('no_banish',nil,x:IsHasEffect(EFFECT_CANNOT_REMOVE)) end
 each('cant_activate',valok,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_ACTIVATE))
 each('cant_activate',nil,c:IsHasEffect(EFFECT_CANNOT_TRIGGER))
 each('no_attack',nil,c:IsHasEffect(EFFECT_CANNOT_ATTACK))
@@ -1102,7 +1107,7 @@ E.why = function (g, p, u, opts = {}) {
   // what the core says: locks by card (with whose card), the card's own state, and what effects could target
   const W = [], T = []; let st = { summonTurn: 0, formChanged: 0, attacked: 0, opt: 0 };
   try { for (const line of probe(g, whyLua(g, p, c))) { const f = line.split('|');
-    if (f[0] === 'W') { const h = f[2] !== '' ? findAt(g, { controller: +f[2], location: +f[3], sequence: +f[4] }) : null; const by = h ? { u: h.u, n: nameFor(h, p), p: h.ctrl } : null;
+    if (f[0] === 'W') { const h = f[2] !== '' ? findAt(g, { controller: +f[2], location: +f[3], sequence: +f[4] }) : null; const by = h ? { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone } : null;
       if (/^T\d/.test(f[1])) { const [tc, tl, ts] = f[1].slice(1).split('.').map(Number); const x = findAt(g, { controller: tc, location: tl, sequence: ts }); if (x) T.push({ x, ok: false, by }); }
       else W.push({ code: f[1], by }); }
     else if (f[0] === 'S') st = { summonTurn: +f[1], formChanged: +f[2], attacked: +f[3], opt: +f[4] };
@@ -1172,6 +1177,9 @@ E.why = function (g, p, u, opts = {}) {
     const lp = txt.match(RULE_TEXT.lp); if (lp && P.lp < +lp[1]) add('cost_cant_pay', null, { what: 'lp', need: +lp[1], have: P.lp });
     const dc = txt.match(RULE_TEXT.discard); if (dc && /\bcost\b|discard[^.]*;|^discard/i.test(txt) && P.hand.length - (c.zone === 'hand' ? 1 : 0) < NUM(dc[1])) add('cost_cant_pay', null, { what: 'discard', need: NUM(dc[1]), have: P.hand.length - (c.zone === 'hand' ? 1 : 0) });
     if (R.length) return R;
+    // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
+    // Book of Life under Kycoo listed the opponent's field monsters as 'not the right kind')
+    if (/banish|remov(?:e|ing) from play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) { for (const w of lock('no_banish')) add('no_banish', w.by); if (R.length) return R; }
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
       const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: 'wrong_kind' };

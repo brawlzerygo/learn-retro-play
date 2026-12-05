@@ -2180,6 +2180,13 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .amenu.respond .rmute svg{width:14px;height:14px}
 #stage.m .amenu.respond .rmute{height:32px;font-size:12px}
 #stage.m .amenu.respond .rmute + .rhide{margin-left:0}
+/* web: the response box hides too, so the board under it can be read (a player's Discord report, 2026-12-05) */
+#stage:not(.m) .amenu.respond .rhide{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:7px;border:1px solid #4a3c31;background:#1a1411;color:#d9cdbd;font:600 12px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;cursor:pointer;flex:none;white-space:nowrap}
+#stage .amenu.respond .rhide + .rmute{margin-left:0}
+#stage:not(.m) .amenu.respond .rhide svg{width:14px;height:14px}
+#stage:not(.m) #s-duel.rpeek .amenu.respond{visibility:hidden}
+#stage:not(.m) .rshow{position:absolute;right:48px;bottom:300px;z-index:45;display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border:1px solid #ff5b1f;border-radius:10px;background:#16110e;color:#fff;font:700 16px 'Space Grotesk',sans-serif;cursor:pointer;box-shadow:0 4px 0 #7a2a0c,0 10px 24px rgba(0,0,0,.5)}
+#stage:not(.m) .rshow svg{width:18px;height:18px}
 
 /* the phase track in the tape window (a player's ask, 2026-12-03; game.js phaseTrack) */
 #phTrack{position:absolute;inset:0;pointer-events:none;z-index:4}

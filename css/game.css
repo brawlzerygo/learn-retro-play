@@ -236,6 +236,10 @@ html,body{height:100%;background:#0a0706;overflow:hidden;font-family:'Space Grot
 .dlg .sub{color:var(--mute);font-size:18px;margin-bottom:18px}
 .dlg .btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end;margin-top:20px}
 .dlg .opts{display:flex;flex-direction:column;gap:10px}
+/* a long list (The Regulation of Tribe's Types, about 23) ran off the top and bottom of the screen on web, so some couldn't be picked
+   (a player's report, R-1239, 2026-12-05): three columns, and the window scrolls if it is still too tall */
+#stage:not(.phone) .dlg{max-height:1020px;overflow:auto}
+#stage:not(.phone) .dlg .opts.many{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .dlg.declare .opts{max-height:52vh;overflow:auto;padding-right:4px}
 .dlg .dsearch{width:100%;height:48px;margin:6px 0 14px;padding:0 16px;font-size:18px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#fff}
 .dlg .none{color:var(--mute);font-size:16px}

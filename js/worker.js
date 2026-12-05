@@ -81,7 +81,11 @@ function fieldCard(c) {
   if (c.fdAtk) o.fdAtk = true;   // face-down in Attack Position (Darkness Approaches): drawn face-down but upright (game-engine, 2026-12-01)
   return o;
 }
+/* Convulsion of Nature face-up on the field turns both Decks over: the top card of each is public and the board shows it face-up
+   (a player's report, R-1228, 2026-12-05: "doesn't flip the deck"). The core reverses the Deck's order but doesn't report the cards as face-up */
+const deckFlipped = () => g.p.some(P => [...P.st, P.fz].some(c => c && c.pos === 'up' && !c.negated && E.name(c) === 'Convulsion of Nature'));
 function view() {
+  const flip = deckFlipped();
   return {
     turn: g.turnNo + (g.turnAdd || 0), tp: g.tp, phase: g.phase, step: g.phase === 'battle' ? (g.inDmg ? 'damage' : g.inBattle ? 'battle' : null) : null,   // the Battle Phase step, for the phase key (game-design, 2026-12-03)
     // Coming up (duel batch 2a, game-engine 2026-12-02): what the cards on the field are expected to do this phase and the next; public info
@@ -89,7 +93,7 @@ function view() {
     p: g.p.map((P, i) => ({
       lp: P.lp, name: P.name, deckName: P.deckName,
       hand: P.hand.map(c => i === 0 || (rp && rp.reveal) || showCpu ? { u: c.u, id: cid(c) } : { u: c.u }),
-      deck: P.deck.length,
+      deck: P.deck.length, ...(flip && P.deck.length ? { deckTop: cid(P.deck[P.deck.length - 1]) } : {}),
       extra: i === 0 ? P.extra.map(c => ({ u: c.u, id: cid(c) })) : P.extra.map(c => ({ u: c.u })),
       gy: P.gy.map(c => ({ u: c.u, id: cid(c) })), ban: P.ban.map(c => ({ u: c.u, id: cid(c) })),
       m: P.m.map(fieldCard), st: P.st.map(fieldCard), fz: fieldCard(P.fz),
@@ -438,7 +442,7 @@ function handle(m) {
       // Special Summon zone pick (Dec 4): the player's seat when Zone selection is on; a saved duel replays with what it was played under
       const ssZone = (m.replay ? m.replay.ssZone : m.ssZone) === 0 ? 0 : undefined;
       // yv: the YGOPro layer's rules revision (game-engine, 2026-12-01): new duels play revision 2; a replayed duel uses the one it was saved with (1 before)
-      const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([12345])\b/.exec(self.location.search) || [])[1]) || 5);   // new duels play rules revision 5 (5: Edison trigger and Set Trap windows kept open, 2026-12-02); before: 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
+      const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([123456])\b/.exec(self.location.search) || [])[1]) || 6);   // 6: each player's own Deck shuffle (R-1236, 2026-12-05)   // new duels play rules revision 5 (5: Edison trigger and Set Trap windows kept open, 2026-12-02); before: 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
       // an empty search (duel batch 2a, game-engine 2026-12-02): new duels tell the game when a search finds nothing, and pause for your
       // Fail to find; saved duels replay with the setting they were played under (older duels had none)
       const nofind = m.replay ? !!m.replay.nofind : true;
