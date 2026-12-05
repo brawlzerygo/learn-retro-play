@@ -345,7 +345,9 @@ function reviewer() {
     if (finishing) { if (!pending.length && !inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); } }
     else reviewSoon();
   };
-  RV.onerror = () => { rvFail = true; RV = null; for (const d of inflight.values()) pending.unshift(d); inflight.clear(); };   // fall back to reviewing here
+  RV.onerror = () => { rvFail = true; RV = null; for (const d of inflight.values()) pending.unshift(d); inflight.clear();   // fall back to reviewing here
+    // the duel is already over and its review was waiting on this reviewer: finish the rest here, or the results screen waits forever (R-1203, 2026-12-04)
+    if (finishing) finishReview(); };
   return RV;
 }
 function reviewSoon() {
@@ -388,7 +390,11 @@ function finishReview() {
     for (let i = 0; i < 3 && pending.length; i++) { try { reviewOne(pending.shift()); } catch (e) { console.error(e); } }
     if (pending.length) { self.postMessage({ type: 'reviewing', left: pending.length + inflight.size }); setTimeout(step, 0); }
     else if (!inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); }
-    else self.postMessage({ type: 'reviewing', left: inflight.size }); };
+    else { self.postMessage({ type: 'reviewing', left: inflight.size });
+      // waiting on the reviewer's last answer: if it never comes (stuck or crashed without an error), send the review with what's checked
+      // rather than leave the results screen on "Reviewing your duel..." (R-1203, 2026-12-04)
+      setTimeout(() => { if (my !== revGen || !finishing || !inflight.size) return; inflight.clear(); finishing = false;
+        try { self.postMessage({ type: 'summary', summary: summary() }); } catch (e) { console.error(e); } }, 45000); } };
   step();
 }
 

@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 189, date: 'Dec 3, 2026', items: [
+      { cards: ['Duel review'], bug: 'After a long duel, the review could stay on "Reviewing your duel" and never load.', fix: 'The review now always loads, with every play it had time to check.', group: 'Duel review' },
+      { cards: ['Brionac, Dragon of the Ice Barrier'], bug: 'After your first discard, Brionac asked "Choose a card", which looked like a Deck search.', fix: 'It now says "Choose a card to discard", or none to finish.' },
+      { cards: ['Duels'], bug: 'Right after a win, the game could show an error in the background.', fix: 'Fixed.', dc: 'no more error right after a win' },
       { cards: ['Duels'], bug: 'On phones, the CPU\'s monsters showed their ATK in green, as if it had gone up.', fix: 'ATK only shows green when it really went up.', group: 'Phone layouts', dc: 'the CPU\'s ATK no longer shows green unless it went up' },
       { cards: ['Deck versions'], bug: 'A tournament deck\'s picked version could quietly change when the deck lists updated.', fix: 'Your pinned version now stays put. If it leaves the lists, the game says so and uses the best finish.', group: 'Deck screen' },
       { cards: ['Icarus Attack', 'Duels'], bug: 'When a cost or effect asked you to pick a card on the field, like Icarus Attack\'s Tribute, it was hard to see which cards you could pick.', fix: 'Those cards now glow brighter and are named in the prompt and on buttons.' },

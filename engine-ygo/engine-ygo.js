@@ -22,7 +22,8 @@ const TYPE = { MONSTER: 0x1, SPELL: 0x2, TRAP: 0x4, NORMAL: 0x10, EFFECT: 0x20, 
 const PH = { 1: 'draw', 2: 'standby', 4: 'main1', 8: 'battle', 16: 'battle', 32: 'battle', 64: 'battle', 128: 'battle', 256: 'main2', 512: 'end' };
 const PHNAME = { draw: 'Draw Phase', standby: 'Standby Phase', main1: 'Main Phase 1', battle: 'Battle Phase', main2: 'Main Phase 2', end: 'End Phase' };
 // the core's "select" hints (system strings), the ones a prompt needs
-const HINTMSG = { 500: 'Choose a monster to Tribute', 501: 'Choose a card to discard', 502: 'Choose a card to destroy', 503: 'Choose a card to banish',
+const HINTMSG = { 19209662758913: 'Choose a card to discard', /* Ice Barrier discard costs (Brionac, Trishula...) use aux.Stringid(CARD_REVEALER_ICEBARRIER,1); unmapped it read "Choose a card" and a player took Brionac's second discard for a Deck search (R-1200, 2026-12-04) */
+  500: 'Choose a monster to Tribute', 501: 'Choose a card to discard', 502: 'Choose a card to destroy', 503: 'Choose a card to banish',
   504: 'Choose a card to send to the GY', 505: 'Choose a card to return to the hand', 506: 'Choose a card to add to your hand', 507: 'Choose a card to return to the Deck',
   508: 'Choose a monster to Normal Summon', 509: 'Choose a monster to Special Summon', 510: 'Choose a card to Set', 511: 'Choose a Fusion Material',
   512: 'Choose a Synchro Material', 514: 'Choose a face-up card', 515: 'Choose a face-down card', 516: 'Choose an Attack Position monster', 517: 'Choose a Defense Position monster',
