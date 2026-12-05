@@ -3431,3 +3431,9 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 
 /* "New" tag on the Practice tile, web and phones (Zack, 2026-12-05: "add a 'new' tag on the practice tile on both web and phones"); the Coming soon tag's shape in the brand orange */
 #stage #s-title .soon.new,#stage #mainMenu .mi .soon.new{color:#ff8a52!important;background:rgba(255,91,31,.16)!important;border:1px solid rgba(255,91,31,.6)!important;box-shadow:none!important}
+
+/* version pop-up on phones (Zack, 2026-12-05: "the discord banner pushed down the close button on phones popup... what's new button and
+   close button need to be a bit smaller on phones"): the two keys share one row at 44 px, so the Discord row has room above them */
+#stage.m .cfdlg.anndlg:not(.annup) .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#stage.m .cfdlg.anndlg .btns .gb{min-height:44px!important;height:44px;font-size:14px!important;padding:0 10px;margin:0;width:100%;min-width:0;justify-content:center}
+#stage.m .cfdlg.anndlg .btns .gb svg{width:16px;height:16px}

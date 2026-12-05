@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=725';
-import * as S from './sfx.js?v=725';
-import * as FX from './fx.js?v=725';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=725';
-import { NOTES, verLabel } from './notes.js?v=725';
-import { BUGFIXES } from './bugfixes.js?v=725';
-import { paintMenuBg } from './menubg.js?v=725';
-import { initAccount } from './account.js?v=725';
-import { initRanks, xpAfterDuel } from './ranks.js?v=725';
+import { Table } from './table.js?v=726';
+import * as S from './sfx.js?v=726';
+import * as FX from './fx.js?v=726';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=726';
+import { NOTES, verLabel } from './notes.js?v=726';
+import { BUGFIXES } from './bugfixes.js?v=726';
+import { paintMenuBg } from './menubg.js?v=726';
+import { initAccount } from './account.js?v=726';
+import { initRanks, xpAfterDuel } from './ranks.js?v=726';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -370,7 +370,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=725' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=726' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1580,12 +1580,15 @@ function phoneSheet(el, close) {
 function sheetSwipe(z, close) {
   let y0 = 0, dy = 0, t0 = 0, on = false;
   // a drag that starts on a button, a text box, or inside a list that is scrolled down does its own thing; the grab bar always drags
+  const canScroll = t => { for (let n = t; n && n !== z.parentNode; n = n.parentNode) if (/auto|scroll/.test(getComputedStyle(n).overflowY) && (n.scrollTop > 0 || n.scrollHeight - n.clientHeight > n.clientHeight * 0.25)) return true; return false; };   // a list that is scrolled, or long, keeps its own drag
   const scrolled = t => { for (let n = t; n && n !== z.parentNode; n = n.parentNode) if (n.scrollTop > 0) return true; return false; };
   z.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; const fromBar = !!e.target.closest('.grab');
     /* only the grab line or the sheet's top strip (its title) drags it closed; a drag in the list below only scrolls it (a player's video,
        2026-12-03: "as soon as you scroll down, it's hard to scroll back up because then the menu drops down") */
     const top = z.getBoundingClientRect().top, fromHead = e.touches[0].clientY - top < 64 * scale;
-    if (!fromBar && (!fromHead || e.target.closest('button, textarea, input, select'))) return; on = true; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); z.style.transition = 'none'; }, { passive: true });
+    /* a sheet whose content doesn't scroll drags from anywhere, buttons included (a tap still taps; Zack, 2026-12-05, Test hands: "can't swipe down on this") */
+    const still = !fromBar && !fromHead && !e.target.closest('textarea, input') && !canScroll(e.target);
+    if (!fromBar && !still && (!fromHead || e.target.closest('button, textarea, input, select'))) return; on = true; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); z.style.transition = 'none'; }, { passive: true });
   z.addEventListener('touchmove', e => { if (!on) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 0 && e.cancelable) e.preventDefault(); z.style.transform = `translateY(${dy}px)`; }, { passive: false });
   const end = () => { if (!on) return; on = false; const fast = dy > 40 && dy / (performance.now() - t0) > 0.6; z.style.transition = 'transform .2s ease';
     // already off screen: skip the pop-out leave animation, which ran from 110% back up to 10px and flashed the card up the screen (Zack, 2026-11-29)
@@ -5685,7 +5688,7 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
     const cta = N.popCta === 'profile' && ACCTG.signUp && !ACCTG.signedIn();
     infoPanel(N.popTitle || `Version ${verLabel(N.v).slice(1)} is live!`, `${N.popLead ? `<p class="dcp">${esc(N.popLead)}</p>` : ''}<ul class="annlist">${lines.map(l => `<li>${li(l)}</li>`).join('')}</ul>${dcRow}<p class="annfoot">${N.popFoot ? esc(N.popFoot) : 'Thanks for every report and request. They shape each update.'}</p>`,
       cta ? `<button class="gb" data-annup>${ACCTG.userIc || ''}Create a profile<span class="shine"></span></button><button class="gb" data-annwn><svg><use href="#i-list"/></svg>${MOBILE ? 'What\'s new' : 'See what\'s new'}<span class="shine"></span></button>`
-        : '<button class="gb" data-annwn><svg><use href="#i-list"/></svg>See what\'s new<span class="shine"></span></button>');
+        : `<button class="gb" data-annwn><svg><use href="#i-list"/></svg>${MOBILE ? 'What\'s new' : 'See what\'s new'}<span class="shine"></span></button>`);
     { const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) d.classList.add('dcdlg', 'anndlg'); }   // the Discord pop-up's bigger panel
     const close = () => { const y = document.querySelector('.cfdlg [data-y]'); if (y) y.click(); };
     const b = document.querySelector('[data-annwn]'); if (b) b.addEventListener('click', () => { close(); setTimeout(releaseNotes, 200); });
