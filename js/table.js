@@ -341,6 +341,13 @@ export class Table {
   canvasHidden() { if (document.hidden) return true; const now = performance.now(); if (now - (this.hidAt || 0) > 500) { const c = this.renderer.domElement; this.hidAt = now; this.hid = !c.isConnected || c.offsetParent === null; } return this.hid; }
   // a rebuilt table (rotating a phone, changing the board) frees the old one: no listener keeps it alive, and its GPU memory goes at once
   dispose() { this.dead = true; clearInterval(this.tick); for (const tw of this.tweens.splice(0)) { try { tw.fn(1); } catch (e) {} tw.res(); } document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  // the Small hand setting (game-design QoL, Dec 4): the view zooms in by z around the height fraction a (the middle band stays put),
+  // so the field cards grow into the room the smaller hand leaves. Picking and projecting use the same camera, so they follow
+  zoomView(z = 1, a = 0.43) {
+    const W = this.V.w, H = this.V.h;
+    if (z === 1) this.camera.clearViewOffset(); else { const w = W / z, h = H / z; this.camera.setViewOffset(W, H, (W - w) / 2, a * (H - h), w, h); }
+    this.camera.updateMatrixWorld(); this.wake();
+  }
   loop(t) {
     if (this.dead) return;
     requestAnimationFrame(this.loop);

@@ -14,7 +14,7 @@ const MYREP = !/[?&]norep\b/.test(location.search);   // ?norep tries the live s
 const API = TEST ? 'http://localhost:8802' : 'https://learn-retro-accounts.brawlzerygo.workers.dev';
 // the saved data that follows the account; volume and mute stay with the device
 const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3', 'lrplay:pfp'];   // lrplay:pfp: the profile picture's card id (1.89 hotfix)
-const LOCAL_ONLY_SET = ['vol', 'muted'];
+const LOCAL_ONLY_SET = ['vol', 'muted', 'handSize'];   // per device: a phone's hand size isn't a computer's
 const REDIR = 'lrplay:acct-redirect', ST = 'lrplay:acct', BACKUP = 'lrplay:acct-local', ASKED = 'lrplay:acct-asked';
 
 let G = null, auth = null, FB = null, redirectUser = null, redirectErr = null, user = null, profile = null, rev = 0, pushT = 0, applying = false;

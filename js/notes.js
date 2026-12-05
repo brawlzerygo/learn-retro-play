@@ -25,6 +25,7 @@ export const NOTES = [
     'Profile pictures: pick any monster\'s art as your picture.',
     'Deck Builder: pick any card in a deck as its picture, and pin a tournament deck\'s version or save a copy of it to My decks.',
     'In duels, both players\' pictures are now circles, to match profile pictures.',
+    'From your asks: deck folders, a Small hand setting, sort by ATK or DEF, card search that reads card text, pick the zone for Special Summons, a Reckless Greed counter, a mark on negated monsters, and fewer prompts when a phase changes and nothing happened.',
   ] },
   { v: 188, date: 'Dec 3, 2026', pop: [
     'Duel and board improvements on web and phones: a cleaner layout, a phase track and a speed menu with Pause.',

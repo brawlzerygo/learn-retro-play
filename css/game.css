@@ -1768,3 +1768,14 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 @media (prefers-reduced-motion:reduce){#arrows .march,#arrows .brk.in{animation:none}}
 #stage:not(.m) .dirtag{font-size:22px;height:40px;line-height:40px;padding:0 16px;border-radius:7px}
 #stage:not(.m) #s-duel .lp.dirhit{box-shadow:0 0 0 4px var(--dc,#ff5b1f),0 0 22px var(--dc,#ff5b1f)!important}
+/* Hand size: Small (game-design QoL, Dec 4). The hand about 75%, lower on the screen; the field takes the room (applyHand in game.js) */
+#stage.hsm:not(.m) .hc{width:135px;height:197px;bottom:-30px}
+#stage.hsm:not(.m) .hand.low .hc{bottom:-150px!important}
+#stage.hsm:not(.m):not(.touch) .hc.up,#stage.hsm:not(.m) .hc.up{bottom:6px}
+#stage.m.hsm:not(.ml){--row:calc(var(--sab) + 201px)}
+#stage.m.hsm:not(.ml) .hc{width:72px;height:105px}
+#stage.m.hsm:not(.ml) .hand{height:165px}
+/* Negated monsters (Dec 4): a crossed-out bolt on the stat plate, and "Effects negated" in the card view */
+.st .ngm{position:relative;display:inline-flex;align-items:center;justify-content:center;width:1.05em;height:1.05em;margin-right:.35em;vertical-align:-.12em;color:#ff5b1f}
+.st .ngm svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.asline.negline{color:#ff5b1f}

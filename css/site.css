@@ -2326,7 +2326,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m.mline #phTrack .phs{padding:0 4px}
 #stage.m.mline #phTrack .phd{width:2px;height:2px}
 #stage.m #phTrack .pht .phs{font-size:var(--trk-fs,11px);line-height:var(--trk-fs,11px)}
-#stage.m #ov .st.up{translate:-50% -100%}   /* the computer's ATK/DEF inside its card's lower frame, clear of the phase track */
+#stage.m #ov .st.oppt{translate:-50% 0}   /* the computer's ATK/DEF inside its card's top edge, over the upside-down text box (Zack, Dec 5) */
 
 /* ---------- Profiles (js/account.js; Zack OK'd the mock-ups 2026-12-03, play/mockups/profiles/) ---------- */
 #stage .ai{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -3048,3 +3048,50 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .respond .pko:hover{background:rgba(154,232,255,.18)}
 #stage .respond .pko.on{border-color:#ff7a30;background:rgba(255,122,48,.18);color:#fff}
 
+/* deck folders (Dec 4, game-design's approved mock-up): a chip row under My decks' header, the Move to folder menu and the folder menu */
+.gfoldrow{display:flex;align-items:center;gap:16px;padding:0 22px 4px 40px;min-width:0}
+.dfold{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1}
+.dfold::-webkit-scrollbar{display:none}
+.dfc{flex:none;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:6px;border:1px solid #4a3c31;background:#1d1612;color:#f3ead9;font:600 13px 'Space Grotesk',sans-serif;cursor:pointer;white-space:nowrap;-webkit-touch-callout:none;user-select:none}
+.dfc:hover{border-color:#ff5b1f}
+.dfc svg{width:15px;height:15px}
+.dfc i{font:700 11px 'Space Mono',monospace;font-style:normal;padding:1px 6px;border-radius:4px;background:#2e241d;color:#bfae98}
+.dfc.on{background:#ff5b1f;border-color:#ff5b1f;color:#16110e}
+.dfc.on i{background:rgba(22,17,14,.22);color:#16110e}
+.dfc.dfnew{color:#ff8a52}
+.dfhint{flex:none;font:700 10.5px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a7a68}
+.gacts .wk.on{color:#ff8a52;border-color:#ff5b1f}
+.dkpop.dkfold{gap:2px;padding:12px 10px}
+.dkpop.dkfold .kick{padding:0 8px 6px}
+.dkpop .frow{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:none;color:#f3ead9;font:600 14px 'Space Grotesk',sans-serif;text-align:left;cursor:pointer}
+.dkpop .frow:hover{background:#2e241d}
+.dkpop .frow.on{background:#2a1f18}
+.dkpop .frow svg{width:16px;height:16px;flex:none}
+.dkpop .frow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dkpop .frow b{color:#ff5b1f}
+.dkpop .frow.fnew{color:#ff8a52;border-top:1px solid #3a2e25;border-radius:0 0 6px 6px;margin-top:4px;padding-top:10px}
+.dkpop .frow.red{color:#ff6b5b}
+.mydecks .mdfold{margin:-4px 0 10px;min-width:0}
+.mydecks .mdfld svg{width:18px;height:18px}
+#stage .mydecks .mdfld.in{color:#ff5b1f;border-color:#ff5b1f}
+/* Reckless Greed: "Skip 2 Draws" on that player's Deck, counting down (game-design QoL, Dec 4). Tap or hover says what it means */
+#ov .skipdp{position:absolute;translate:-50% -50%;z-index:5;display:flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 8px;border-radius:4px;background:rgba(13,10,8,.92);box-shadow:inset 0 0 0 1.5px #ff5b1f,0 3px 8px rgba(0,0,0,.55);color:#fde3b0;font:700 13px 'Space Mono',monospace;letter-spacing:.03em;pointer-events:auto;cursor:help}
+#ov .skipdp i{font-style:normal;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#ff5b1f}
+#ov .skipdp[hidden]{display:none}
+#stage.m #ov .skipdp{font-size:10px;padding:1px 5px;gap:3px;box-shadow:inset 0 0 0 1px #ff5b1f,0 2px 5px rgba(0,0,0,.55)}
+#stage.m #ov .skipdp i{font-size:7.5px}
+#stage.m #ov .skipdp::after{content:'';position:absolute;inset:-10px -4px}
+/* Sort key choices: Card kind, ATK, DEF (Dec 4) */
+.dkpop.dksort{gap:2px;padding:12px 10px}
+.dkpop.dksort .kick{padding:0 8px 6px}
+.dkpop.dksort .frow span{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.dkpop.dksort .frow small{font-size:12px;opacity:.65;font-weight:400}
+.dkpop.dksort .frow b{color:#f3ead9}
+#stage .dkpop.dksort .frow.on b{color:#ff5b1f}
+/* phones: the card pool's Sort key sits beside Filters; both icon keys are a little narrower so the search box keeps room (Dec 4) */
+#stage.m #bBar .fltk{width:44px}
+
+/* card search: a card found only by its text (Zack, Dec 4) */
+.pc .intx{position:absolute;left:50%;bottom:6px;translate:-50% 0;padding:1px 7px;border-radius:2px;background:rgba(12,14,18,.92);color:#ffb27a;font:600 11px 'Space Mono',monospace;letter-spacing:.02em;white-space:nowrap;pointer-events:none;box-shadow:inset 0 -2px 0 #ff5b1f}
+#stage.m .pc .intx{font-size:9px;bottom:4px;padding:0 5px}
+.qit .intx{font:600 10px 'Space Mono',monospace;font-style:normal;color:#ffb27a;margin-left:4px}
