@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=723';
-import * as S from './sfx.js?v=723';
-import * as FX from './fx.js?v=723';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=723';
-import { NOTES, verLabel } from './notes.js?v=723';
-import { BUGFIXES } from './bugfixes.js?v=723';
-import { paintMenuBg } from './menubg.js?v=723';
-import { initAccount } from './account.js?v=723';
-import { initRanks, xpAfterDuel } from './ranks.js?v=723';
+import { Table } from './table.js?v=724';
+import * as S from './sfx.js?v=724';
+import * as FX from './fx.js?v=724';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=724';
+import { NOTES, verLabel } from './notes.js?v=724';
+import { BUGFIXES } from './bugfixes.js?v=724';
+import { paintMenuBg } from './menubg.js?v=724';
+import { initAccount } from './account.js?v=724';
+import { initRanks, xpAfterDuel } from './ranks.js?v=724';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -158,13 +158,14 @@ const toStage = e => { const r = stage.getBoundingClientRect(); return { x: (e.c
 
 /* ---------- settings ---------- */
 let navQuiet = 0;   // Back plays its own sound, so the screen change stays quiet
-const SET = Object.assign({ vol: 50, speed: 'relaxed', hintLimit: '3', muted: false, theme: 'broadcast', table: 'rewind', share: true, undo: false, autoPass: true, cutins: 'big', zonePick: true, cpuOk: false, music: 60, vMenu: 100, vCard: 100, vEffect: 100, vBattle: 100, startWait: false, handSize: 'normal', hoverAct: true }, JSON.parse(localStorage.getItem('lrplay:set') || '{}'));
+const SET = Object.assign({ vol: 50, speed: 'relaxed', hintLimit: '3', muted: false, theme: 'broadcast', table: 'rewind', share: true, undo: false, autoPass: true, cutins: 'big', zonePick: true, cpuOk: false, music: 50, vMenu: 100, vCard: 100, vEffect: 100, vBattle: 100, startWait: false, handSize: 'normal', hoverAct: true }, JSON.parse(localStorage.getItem('lrplay:set') || '{}'));
 const saveSet = () => { localStorage.setItem('lrplay:set', JSON.stringify(SET)); if (SET.share === false) localStorage.removeItem('lrplay:pid'); };   // Link my duels off: forget the random id
 const SPEED = { relaxed: 1.15, normal: 1.05, fast: 0.55, instant: 0.04 };   // a touch slower card moves (Zack, 2026-11-25: "slow down the card action animations just slightly")
 const GAP = { relaxed: 1.6, normal: 1, fast: 0.55, instant: 0.04 };
 const BEAT = { relaxed: 1100, normal: 450, fast: 160, instant: 0 };   // ms after each computer play
+if (SET.musicV !== 2) { if (SET.music === 60) SET.music = 50; SET.musicV = 2; saveSet(); }   // once: the music default went from 60 to 50 (Zack, Dec 5: sound and music "at 50... for everybody"); a saved 60 was the old default
 if (SET.paceV !== 2) { SET.speed = 'relaxed'; SET.paceV = 2; localStorage.setItem('lrplay:set', JSON.stringify(SET)); }   // once: everyone starts on Relaxed
-S.setVolume(SET.vol / 100); S.setMuted(SET.muted); S.setMusicVolume((SET.music ?? 60) / 100); applyGroupVols(); S.load();
+S.setVolume(SET.vol / 100); S.setMuted(SET.muted); S.setMusicVolume((SET.music ?? 50) / 100); applyGroupVols(); S.load();
 setTimeout(() => { musicFor(); S.loadMusic(); }, 300);   // music loads right after first paint, the menu track first (1.90)
 // which music plays: the menu loop off the duel, the duel loop in it, the tense loop at 2000 LP or less; the end screen keeps its sting
 function musicFor() { if (cur === 'load' || cur === 'results') return; if (cur === 'duel' && D && !D.preview) { if (D.over) return; return S.music(D.lp[0] <= 2000 || D.lp[1] <= 2000 ? 'tense' : 'duel'); } S.music('menu'); }
@@ -369,7 +370,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=723' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=724' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -4634,7 +4635,7 @@ async function endDuel(over) {
   if (over.restart) { if (!RP) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: 'loss', turns: D.turn }); try { recordMatch(over, null); } catch (e) { console.error(e); }
     return startDuel(null, { fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck }); }
   if (D.mystery) { D.mystery = false; $('#whoOp').textContent = 'Computer · ' + D.cpuDeck.name; $('#emOp').style.backgroundImage = `url(${artUrl(keyCards(D.fmt, D.cpuDeck)[0])})`; toast(`The mystery deck was ${D.cpuDeck.name}.`); }
-  const win = over.winner === 0; if ((SET.music ?? 60) > 0 && !SET.muted) S.music(win ? 'win' : 'lose'); else S.play(win ? 'win' : 'lose');   // 1.90: the music's sting, or the old sound with music off
+  const win = over.winner === 0; if ((SET.music ?? 50) > 0 && !SET.muted) S.music(win ? 'win' : 'lose'); else S.play(win ? 'win' : 'lose');   // 1.90: the music's sting, or the old sound with music off
   if (MATCH && !RP && !D.rewound) { if (over.winner === 0 || over.winner === 1) MATCH.score[over.winner]++; MATCH.games.push({ w: over.winner, turns: D.turn, first: D.first }); MATCH.lastW = over.winner;
     MATCH.done = MATCH.score[0] >= 2 || MATCH.score[1] >= 2; if (MATCH.done) recordBo3(MATCH); matchChip(); }
   if (!RP && !D.rewound) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: win ? 'win' : over.winner === -1 ? 'draw' : 'loss', turns: D.turn });
