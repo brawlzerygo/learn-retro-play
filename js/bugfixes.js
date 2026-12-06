@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Mind Crush', 'Prohibition'], bug: 'When a card asked you to declare a card name, the game listed every card with no search, so you had to scroll the whole list.', fix: 'The search box for card names opens again.' },
+      { cards: ['Pot of Avarice', 'Vortex Trooper'], bug: 'After cards were shuffled back into the Deck, the cards you drew showed as the returned cards, then changed into different cards.', fix: 'Every draw now shows the card you really drew, for every card that shuffles and then draws.' },
+      { cards: ['Phase bar'], bug: "On the computer's turn the phase bar went to Main 1, back to Standby, then Main 1 again.", fix: 'The phase bar only moves forward during a turn.' },
       { cards: ['Duel board'], bug: 'On some phones the duel board kept going blank and got stuck on Reloading the board.', fix: 'The board comes back in a lighter mode that needs less memory, and if it still can\'t load, you can reload with your duel saved.' },
       { cards: ["What's new"], bug: "The What's new button at the bottom of the home screen stopped opening its window.", fix: 'It opens again, with both its tabs.' },
       { cards: ['Back button'], bug: 'On phones, the Back button at the top left of the menus often didn\'t respond to a tap.', fix: 'The screen title was covering it. Back now responds on every tap.' },

@@ -386,7 +386,7 @@ function renderProfile() {
   if (guest && !M && pfTab !== 'reports') { G.show('title'); return; }
   if (guest && pfTab === 'account') pfTab = 'overview'; if (M && pfTab === 'decks') pfTab = 'overview';
   const name = guest ? 'Guest' : profile ? profile.username : s.name, since = profile && !guest ? new Date(profile.created) : null;
-  const all = G.MATCHES().filter(m => !m.undos), ms = all.filter(m => pfFmt === 'all' || m.fmt === pfFmt);
+  const all = G.MATCHES(), ms = all.filter(m => pfFmt === 'all' || m.fmt === pfFmt);
   const A0 = pfStats(all), F = pfStats(M ? all : ms);
   const fmts = [...new Set(all.map(m => m.fmt))].map(f => f === 'goat' ? 'Goat' : 'Edison').sort().join(' and ');
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0, pctS = (a, b) => b ? pct(a, b) + '%' : '—';

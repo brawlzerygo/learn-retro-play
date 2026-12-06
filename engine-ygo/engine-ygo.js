@@ -525,7 +525,11 @@ function apply(g, m) {
     case 'NEW_TURN': g.eotD = false; if (g.later) g.later = g.later.filter(d => dueTurn(d) >= g.turnNo + 1); g.turnNo++; g.prevPh = null; g.tp = seatOf(g, m.player); g.ns = [0, 0]; timers(g, 'turn'); log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
     case 'NEW_PHASE': { g.ipOk = false; const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { if (ph !== g.phase) g.prevPh = ph === 'draw' ? null : g.phase; g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); if (ph === 'standby' || ph === 'end') timers(g, ph); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
     case 'DRAW': { const p = seatOf(g, m.player), P = g.p[p];
-      for (let i = 0; i < m.drawn.length; i++) { const c = P.deck.pop(); if (!c) break; c.zone = 'hand'; P.hand.push(c); ev(g, { type: 'move', c, from: 'deck', to: 'hand', reason: 'draw', prevCtrl: p }); }
+      /* the drawn card by name, the top-most copy first: after a shuffle (Pot of Avarice puts 5 monsters on top and then shuffles) our Deck
+         order is stale until sync(), and popping the top drew a returned monster, which then turned into the real card in the hand
+         (a player's video, Dec 5). Falls back to the top card when the name isn't known */
+      for (let i = 0; i < m.drawn.length; i++) { const code = m.drawn[i] && m.drawn[i].code; let k = -1; if (code) for (let j = P.deck.length - 1; j >= 0; j--) if (P.deck[j] && P.deck[j].code === code) { k = j; break; }
+        const c = k >= 0 ? P.deck.splice(k, 1)[0] : P.deck.pop(); if (!c) break; c.zone = 'hand'; P.hand.push(c); ev(g, { type: 'move', c, from: 'deck', to: 'hand', reason: 'draw', prevCtrl: p }); }
       log(g, `${PN(g, p)} drew ${m.drawn.length === 1 ? 'a card' : m.drawn.length + ' cards'}.`); break; }
     case 'MOVE': {
       const from = m.from, to = m.to; let c = findAt(g, from);

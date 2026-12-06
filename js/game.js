@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=731';
-import * as S from './sfx.js?v=731';
-import * as FX from './fx.js?v=731';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=731';
-import { NOTES, verLabel } from './notes.js?v=731';
-import { BUGFIXES } from './bugfixes.js?v=731';
-import { paintMenuBg } from './menubg.js?v=731';
-import { initAccount } from './account.js?v=731';
-import { initRanks, xpAfterDuel } from './ranks.js?v=731';
+import { Table } from './table.js?v=732';
+import * as S from './sfx.js?v=732';
+import * as FX from './fx.js?v=732';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=732';
+import { NOTES, verLabel } from './notes.js?v=732';
+import { BUGFIXES } from './bugfixes.js?v=732';
+import { paintMenuBg } from './menubg.js?v=732';
+import { initAccount } from './account.js?v=732';
+import { initRanks, xpAfterDuel } from './ranks.js?v=732';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -194,7 +194,11 @@ const KGOFF = a => { const g = KGROUP(a); return !!(g && (SET.kgOff || {})[g]) |
 const KEYOF = a => { const c = (SET.keys || {})[a]; return c !== undefined ? c : (KEYALL.find(x => x[0] === a) || [])[2]; };
 const keyNorm = k => k && k.length === 1 ? k.toLowerCase() : k;
 const HKOFF = () => SET.hotkeys === 'off';
-const SPACEALL = e => SET.spaceAll === true && keyIs(e, 'pass');   // Duel keys > Space: Pass, Attack and Confirm (a player's idea, Dec 5; off by default, it can cause misclicks)   // Settings > Duel keys > Hotkeys: Off turns every duel key off but Esc (a player's idea, Dec 5)
+/* the Pass key can also Attack, Confirm, Activate, say Yes and pick Attack Position, each switched on its own in Duel keys (Discord
+   #suggestions, Dec 5, Hotfix v732); all off by default, they can cause misclicks. The v729 "Pass, Attack, Confirm" choice carries over */
+const SPDO = () => SET.spaceDo || (SET.spaceAll === true ? { atk: true, ok: true } : {});
+const SPACE = (e, w) => !!SPDO()[w] && keyIs(e, 'pass');
+const SPACEALL = e => SPACE(e, 'atk') || SPACE(e, 'ok');   // Duel keys > Space: Pass, Attack and Confirm (a player's idea, Dec 5; off by default, it can cause misclicks)   // Settings > Duel keys > Hotkeys: Off turns every duel key off but Esc (a player's idea, Dec 5)
 const keyIs = (e, a) => { if (e.metaKey || e.ctrlKey || e.altKey || HKOFF() || KGOFF(a)) return false; const k = KEYOF(a); if (k == null || k === '') return false; if (keyNorm(e.key) === keyNorm(k)) return true;
   return a === 'undo' && (SET.keys || {}).undo === undefined && keyNorm(e.key) === 'u'; };   // U kept working beside Z while the default is in use
 const keyLab = k => k == null ? 'Menu number' : k === '' ? '' : k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k.replace(/^Arrow/, '');
@@ -218,7 +222,7 @@ const SETROWS = [
   { k: 'cpuOk', name: 'Confirm computer plays', short: 'Tap OK after each computer summon or effect.', tip: true, vals: [false, true], lab: v => v ? 'on' : 'off', desc: 'On: the duel waits after every computer summon and every card or effect it activates, until you tap OK.\nOff: the computer plays on at your Duel speed.' },
   /* the big summon cut-in only for big summons by default (a player's report, 2026-12-03: it covered the board on phones for a Level 3) */
   { k: 'cutins', name: 'Summon cut-ins', short: 'The big banner with the monster\'s art when a monster is summoned.', tip: true, vals: ['big', 'all', 'off'], lab: v => ({ big: 'big only', all: 'all', off: 'off' })[v], desc: 'Big only: Synchro, Fusion, Ritual and Tribute Summons, and Special Summons of Level 7 or higher or 2500+ ATK.\nAll: every Special and Tribute Summon.\nOff: no cut-in; the card lands on the board.' },
-  { k: 'undo', name: 'Undo plays', tip: true, vals: [false, 'ask', true], lab: v => v === 'ask' ? 'ask first' : v ? 'on' : 'off', desc: 'Off: no Undo button.\nAsk first: an Undo button in duels that checks with you before it takes back your last play.\nOn: Undo takes it back right away.\nYour last play is undone with everything after it, the computer\'s replies included. A pass you make counts as a play, so Undo can take back just one pass. Duels where you use Undo don\'t count toward your stats.' },
+  { k: 'undo', name: 'Undo plays', tip: true, vals: [false, 'ask', true], lab: v => v === 'ask' ? 'ask first' : v ? 'on' : 'off', desc: 'Off: no Undo button.\nAsk first: an Undo button in duels that checks with you before it takes back your last play.\nOn: Undo takes it back right away.\nYour last play is undone with everything after it, the computer\'s replies included. A pass you make counts as a play, so Undo can take back just one pass. Duels where you use Undo count in your stats but earn no bonus XP.' },
   /* a player's request, 2026-12-03 (Zack: "zone selection, on or off"): off plays a card straight into a zone, middle first */
   /* Card actions on hover (a player's ask, Dec 3): live since v615 for everyone on computers; this switch lets a player turn it off.
      On by default so nobody loses it (the spec asked for off by default; Zack decides on the card) */
@@ -229,6 +233,8 @@ const SETROWS = [
   { k: 'whyMore', name: 'Show greyed-out actions', short: 'Show the actions a card can\'t take right now, and why.', vals: [false, true], lab: v => v ? 'on' : 'off', desc: 'Off: actions a card can\'t take right now fold under More in its menu.\nOn: they always show, each with the reason and a Why? button.' },   // R-1248 (Hotfix v730); More in the card menu sets the same value
   ...[['sum', 'summons', 'a monster is summoned'], ['atk', 'attacks', 'a monster attacks'], ['eff', 'effects', 'a card or effect is activated']].map(([x, w, when]) => ({ k: 'ask_' + x, name: 'Respond to ' + w, short: `Ask me to respond when ${when}.`, vals: [true, false], lab: v => v ? 'on' : 'off', desc: `On: when ${when} and you have a card that can answer, the game stops and asks.\nOff: those chances pass by themselves for the whole duel. The Muted key on the board turns it back on.` })),   // a player's idea; game-design's call, Dec 5
   { k: 'share', name: 'Link my duels', tip: true, vals: [true, false], lab: v => v ? 'on' : 'off', desc: 'Finished duels (decks and moves) are sent to Learn Retro and used only to improve the computer\'s decisions.', link: ['https://learnretro.com/privacy/', 'More on the privacy page'] },
+  /* a player's ask (Hotfix v732): turn the small key labels on cards off from Settings; the same value as Duel keys > Show the keys */
+  ...(TOUCH ? [] : [{ k: 'keyCaps', name: 'Key labels on cards', short: 'The small key letters on the corners of your cards and zones.', vals: ['off', 'shift', 'always'], lab: v => ({ off: 'off', shift: 'while holding Shift', always: 'always' })[v] || 'off', desc: 'Off: no key labels on cards. The keys still work.\nWhile holding Shift: the labels show only while you hold Shift.\nAlways: every hand card and zone shows its key.' }]),
   ...(TOUCH ? [] : [{ k: 'keys', name: 'Duel keys', open: () => keysPicker(), vals: [{}], lab: v => v && Object.keys(v).length ? 'custom' : 'default', desc: 'Pick your own keys for actions, the phases, your hand cards (1 to 9) and your zones (Q W E R T, A S D F G).' }]),
   { k: 'table', name: 'Table', open: () => boardPicker(), vals: ['rewind', 'rune', 'dragon', 'caster', 'fiend', 'light', 'dark'], lab: v => ({ rewind: 'Rewind', rune: 'Runestone', dragon: 'Dragon', caster: 'Spellcaster', fiend: 'Fiend', light: 'Light', dark: 'Dark' })[v] || 'Rewind', desc: 'The world your duels are played in. Every board reacts to each play.' },   // boards.js (Zack, 2026-11-26: picked Rewind and Runestone, then the themed boards but Toon; Card Shop retired, Rewind the default)
 ];
@@ -285,8 +291,10 @@ function keysPicker() {
   const gdim = g => (SET.kgOff || {})[g] ? ' kgdim' : '';
   const caps = (pre, sub) => `<div class="kcaps${sub ? '' : ' nine'}">${KEYCARDS.filter(([a]) => a[0] === pre).map(([a, n]) => `<button class="gb sm kkey kcap${wait === a ? ' wait' : ''}" data-a="${a}" title="${n}">${wait === a ? '…' : esc(lab(a))}<span class="shine"></span></button>`).join('')}</div>`;
   const SHOW = { always: 'Always', shift: 'While holding Shift', off: 'Off' };
+  const SPW = [['atk', 'Attack'], ['ok', 'Confirm'], ['act', 'Activate'], ['yes', 'Yes'], ['pos', 'Attack Position']];
   const draw = () => {
-    const on = !HKOFF(), SPV = SET.spaceAll === 'off' ? 'off' : SET.spaceAll ? 'all' : 'pass', SPL = { pass: 'Pass only', all: 'Pass, Attack, Confirm', off: 'Off' };
+    const on = !HKOFF(), spOn = SET.spaceAll !== 'off', sp = SPDO(), PK = esc(keyLab(KEYOF('pass')) || 'Pass key');
+    const sprow = ([w, n]) => `<div class="krow${spOn && sp[w] ? '' : ' off'}"><span>${n}</span><button class="gb sm kkey kgsw${spOn && sp[w] ? '' : ' off'}" data-spw="${w}">${spOn && sp[w] ? 'On' : 'Off'}<span class="shine"></span></button></div>`;
     // the note about moved keys names only the ones still on their default key (a player's panel showed it after he had changed them, Dec 5)
     const MOVED = [['end', 'End Phase'], ['sort', 'Sort hand'], ['full', 'Full screen']].filter(([a]) => (SET.keys || {})[a] === undefined).map(([a, n]) => `${n} is ${keyLab(KEYOF(a))}`);
     d.innerHTML = `<h3 class="disp">Duel keys</h3><div class="krow khk"><span>Hotkeys</span><button class="gb sm kkey" data-hk>${on ? 'On' : 'Off'}<span class="shine"></span></button></div>
@@ -296,7 +304,8 @@ function keysPicker() {
       <div class="kcol">${glbl('Hand cards', 'h')}<div class="kgbody${gdim('h')}"><p class="khelp">1 is the card furthest left in your hand.</p>${caps('h')}</div>
         ${glbl('Monster Zones', 'm')}<div class="kgbody${gdim('m')}"><p class="khelp">Left to right</p>${caps('m', 1)}</div>
         ${glbl('Spell and Trap Zones', 's')}<div class="kgbody${gdim('s')}"><p class="khelp">Left to right</p>${caps('s', 1)}</div>
-        <div class="klbl">Pass key</div><div class="klist"><div class="krow"><span>${esc(keyLab(KEYOF('pass')) || 'Pass key')} does</span><button class="gb sm kkey" data-space>${SPL[SPV]}<span class="shine"></span></button></div></div>
+        <div class="klbl">Pass key (${PK})</div><div class="klist kspace"><div class="krow"><span>Pass</span><button class="gb sm kkey kgsw${spOn ? '' : ' off'}" data-space>${spOn ? 'On' : 'Off'}<span class="shine"></span></button></div>
+          <p class="khelp">${PK} also does:</p><div class="${spOn ? '' : 'kgdim'}">${SPW.map(sprow).join('')}</div></div>
         <div class="klbl">Key labels on cards</div><div class="klist"><div class="krow"><span>Show the keys</span><button class="gb sm kkey" data-show>${SHOW[SET.keyCaps || 'off']}<span class="shine"></span></button></div></div>
         ${glbl('More keys', 'fix')}<div class="klist kfixed kgbody${gdim('fix')}"><div class="krow"><span>Menu, or back out</span><span class="kfix">Esc</span></div>${KEYFIX.map(row).join('')}</div></div></div>
       <p class="kmsg">${esc(msg || (MOVED.length ? `E, S and F pick zones, so ${MOVED.join(', ')}.` : ''))}</p><div class="btns"><button class="gb" data-reset>Reset to defaults<span class="shine"></span></button><button class="gb pri" data-x>Done<span class="shine"></span></button></div>`; };
@@ -311,9 +320,10 @@ function keysPicker() {
   d.onclick = e => { if (e.target.closest('[data-hk]')) { SET.hotkeys = HKOFF() ? 'on' : 'off'; saveSet(); wait = null; msg = ''; S.play('click'); draw(); return; }
     const kg = e.target.closest('[data-kg]'); if (kg) { if (HKOFF()) return; const g = kg.dataset.kg; SET.kgOff = { ...(SET.kgOff || {}), [g]: !(SET.kgOff || {})[g] }; saveSet(); wait = null; msg = ''; S.play('click'); draw(); return; }
     const b = e.target.closest('[data-a]'); if (b && (HKOFF() || (SET.kgOff || {})[KGROUP(b.dataset.a)])) return; if (b) { wait = b.dataset.a; msg = ''; S.play('click'); draw(); return; }
-    if (e.target.closest('[data-space]')) { SET.spaceAll = SET.spaceAll === 'off' ? false : SET.spaceAll ? 'off' : true; saveSet(); S.play('click'); draw(); return; }
+    if (e.target.closest('[data-space]')) { SET.spaceDo = SPDO(); SET.spaceAll = SET.spaceAll === 'off' ? false : 'off'; saveSet(); S.play('click'); draw(); return; }
+    const sw = e.target.closest('[data-spw]'); if (sw) { if (SET.spaceAll === 'off') return; const w = sw.dataset.spw; SET.spaceDo = { ...SPDO(), [w]: !SPDO()[w] }; if (SET.spaceAll === true) SET.spaceAll = false; saveSet(); S.play('click'); draw(); return; }
     if (e.target.closest('[data-show]')) { const o = Object.keys(SHOW), c = SET.keyCaps || 'off'; SET.keyCaps = o[(o.indexOf(c) + 1) % o.length]; saveSet(); S.play('click'); draw(); return; }
-    if (e.target.closest('[data-reset]')) { delete SET.keys; delete SET.kgOff; saveSet(); wait = null; msg = 'Back to the default keys.'; S.play('click'); draw(); return; } if (e.target.closest('[data-x]')) close(); };
+    if (e.target.closest('[data-reset]')) { delete SET.keys; delete SET.kgOff; delete SET.spaceDo; SET.spaceAll = false; saveSet(); wait = null; msg = 'Back to the default keys.'; S.play('click'); draw(); return; } if (e.target.closest('[data-x]')) close(); };
   v.onclick = close; draw(); document.addEventListener('keydown', key, true); stage.append(v, d); S.play('select');
 }
 function boardPicker() {
@@ -348,7 +358,7 @@ function changeSetting(i, d) {
   const r = SETROWS[i]; const cur = SET[r.k] != null ? SET[r.k] : r.vals[0]; let j = r.vals.indexOf(cur); if (j < 0) j = 0;
   const nj = Math.max(0, Math.min(r.vals.length - 1, j + d)); if (nj === j) { S.play('error'); return; }
   SET[r.k] = r.vals[nj]; saveSet();
-  if (r.k === 'music') S.setMusicVolume(SET.music / 100); if (r.k === 'vol') S.setVolume(SET.vol / 100); if (/^v[A-Z]/.test(r.k)) applyGroupVols(); if (r.k === 'muted') S.setMuted(SET.muted); if (r.k === 'speed' && table) table.speed = SPEED[SET.speed]; if (r.k === 'theme') applyTheme(); if (r.k === 'table' && table) rebuildTable(); if (r.k === 'cutins') FX.setCutins(SET.cutins); if (r.k === 'handSize') applyHand();
+  if (r.k === 'music') S.setMusicVolume(SET.music / 100); if (r.k === 'vol') S.setVolume(SET.vol / 100); if (/^v[A-Z]/.test(r.k)) applyGroupVols(); if (r.k === 'muted') S.setMuted(SET.muted); if (r.k === 'speed' && table) table.speed = SPEED[SET.speed]; if (r.k === 'theme') applyTheme(); if (r.k === 'table' && table) rebuildTable(); if (r.k === 'cutins') FX.setCutins(SET.cutins); if (r.k === 'handSize') applyHand(); if (r.k === 'keyCaps') keyLabels();
   S.play('toggle'); renderSettings();
 }
 document.addEventListener('click', e => { if (tipOpen >= 0 && !e.target.closest('.vtip')) { tipOpen = -1; if ($('#setList')) renderSettings(); } }, true);
@@ -418,7 +428,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=731' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=732' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -464,7 +474,7 @@ const AUTO = new URLSearchParams(location.search).has('autoplay');
 // testing only: ?start=goat:tournament starts a duel at once (the simulator timing runs), with ?autoplay your seat plays itself
 { const st = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]start=(goat|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; startDuel();
   if (AUTO && !/[?&]once\b/.test(location.search)) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
-window.__lr = { get D() { return D; }, respond: pr => promptRespond(pr), added: (id, w, who) => oppAdded(id, w, who), keys: () => keysPicker(), pile: (p, k) => pileView(p, k), nofind: pr => promptNoFind(pr), whyAdd: res => whyAddTo(document.querySelector(".amenu"), D.menu.u, res), tap: u => cardClick(u, document.querySelector(`#hand [data-u="${u}"]`)), get SET() { return SET; }, get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); } };   // act: testing, answer the open prompt with its keys
+window.__lr = { get D() { return D; }, respond: pr => promptRespond(pr), prompt: pr => setPrompt(pr), pin: id => pinInspect(id), sheet: id => cardSheet(id), added: (id, w, who) => oppAdded(id, w, who), keys: () => keysPicker(), pile: (p, k) => pileView(p, k), nofind: pr => promptNoFind(pr), whyAdd: res => whyAddTo(document.querySelector(".amenu"), D.menu.u, res), tap: u => cardClick(u, document.querySelector(`#hand [data-u="${u}"]`)), get SET() { return SET; }, get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); } };   // act: testing, answer the open prompt with its keys
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
 // XP and Ranks wait for 1.91 (Zack, 2026-12-05: "we also need to take ranks off 1.90, that is not coming out this update"): false hides the Ranks key and tab and skips XP
 const RANKS_ON = false;
@@ -2104,13 +2114,16 @@ async function saveDeck() {
   const all = MY().filter(x => x.id !== d.id); all.unshift(JSON.parse(JSON.stringify(d))); saveMY(all); B.dirty = false; S.play('summon');
   toast(deckProblems(d.fmt, d).length ? `Saved "${d.name}". Fix the problems listed before dueling with it.` : `Saved "${d.name}". Pick it under My decks before a duel.`); renderDeckSide(); saveNotice();
 }
-function ask(text, yes = 'Yes', no = 'Cancel') {
+function ask(text, yes = 'Yes', no = 'Cancel', space = null) {
   return new Promise(res => {
     S.play('open'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg'; p.style.zIndex = 70;
     // the question is the heading, anything after it a muted line (game-design, 2026-12-02: no all-caps heading on confirm dialogs)
     const m = /^(.*?[?.!])\s+(.+)$/s.exec(text), q = m ? m[1] : text, more = m ? m[2] : '';
     p.classList.add('askd'); p.innerHTML = `<h3 class="askq">${esc(q)}</h3>${more ? `<p class="askm">${esc(more)}</p>` : ''}<div class="btns"><button class="gb" data-n>${esc(no)}<span class="shine"></span></button><button class="gb pri" data-y>${esc(yes)}<span class="shine"></span></button></div>`;
-    stage.append(v, p); const done = r => { v.remove(); p.remove(); res(r); };
+    // Confirm plays: the Pass key says yes when its Activate (or Confirm) switch is on (Duel keys, Hotfix v732)
+    const sk = e => { if (!p.isConnected) return document.removeEventListener('keydown', sk, true); if (space && SPACE(e, space)) { e.preventDefault(); e.stopImmediatePropagation(); S.play('confirm'); done(true); } };
+    if (space) document.addEventListener('keydown', sk, true);
+    stage.append(v, p); const done = r => { document.removeEventListener('keydown', sk, true); v.remove(); p.remove(); res(r); };
     v.onclick = () => done(false); p.onclick = e => { if (e.target.closest('[data-y]')) { S.play('confirm'); done(true); } else if (e.target.closest('[data-n]')) { S.play('back'); done(false); } };
   });
 }
@@ -2627,7 +2640,7 @@ async function pump() {
     for (const ids of revealed) { if (D !== myD) return; if (ids.length > 3) { await oppShowsMany(ids, `The computer revealed ${ids.length} cards`); continue; }
       for (const id of ids) { if (D !== myD) return; if (!(D.shownAt && Date.now() - (D.shownAt.get(String(id)) || 0) < 5000)) await oppAdded(id, '', 'Computer revealed'); } }
     // an undo or rewind redraws the board from the view: attack and target marks from the undone plays go too (a player's report R-1125, 2026-12-03)
-    if (m.reset) { D.chain = []; renderChain(); table.ringsOff(); D.arrows = []; arrowKey = null; drawArrows(); if (m.reopened) toast("Back to the computer's End Phase. Use your card now."); else if (!m.rewound) toast(m.log && m.log[0] && /^You (took back|backed out)/.test(m.log[0]) ? m.log[0] : 'You took back your last play.'); }
+    if (m.reset) { D.barHi = null; D.chain = []; renderChain(); table.ringsOff(); D.arrows = []; arrowKey = null; drawArrows(); if (m.reopened) toast("Back to the computer's End Phase. Use your card now."); else if (!m.rewound) toast(m.log && m.log[0] && /^You (took back|backed out)/.test(m.log[0]) ? m.log[0] : 'You took back your last play.'); }
     if (m.resumed) { D.resuming = false; D.chain = []; renderChain(); toast('Duel resumed. Pick up where you left off.'); }
     miniLog(); muteChip(); reconcile(m.view); D.canUndo = !!m.undo;
     if (m.over) { D.busy = false; return endDuel(m.over); }
@@ -3271,7 +3284,12 @@ window.addEventListener('resize', () => setTimeout(placeTrack, 120));
    phase label still show the phase being left until it closes (a player's Discord report, 2026-12-05: it already said Battle) */
 const PHKEY = { 'Draw Phase': 'draw', 'Standby Phase': 'standby', 'Main Phase 1': 'main1', 'Battle Phase': 'battle', 'Main Phase 2': 'main2', 'End Phase': 'end' };
 function shownPhase() { const pr = D && D.prompt, m = pr && pr.type === 'respond' && /moving from its (Draw Phase|Standby Phase|Main Phase 1|Battle Phase|Main Phase 2|End Phase) to /.exec(pr.text || '');
-  return m ? PHKEY[m[1]] : D.phase === 'start' ? 'draw' : D.phase; }
+  const ph = m ? PHKEY[m[1]] : D.phase === 'start' ? 'draw' : D.phase;
+  /* never backward within a turn (Daniel's video, Dec 5): the bar had already shown Main 1 when the "moving from its Standby Phase"
+     window opened, so showing the phase being left stepped it back to Standby and then on to Main 1 again */
+  const i = TRACK.findIndex(x => x[0] === ph), key = D.turn + ':' + D.tp;
+  if (i < 0) return ph; if (D.barHi && D.barHi.key === key && i < D.barHi.i) return TRACK[D.barHi.i][0];
+  D.barHi = { key, i }; return ph; }
 function setPhase(ph) { barTurn(); $('#phaseTxt').textContent = PH[ph] || ph; phaseTrack(); $('#dial').classList.toggle('op', D.tp !== 0); if (ph !== 'start') S.play('phase', { gap: 300 }); }
 /* phase, chain and result banners: a straight Rewind plate with the stripes on top (Zack, 2026-12-03: "banner A"; duel look update),
    a Space Mono kick line over the title; no skew */
@@ -3489,12 +3507,13 @@ function inspect(id) {
   el.innerHTML = `<div class="ph">Card</div>${inspPin != null ? '<button class="ix" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>' : ''}<div class="card" style="background-image:url(${artUrl(id)})"></div><h4>${esc(r.n)}</h4>${asLine(id)}<div class="meta">${esc(meta)}</div>${statRow(r)}<p>${esc(text)}</p>`;
   el.classList.remove('hidden');
   const x = el.querySelector('.ix'); if (x) x.onclick = e => { e.stopPropagation(); S.play('click'); hideInspect(); };
+  if (inspPin != null) readNav(el, id, nid => { inspPin = nid; inspect(nid); });
 }
 /* the card panel (Zack, 2026-12-01: "the last card you hovered over stays pinned... if hovered it should close automatically, if clicked it can
    stick but should be an option to x out of the card... or if the card is clicked again it closes the pane"): hovering shows a card and moving
    off hides it; clicking a card pins it with an X; clicking the pinned card again closes it */
 let inspPin = null;
-function hideInspect() { inspPin = null; $('#inspect').classList.add('hidden'); }
+function hideInspect() { inspPin = null; readStep = null; $('#inspect').classList.add('hidden'); }
 function unhover() { if (inspPin != null) inspect(inspPin); else $('#inspect').classList.add('hidden'); }
 function pinInspect(id) { if (id == null) return; if (inspPin === id) { hideInspect(); return; } inspPin = id; inspect(id); }
 function inspectU(u) { const c = findU(u); if (c && c.id != null) inspect(c.id); }
@@ -3532,6 +3551,9 @@ function setPrompt(pr) {
   setTimeout(keyLabels, 0);   // card keys: the opponent's zones show keys only while you pick there
   if (pr.type === 'idle') return promptIdle(pr);
   if (pr.type === 'respond') return promptRespond(pr);
+  /* a card name to declare (Mind Crush, Prohibition): the YGOPro engine asks it as a pick, which opened the plain card list with every name
+     and no search (a player's idea I-1256, v729, phone: "had to scroll every card"); it opens the name search box like the old engine's did */
+  if (pr.declare) return promptDeclare(pr);
   if (pr.type === 'pick') return promptPick(pr);
   if (pr.type === 'choose' && pr.opts.length && pr.opts.every(o => o.spot)) return promptSpot(pr);
   if (pr.type === 'yesno' || pr.type === 'choose') return promptChoose(pr);
@@ -4142,7 +4164,7 @@ function choose(o) {
   closeMenu();
   if (o.key === '__atk') return atkTarget(o);
   if (SET.confirmPlay && !o.ok2 && PLAYK.has(o.kind) && !AUTO) { const pr0 = D.prompt;   // Confirm plays: one more yes before it lands
-    return ask(`${o.label || 'Play'}: ${nameOfU(o.u)}?`, o.label || 'Play').then(y => { if (y && D && D.prompt === pr0) choose({ ...o, ok2: true }); }); }
+    return ask(`${o.label || 'Play'}: ${nameOfU(o.u)}?`, o.label || 'Play', 'Cancel', o.kind === 'act' ? 'act' : 'ok').then(y => { if (y && D && D.prompt === pr0) choose({ ...o, ok2: true }); }); }
   const z = zoneFor(o);
   if (z) { // the player picks the zone; the engine places it there (E.act's zone hint)
     const P = D.view.p[0], free = P[z].map((c, i) => c ? -1 : i).filter(i => i >= 0);
@@ -4238,15 +4260,18 @@ function duelKey(e) {
   if (!pr) return;
   if (e.key === 'Escape') { if (closeDeckList()) return; if (closeDuelMenu()) return; if (D.zoneMode) return cancelZone(); if (D.atkMode) return cancelAtk(); if ($("#amenu")) return closeMenu(); return duelMenu(); }
   if (pr.type === 'respond' && (keyIs(e, 'pass') || keyIs(e, 'confirm'))) { e.preventDefault(); D.userPass = true; return send(['pass']); }
+  if (pr.type === 'yesno' && SPACE(e, 'yes') && !$('.askd')) { e.preventDefault(); return send(['y']); }
   if (pr.type === 'yesno' && (keyIs(e, 'yes') || keyIs(e, 'no'))) return send([keyIs(e, 'yes') ? 'y' : 'n']);
+  if (pr.type === 'choose' && SPACE(e, 'pos') && !$('.askd')) { const o = pr.opts.find(x => x.label === 'Attack Position'); if (o) { e.preventDefault(); return send([o.key]); } }
   if (pr.type === 'idle' && keyIs(e, 'next')) { const k = nextPhaseKey(); if (k) { e.preventDefault(); return send([k]); } }
   if (pr.type === 'idle') { const k = keyIs(e, 'bp') ? 'bp' : keyIs(e, 'end') ? (pr.opts.some(o => o.key === 'endbp') ? 'endbp' : 'end') : keyIs(e, 'mp2') && D.phase === 'battle' ? 'endbp' : null; if (k && pr.opts.some(o => o.key === k)) return send([k]); }
-  if (D.menu && (keyIs(e, 'attack') || SPACEALL(e))) { const o = D.menu.os.find(x => x.kind === 'atk'); if (o) { e.preventDefault(); return choose(o); } }
+  if (D.menu && (keyIs(e, 'attack') || SPACE(e, 'atk'))) { const o = D.menu.os.find(x => x.kind === 'atk'); if (o) { e.preventDefault(); return choose(o); } }
+  if (D.menu && SPACE(e, 'act')) { const o = D.menu.os.find(x => x.kind === 'act'); if (o) { e.preventDefault(); return choose(o); } }
   if (D.menu && /^[1-9]$/.test(e.key)) { const o = D.menu.os[+e.key - 1]; if (o) return choose(o); }
   // the Play now / Respond box: its numbered keys pick its cards (before the hand keys, which share 1-9)
   if (/^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) { const b = [...document.querySelectorAll('#layer .amenu.respond:not(.keepbar) [data-k]:not([data-k="pass"])')][+e.key - 1]; if (b) { e.preventDefault(); return b.click(); } }
   if (cardKey(e)) return;
-  if (keyIs(e, 'confirm') || SPACEALL(e)) { const ok = $('#layer [data-ok]'); if (ok && !ok.disabled) { e.preventDefault(); ok.click(); } }
+  if (keyIs(e, 'confirm') || SPACE(e, 'ok')) { const ok = $('#layer [data-ok]'); if (ok && !ok.disabled) { e.preventDefault(); ok.click(); } }
 }
 
 /* ---------- tools ---------- */
@@ -4513,10 +4538,26 @@ function cardSheet(id, fmt) {   // fmt: the format of the list the card sits in 
   p.innerHTML = `<div class="grab"></div><div class="mtop"><div class="card" style="background-image:url(${artUrl(id)})"></div><div class="mh"><h3>${esc(r.n)}</h3>${asLine(id)}<div class="meta">${esc(cardMeta(r))}</div>${mon && r.atk != null ? `<div class="num disp">${esc(r.atk)}<i> / ${esc(r.def)}</i></div>` : ''}</div></div><p>${esc(cardText(f, r))}</p><button class="gb wide" data-x>Close<span class="shine"></span></button>`;
   (cur === 'duel' ? $('#layer') : stage).append(v, p);
   const close = () => closeSheet(); v.onclick = close; p.querySelector('[data-x]').onclick = close;
+  if (cur === 'duel' && !fmt) readNav(p, id, nid => cardSheet(nid));
   let y0 = null; p.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
   p.addEventListener('touchmove', e => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; if (dy > 0 && p.scrollTop <= 0) p.style.transform = `translateY(${dy}px)`; }, { passive: true });
   p.addEventListener('touchend', e => { const dy = e.changedTouches[0].clientY - (y0 == null ? 0 : y0); y0 = null; if (dy > 90 && p.scrollTop <= 0) close(); else p.style.transform = ''; });
 }
+/* arrows to read the cards beside the one you're reading (a player's report R-1220, Dec 5; Hotfix v732): in a duel the pinned card panel
+   (web) and the card sheet (phones) step through the cards you can see, in board order: the computer's back row and monsters, your
+   monsters and back row, then your hand, each left to right. Left and right arrow keys step too while the panel is pinned */
+function readList() { if (!D || !D.view || cur !== 'duel') return []; const O = D.view.p[1], M = D.view.p[0], out = [];
+  for (const c of [O.fz, ...O.st, ...O.m, ...M.m, ...M.st, M.fz, ...M.hand]) if (c && c.id != null && !out.includes(c.id)) out.push(c.id);
+  return out; }
+let readStep = null;
+function readNav(el, id, go) { readStep = null; const L = readList(), i = L.indexOf(id); if (L.length < 2 || i < 0) return;
+  const step = d => { S.play('hover'); go(L[(i + d + L.length) % L.length]); }; readStep = step;
+  const n = document.createElement('div'); n.className = 'rnav'; n.innerHTML = `<button class="gb sm" data-rv="-1" aria-label="Card before"><svg><use href="#i-back"/></svg><span class="shine"></span></button><span>${i + 1} of ${L.length}</span><button class="gb sm" data-rv="1" aria-label="Next card"><svg style="transform:scaleX(-1)"><use href="#i-back"/></svg><span class="shine"></span></button>`;
+  n.onclick = e => { const b = e.target.closest('[data-rv]'); if (!b) return; e.stopPropagation(); step(+b.dataset.rv); };
+  const c = el.querySelector('.mtop') || el.querySelector('.card'); if (c) c.after(n); else el.prepend(n); }
+addEventListener('keydown', e => { if (!readStep || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.metaKey || e.ctrlKey || e.altKey || $('.dlg')) return;
+  const open = inspPin != null && !$('#inspect').classList.contains('hidden') || !!$('#msheet'); if (!open) { readStep = null; return; }
+  e.preventDefault(); e.stopImmediatePropagation(); readStep(e.key === 'ArrowRight' ? 1 : -1); }, true);
 function closeSheet() { const a = $('#msheet'), b = $('#msVeil'); if (a) { a.remove(); b && b.remove(); return true; } return false; }
 let mobileBound = false;
 function mobileDuelInput() {
@@ -4733,8 +4774,8 @@ function renderStats() {
   $('#stFmt').innerHTML = [['all', 'All'], ['goat', 'Goat'], ['edison', 'Edison']].map(([k, l]) => `<button class="gb sm ${stFmt === k ? 'pri' : ''}" data-f="${k}">${l}<span class="shine"></span></button>`).join('')
     + `<button class="gb sm stbx" data-boxes aria-label="Choose the stat boxes"><svg><use href="#i-cog"/></svg><span class="lbl">Boxes</span><span class="shine"></span></button>`;
   $('#stFmt').onclick = e => { if (e.target.closest('[data-boxes]')) { S.play('click'); return stBoxes(); } const b = e.target.closest('[data-f]'); if (b) { stFmt = b.dataset.f; S.play('click'); renderStats(); } };
-  const inFmt = MATCHES().filter(m => stFmt === 'all' || m.fmt === stFmt), ms = inFmt.filter(m => !m.undos), undone = inFmt.length - ms.length;   // duels where Undo was used don't count (Zack, 2026-11-29)
-  if (!ms.length) { $('#stBody').innerHTML = `<div class="stbox pn"><p style="font-size:20px">No duels yet${stFmt !== 'all' ? ' in this format' : ''}. Play one and your record starts here.${undone ? ` ${undone} duel${undone > 1 ? 's' : ''} where you used Undo ${undone > 1 ? 'aren\'t' : 'isn\'t'} counted.` : ''}</p></div>`; return; }
+  const inFmt = MATCHES().filter(m => stFmt === 'all' || m.fmt === stFmt), ms = inFmt, undone = inFmt.filter(m => m.undos).length;   // duels where Undo was used count in Stats now (Zack's note on the queue card, Dec 5: "make undo duels count for stats, just no xp"; they didn't count from 2026-11-29)
+  if (!ms.length) { $('#stBody').innerHTML = `<div class="stbox pn"><p style="font-size:20px">No duels yet${stFmt !== 'all' ? ' in this format' : ''}. Play one and your record starts here.</p></div>`; return; }
   const W = m => m.result === 'win', pct = (w, n) => n ? Math.round(w / n * 100) + '%' : '—';
   const wins = ms.filter(W).length, losses = ms.filter(m => m.result === 'loss').length, draws = ms.length - wins - losses;
   let cur = 0, curType = null; for (const m of ms) { if (m.result === 'draw') break; if (curType == null) curType = m.result; if (m.result !== curType) break; cur++; }
@@ -4785,7 +4826,7 @@ function renderStats() {
   const shownT = ST_TILES.filter(([k]) => !hid.has(k) && tv[k]);
   $('#stBody').innerHTML = `<div class="sttiles" style="grid-template-columns:repeat(${Math.max(1, Math.min(shownT.length, 9))},minmax(0,1fr))">${shownT.map(([k]) => tv[k]).join('')}</div>
     <div class="stcols"><div>${table('By computer level', levelRows, 'Level')}${table('By your deck', deckRows, 'Deck')}${table('By opponent deck', oppRows, 'Opponent')}${table('Going first or second', firstRows, 'Turn order')}</div>
-    <div><div class="stbox pn"><div class="ph">Insights</div><ul class="ins">${ins.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+    <div><div class="stbox pn"><div class="ph">Insights</div><ul class="ins">${ins.map(x => `<li>${esc(x)}</li>`).join('')}${undone ? `<li>${undone} of these duel${undone > 1 ? 's' : ''} used Undo. ${undone > 1 ? 'They count' : 'It counts'} here, but Undo duels earn no bonus XP.</li>` : ''}</ul></div>
     <div class="stbox pn"><div class="ph rph2">Recent duels<button class="gb sm" data-rpfile><svg><use href="#i-upload"/></svg>Open a replay file<span class="shine"></span></button></div>${rfBar}${!recent.length ? `<p class="stnone">No duels match${anyF ? ' these filters' : ''}.</p>` : ''}<table class="sttab"${recent.length ? '' : ' hidden'}><tr><th>Result</th><th>Your deck</th><th>Opponent</th><th>Level</th><th>Turns</th><th><span class="sr">Replay</span></th></tr>${recent.map(m => { if (m.games) { const g0 = m.games[0], sc = g0.mscore || [0, 0], done = Math.max(sc[0], sc[1]) >= 2, won = sc[0] > sc[1];
         return `<tr class="mrow"><td class="${!done ? 'res-d' : won ? 'res-w' : 'res-l'}">${done ? (won ? 'Match won' : 'Match lost') : 'Match'} <b class="msc">${sc[0]}–${sc[1]}</b></td><td>${esc(g0.you)}</td><td>${esc(g0.cpu)}</td><td>${esc(lvlName(g0.level))}</td><td class="num">${m.games.length} ${m.games.length === 1 ? 'game' : 'games'}</td>${rpCell(m.games[m.games.length - 1], m.games)}</tr>`; }
       return `<tr class="${m.summary ? 'click' : ''}" data-m="${m.id}"><td class="${m.result === 'win' ? 'res-w' : m.result === 'loss' ? 'res-l' : 'res-d'}">${m.result === 'win' ? 'Win' : m.result === 'loss' ? (m.gaveUp ? 'Gave up' : 'Loss') : 'Draw'}</td><td>${esc(m.you)}</td><td>${esc(m.cpu)}</td><td>${esc(lvlName(m.level))}</td><td class="num">${m.turns}</td>${rpCell(m)}</tr>`; }).join('')}</table>${rowsF.length > recent.length ? `<button class="gb sm stmore" data-more>Show more · ${rowsF.length - recent.length} older<span class="shine"></span></button>` : ''}<div class="mute" style="font-size:14px;margin-top:8px">Click a duel to read its review. The last ${RP_KEEP} duels keep a replay; star one to keep it longer.${undone ? ` ${undone} duel${undone > 1 ? 's' : ''} where you used Undo ${undone > 1 ? 'aren\'t' : 'isn\'t'} counted.` : ''}</div></div></div></div>`;
@@ -5009,7 +5050,7 @@ function phoneHome() {
   c.hidden = false; c.onclick = () => { S.unlock(); S.play('click'); nextGame(); };
 }
 function updateTicker() {
-  const ms = JSON.parse(localStorage.getItem('lrplay:matches') || '[]').filter(m => !m.undos), w = ms.filter(m => m.result === 'win').length, l = ms.filter(m => m.result === 'loss').length;
+  const ms = JSON.parse(localStorage.getItem('lrplay:matches') || '[]'), w = ms.filter(m => m.result === 'win').length, l = ms.filter(m => m.result === 'loss').length;
   const n = f => READY ? READY[f].decks.filter(d => d.ready).length : 0;
   // a static bar, the main points only (Zack, 2026-11-24: "make the bottom bars stop scrolling... simple and direct")
   try { phoneHome(); } catch (e) { console.error(e); }

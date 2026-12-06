@@ -3488,3 +3488,11 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
    took every tap meant for Back (a player's report R-1260, Dec 5: "the Back button doesn't work sometimes" on the Play setup screens).
    Back now sits above the title and still under the bottom tabs (45) */
 #stage.m #gBack{z-index:42}
+/* arrows to read the next card in the card panel and the phone card sheet (R-1220, Hotfix v732) */
+.rnav{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 2px;pointer-events:auto}
+.rnav .gb.sm{width:44px;height:36px;min-width:0;padding:0;display:grid;place-items:center}
+.rnav .gb svg{width:18px;height:18px}
+.rnav span{font:700 13px 'Space Mono',monospace;color:#a8998a;letter-spacing:.06em;min-width:70px;text-align:center}
+.msheet .rnav{margin:14px 0 4px}
+.msheet .rnav .gb.sm{width:56px;height:44px}
+.kspace .khelp{margin:8px 2px 4px}
