@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=730';
-import * as S from './sfx.js?v=730';
-import * as FX from './fx.js?v=730';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=730';
-import { NOTES, verLabel } from './notes.js?v=730';
-import { BUGFIXES } from './bugfixes.js?v=730';
-import { paintMenuBg } from './menubg.js?v=730';
-import { initAccount } from './account.js?v=730';
-import { initRanks, xpAfterDuel } from './ranks.js?v=730';
+import { Table } from './table.js?v=731';
+import * as S from './sfx.js?v=731';
+import * as FX from './fx.js?v=731';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=731';
+import { NOTES, verLabel } from './notes.js?v=731';
+import { BUGFIXES } from './bugfixes.js?v=731';
+import { paintMenuBg } from './menubg.js?v=731';
+import { initAccount } from './account.js?v=731';
+import { initRanks, xpAfterDuel } from './ranks.js?v=731';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -272,9 +272,11 @@ function keysPicker() {
   if ($('#kpick')) return;
   const d = document.createElement('div'); d.id = 'kpick'; d.className = 'dlg pn kpick'; const v = document.createElement('div'); v.className = 'veil';
   let wait = null, msg = '';
-  // a digit stays free for the card menu's numbers unless it goes to Attack or a hand card (the menu wins while it's open)
-  const taken = (k, a) => { const kn = keyNorm(k); if (KEY_RESERVED[k] || KEY_RESERVED[kn]) return KEY_RESERVED[k] || KEY_RESERVED[kn]; if (/^[1-9]$/.test(k) && a !== 'attack' && !/^h\d$/.test(a)) return 'the card menu numbers';
-    const o = KEYALL.find(([x]) => x !== a && !((a === 'confirm' && x === 'start') || (a === 'start' && x === 'confirm')) && KEYOF(x) != null && keyNorm(KEYOF(x)) === kn); return o ? o[1] : null; };
+  /* any action can have a number key now (Zack pressed Start building on a Discord report, Dec 5: number keys stayed locked even with
+     hand cards off): an open card menu reads its numbers first (duelKey), so the two don't clash. A key in a group that is turned off
+     (hand cards, zones, more keys) is free to take */
+  const taken = (k, a) => { const kn = keyNorm(k); if (KEY_RESERVED[k] || KEY_RESERVED[kn]) return KEY_RESERVED[k] || KEY_RESERVED[kn];
+    const o = KEYALL.find(([x]) => x !== a && !((a === 'confirm' && x === 'start') || (a === 'start' && x === 'confirm')) && !KGOFF(x) && KEYOF(x) != null && keyNorm(KEYOF(x)) === kn); return o ? o[1] : null; };
   const tag = t => t ? `<em class="ktag">${t === 'new' ? 'New' : 'Moved'}</em>` : '';
   const lab = a => keyLab(KEYOF(a)) || 'Off';
   const row = ([a, n, , , t]) => `<div class="krow${wait === a ? ' wait' : ''}${KEYOF(a) === '' ? ' off' : ''}"><span>${n}${tag(t)}</span><button class="gb sm kkey" data-a="${a}">${wait === a ? 'Press a key…' : esc(lab(a))}<span class="shine"></span></button></div>`;
@@ -416,7 +418,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=730' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=731' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -2194,7 +2196,7 @@ async function makeTable() {
   if (CAMV && !MOBILE) { const r = CAMV.pitch * Math.PI / 180, t = [0, CAMV.ty, 0]; camData = { ...camData, lens: CAMV.lens, target: t, loc: [0, t[1] - CAMV.dist * Math.cos(r), CAMV.dist * Math.sin(r)] }; }
   // the duel board (boards.js): none is today's Card Shop scene
   const MAT = matChoice(SET.table), WIDE = !MOBILE && !!MAT && new URLSearchParams(location.search).has('wide'); if (WIDE) wideZones();   // wide zones tried and turned down (Zack, 2026-12-01: "lets flip that back"); ?wide shows them
-  table = new Table($('#gl'), camData, { tokenArt: TOKEN_ART, tokenTile, phone: MOBILE, view: MOBILE ? mview() : undefined, layout: MAT ? layoutOf(MAT) : null, defS: WIDE ? 1 : 0 });
+  table = new Table($('#gl'), camData, { tokenArt: TOKEN_ART, tokenTile, phone: MOBILE, lite: GL_LITE, view: MOBILE ? mview() : undefined, layout: MAT ? layoutOf(MAT) : null, defS: WIDE ? 1 : 0 });
   $('#scene').classList.toggle('mat', !!MAT);
   if (MAT) $('#stage').dataset.mat = MAT; else delete $('#stage').dataset.mat;   // the duel screen's plates and keys match the board (css/boards-ui.css)
   if (MAT) new Board(table, MAT, { phone: MOBILE, rec: id => rec(D ? D.fmt : SEL.fmt, id) });
@@ -2213,7 +2215,10 @@ async function makeTable() {
 }
 // turning a phone mid-duel: a fresh table (and canvas) for the new layout's camera, then every card, pile and highlight put back
 // the 3D table lost its graphics context and it didn't come back (table.js): build a new one in place, at most once every 10 s
-let glRebuiltAt = 0; addEventListener('lr:gllost', () => { if (!table || Date.now() - glRebuiltAt < 10000) return; glRebuiltAt = Date.now(); rebuildTable(); });
+// on phones and tablets a drop switches to the light board (table.js lite) for the rest of the visit, and a reload keeps it (R-1267)
+let GL_LITE = (() => { try { return sessionStorage.getItem('lrplay:gllite') === '1'; } catch (e) { return false; } })();
+function goLite() { if (GL_LITE || !TOUCH) return; GL_LITE = true; try { sessionStorage.setItem('lrplay:gllite', '1'); } catch (e) { /* ignore */ } }
+let glRebuiltAt = 0; addEventListener('lr:gllost', () => { if (!table || Date.now() - glRebuiltAt < 10000) return; glRebuiltAt = Date.now(); goLite(); rebuildTable(); });
 // a phone that just dropped the 3D context (low memory, or the app sent to the background) can refuse a new one for a while: building the
 // table then throws and left table = null for good, so the next board update crashed and the duel screen stayed blank (a player's report
 // R-1153, 2026-12-04, "Blank duel screen"; likely R-1138's white field too). Try again once the page is visible, a fresh canvas each time.
@@ -2221,7 +2226,9 @@ async function makeTableRetry() {
   for (let n = 0; ; n++) {
     try { await makeTable(); return; } catch (e) {
       console.error('table', e); if (table) { try { table.dispose(); } catch (e2) {} table = null; }
-      if (n === 2) toast('Reloading the board…', 4000);
+      goLite(); if (n === 2) toast('Reloading the board…', 4000);
+      // still no graphics after several tries (R-1267: it hung on that message): offer a reload, which picks the duel up where it was
+      if (n === 4 && cur === 'duel') ask("The board can't get its graphics back on this device right now. Reload the game? Your duel is saved and picks up where you left it.", 'Reload', 'Keep trying').then(y => { if (y) location.reload(); });
       await new Promise(r => { const go = () => setTimeout(r, Math.min(10000, 1500 * (n + 1))); if (document.visibilityState === 'visible') go(); else document.addEventListener('visibilitychange', function f() { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', f); go(); }); });
       const c = document.createElement('canvas'); c.id = 'gl'; $('#gl').replaceWith(c);
     }
@@ -4224,6 +4231,8 @@ function duelKey(e) {
   if (D && D.over && $('#postBar') && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); const k = $('#postBar .gb.pri'); return k ? k.click() : goResults(); }
   const pr = D && D.prompt;
   if (HKOFF() && e.key !== 'Escape') return;
+  // an open card menu reads its numbers before any duel key, so a number given to another action never steals a menu pick
+  if (D && D.menu && D.prompt && /^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) { const o = D.menu.os[+e.key - 1]; if (o) { e.preventDefault(); return choose(o); } }
   if (e.key === 'Escape' && whyClose()) return; if (keyIs(e, 'why') && D && D.menu && D.menu.why) { e.preventDefault(); return whyOpen(D.menu.why); }
   if (e.key === 'Escape' && closeDeckList()) return; if (keyIs(e, 'hint')) return askHint(); if (keyIs(e, 'pause') && D && cur === 'duel') return togglePause(); if (keyIs(e, 'sort') && D && cur === 'duel') return sortHand(); if (D && D.view && cur === 'duel' && !$('.dlg') && keyIs(e, 'gy')) return pileView(e.shiftKey ? 1 : 0, 'gy'); if (D && D.view && cur === 'duel' && !$('.dlg') && keyIs(e, 'xd')) return pileView(0, 'extra'); if (SET.undo && keyIs(e, 'undo')) return askUndo();
   if (!pr) return;
@@ -5757,7 +5766,7 @@ function releaseNotes() {
   // two tabs (Zack, 2026-11-30: "a tab in the whats new window called bug fixes ... which cards were impacted and what the problem was,
   // with a simple fix line"): What's new keeps the short general lines; Bug fixes names the cards (js/bugfixes.js, written by bug-fixes)
   const newHTML = NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(noteLi).join('')}</ul></section>`).join('');
-  const fixHTML = BUGFIXES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span></div><ul class="bflist">${n.items.map(x => `<li><b class="bfc">${x.cards.map(esc).join(' + ')}</b><span class="bfb">${esc(x.bug)}</span><span class="bff"><i>Fixed:</i> ${esc(x.fix)}</span></li>`).join('')}</ul></section>`).join('');
+  const fixHTML = BUGFIXES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span></div><ul class="bflist">${n.items.map(x => `<li><b class="bfc">${(x.cards || []).map(esc).join(' + ')}</b><span class="bfb">${esc(x.bug)}</span><span class="bff"><i>Fixed:</i> ${esc(x.fix)}</span></li>`).join('')}</ul></section>`).join('');
   p.innerHTML = `<h3 class="disp">What's new</h3><div class="rntabs" role="tablist"><button class="on" data-rt="new" role="tab">What's new</button><button data-rt="fix" role="tab">Bug fixes</button></div><div class="rnlist">${newHTML}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
   stage.append(v, p); const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); const f = stage.querySelector('.shotfull'); if (f) return f.remove(); done(); } };
   const done = () => { v.remove(); p.remove(); stage.querySelectorAll('.shotfull').forEach(f => f.remove()); document.removeEventListener('keydown', key, true); };

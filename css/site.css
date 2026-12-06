@@ -3478,3 +3478,13 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .kpick .kgsw.off{color:#8a7d72}
 .kpick .kgbody.kgdim{opacity:.4;pointer-events:none}
 .kpick .kfixed .kkey{min-width:0!important;padding:0 10px!important}
+/* Duel keys on shorter screens (a player's photo, Discord Dec 5, iPad): the whole box scrolled, and its background (the panel's ::before)
+   scrolled away with it, so the lower rows and the Reset/Done keys looked outside the box. The box now stays put and only the key list
+   scrolls inside it; the title and the Reset and Done keys always show */
+#stage .dlg.kpick{overflow:visible!important;max-height:none!important}
+.kpick .kcols{max-height:calc(var(--kph,1020px) - 300px);overflow-y:auto;overflow-x:hidden;padding-right:6px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage.phone .kpick{--kph:690px}
+/* Back on phones sat one layer under the screen title (40 vs the title's 41), so once a screen finished sliding in, the full-width title
+   took every tap meant for Back (a player's report R-1260, Dec 5: "the Back button doesn't work sometimes" on the Play setup screens).
+   Back now sits above the title and still under the bottom tabs (45) */
+#stage.m #gBack{z-index:42}

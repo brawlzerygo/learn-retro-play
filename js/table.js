@@ -14,6 +14,9 @@ export class Table {
     // the view: the canvas's size on the stage and where it sits (desktop 1920x1080 at 0,0; the phone layout draws the upright
     // render at the phone's width and moves it up on short phones). project() and pointer picks work in stage pixels.
     this.V = Object.assign({ w: 1920, h: 1080, ox: 0, oy: 0, dpr: Math.min(2, window.devicePixelRatio || 1) }, opts.view || {});
+    // the light board (a player's report R-1267, Dec 5: a phone kept dropping the board's graphics and then refused new ones): after a drop
+    // on a phone the board comes back at 1x sharpness with no shadows, edge smoothing or extra texture filtering, a fraction of the memory
+    this.lite = !!opts.lite; if (this.lite) this.V.dpr = 1;
     const b = cam.board; Object.assign(this, { CW: b.CW, CH: b.CH, G: b.G, MID: b.MID });
     this.GPAD = 0.16;   // how far the card glow reaches past the card
     this.DEF_S = opts.defS || 0.8;   // a Defense Position card's size on the table (full size where the zones are wide enough, boards.js wideZones)
@@ -28,10 +31,10 @@ export class Table {
     const solid = !this.phone;
     // (three.js always asks the browser for a see-through canvas, so the solid one is made here and handed to it; null falls back)
     const context = solid ? canvas.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }) : null;
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas, context: context || undefined, antialias: true, alpha: !solid, preserveDrawingBuffer: solid, powerPreference: this.phone ? 'default' : 'high-performance' });
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, context: context || undefined, antialias: !this.lite, alpha: !solid, preserveDrawingBuffer: solid, powerPreference: this.phone ? 'default' : 'high-performance' });
     if (solid) r.setClearColor(0x05060a, 1);
     r.setPixelRatio(this.V.dpr); r.setSize(this.V.w, this.V.h, false);
-    r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
+    r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = !this.lite; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene();
     // the Blender camera: lens over a 36 mm sensor, fitted to the width
     const hfov = 2 * Math.atan(cam.sensor / 2 / cam.lens), vfov = 2 * Math.atan(Math.tan(hfov / 2) * this.V.h / (this.V.fw || this.V.w));   // fw: the render's own width when the view is wider (upright tablets: the table extends to the sides)
@@ -65,7 +68,7 @@ export class Table {
     this.edgeMat = new THREE.MeshLambertMaterial({ color: 0x0c0a09 });
     this.backMat = this.faceMat('back');   // pile tops
     // a card turned face-down shows its underside, whose texture runs the other way: turn it 180° so the back reads upright
-    { const t = this.loader.load(this.url('back')); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); t.center.set(0.5, 0.5); t.rotation = Math.PI; this.backDown = new THREE.MeshLambertMaterial({ map: t }); }
+    { const t = this.loader.load(this.url('back')); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy(); t.center.set(0.5, 0.5); t.rotation = Math.PI; this.backDown = new THREE.MeshLambertMaterial({ map: t }); }
     this.cards = new Map();       // u -> {g (pivot group), m (mesh), id, up, def, side}
     this.piles = new Map();       // 'side:kind' -> {m, n, top}
     this.zones = [];              // highlight planes
@@ -94,7 +97,7 @@ export class Table {
     const url = this.url(id), alt = (u, n) => n && !/^(data|blob):/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'r=' + n : u;
     const go = n => this.loader.load(alt(url, n), t => {
       if (m.userData.gone) { t.dispose(); return; }
-      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy();
       if (!ph) m.color.set(0xffffff); m.map = t; m.needsUpdate = true; m.userData.ok = true; this.wake();
     }, undefined, () => {
       if (m.userData.gone) return;

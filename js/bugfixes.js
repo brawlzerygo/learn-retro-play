@@ -6,6 +6,11 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Duel board'], bug: 'On some phones the duel board kept going blank and got stuck on Reloading the board.', fix: 'The board comes back in a lighter mode that needs less memory, and if it still can\'t load, you can reload with your duel saved.' },
+      { cards: ["What's new"], bug: "The What's new button at the bottom of the home screen stopped opening its window.", fix: 'It opens again, with both its tabs.' },
+      { cards: ['Back button'], bug: 'On phones, the Back button at the top left of the menus often didn\'t respond to a tap.', fix: 'The screen title was covering it. Back now responds on every tap.' },
+      { cards: ['Duel keys'], bug: 'Number keys 1 to 9 couldn\'t be given to other actions in Duel keys, even with the hand card keys turned off.', fix: 'Any action can take a number key now. An open card menu still reads its numbers first.' },
+      { cards: ['Duel keys'], bug: 'On some screens, scrolling the Duel keys window made its lower rows and buttons spill out of the window.', fix: 'Only the list of keys scrolls now, inside the window.' },
       { cards: ['Brionac, Dragon of the Ice Barrier', 'CPU'], bug: 'The CPU Synchro Summoned Brionac in Defense Position, then cleared the field and couldn\'t attack.', fix: 'It comes out in Attack Position.' },
       { cards: ['Goblin Attack Force', 'CPU'], bug: 'The CPU switched Goblin Attack Force to 0 DEF Defense Position for no reason.', fix: 'The CPU checks the play it picks against your Set cards.' },
       { cards: ['Spiritual Water Art - Aoi', 'CPU'], bug: 'The CPU rarely used Spiritual Water Art - Aoi and sent a random card from your hand.', fix: 'It uses it early and takes your best card.' },
@@ -17,7 +22,7 @@ export const BUGFIXES = [
       { cards: ['Duels'], bug: 'On a weak connection or an older phone, a duel could stop loading or close without ending.', fix: 'The game now retries loading, restarts the duel helper if it fails, and uses less memory during a duel.' },
       { cards: ['Duels'], bug: 'After picking Tributes, the game chose the zone for your monster.', fix: 'You now pick the zone after the Tributes leave, so their zones are open too.' },
       { cards: ['Wulf, Lightsworn Beast', 'Rose Fairy', 'Watapon'], bug: 'After Wulf, Lightsworn Beast summoned itself, the log said it found no valid card in the Deck.', fix: 'That message only shows for cards that really search the Deck.' },
-      { bug: 'In the home-screen app on some phones, the game was taller than the screen and your Life Points were cut off at the bottom.', fix: 'The game now fits the screen in the home-screen app.' },
+      { cards: ['Phone layout'], bug: 'In the home-screen app on some phones, the game was taller than the screen and your Life Points were cut off at the bottom.', fix: 'The game now fits the screen in the home-screen app.' },
       { cards: ['Jain, Lightsworn Paladin', 'Blizzard Dragon'], bug: 'The rules check blamed a monster for its own attack lock when another card, like Blizzard Dragon, had put it there.', fix: 'The rules check now names the card that stopped the attack.' },
       { cards: ['Duels'], bug: 'In a mirror match, both Decks were shuffled into the same order, so the computer drew the same cards you did.', fix: 'Each player now gets their own shuffle.' },
       { cards: ['Synchro Summon'], bug: 'A Synchro Monster couldn\'t go in a zone its materials left, so with a full field you couldn\'t Synchro Summon.', fix: 'You pick the zone after the materials go to the Graveyard, so their zones are open too.' },
