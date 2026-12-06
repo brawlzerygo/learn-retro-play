@@ -1,0 +1,134 @@
+/* Learn Retro Play, refreshed look (preview only; see css/skin.css). Every rule starts with html.sk */
+/* Pick your deck, the loading screen and the results screen, from the mock-ups (mockups/ui-revamp: deck, load, results). js/skin-deck.js draws the TVs. */
+
+/* ---------- shared pieces from the mock-up page ---------- */
+html.sk .skh.skv{bottom:0!important;overflow:hidden!important;pointer-events:none}
+html.sk .skh.skv [data-c]{pointer-events:auto}
+html.sk .skh .tvc{position:absolute;display:flex;align-items:center;justify-content:center;gap:14px;z-index:3;pointer-events:none}
+html.sk .skh .tvc.side{flex-direction:column}
+html.sk .skh .tvc .kn{flex:none;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3b2b21,#150e0a);box-shadow:0 3px 0 #0a0604,inset 0 2px 0 #5a4334;position:relative}
+html.sk .skh .tvc .kn:after{content:'';position:absolute;left:50%;top:10%;width:8%;height:34%;margin-left:-4%;background:#ff7a3d;border-radius:3px}
+html.sk .skh .tvc .gr{flex:1;align-self:stretch;min-width:0;min-height:0}
+html.sk .skh .tvc.side .gr{background:repeating-linear-gradient(0deg,#0b0705 0 5px,transparent 5px 12px);margin:6px 18%}
+html.sk .skh .tvc.bot .gr{background:repeating-linear-gradient(90deg,#0b0705 0 4px,transparent 4px 10px);margin:22% 0}
+html.sk .skh .tvc .bt{flex:none;border-radius:3px;background:#2b1e16;box-shadow:0 2px 0 #0a0604,inset 0 1px 0 #5a4334}
+html.sk .skh .tvc .led{flex:none;border-radius:2px;background:#ff4a2e;box-shadow:0 0 10px #ff4a2e}
+html.sk .skh .tvc .br{flex:none;font:700 10px 'Space Mono',monospace;letter-spacing:.22em;color:#8a6b4f}
+html.sk .skh .stripes{height:30px;background:linear-gradient(#ff5b1f 0 28%,transparent 28% 36%,#f59e0b 36% 64%,transparent 64% 72%,#fde047 72%)}
+html.sk .skh.skv .tv h1{font-family:'Space Grotesk',sans-serif;margin:0;white-space:nowrap}
+html.sk .skh.skv .tv p{margin:0;font-family:'Space Grotesk',sans-serif}
+
+/* ---------- LOADING: the tape rewinds on the TV; the game's own words and coin sit on its screen ---------- */
+html.sk #s-load.skd2 .lamp{display:none}
+html.sk .skl .lbar{position:absolute;z-index:2;border-radius:4px;overflow:hidden}
+html.sk .skl .lbar i{display:block;height:100%;width:62%;background:#fff6e8;animation:skdbar 3.2s ease-out both}
+@keyframes skdbar{from{width:4%}to{width:92%}}
+html.sk #stage #s-load.skd2 .center{display:block!important;inset:auto!important;left:408px!important;top:148px!important;width:986px!important;height:724px!important;z-index:5;pointer-events:none}
+html.sk #stage #s-load.skd2 .center > div{position:absolute;inset:0}
+html.sk #stage #s-load.skd2 #loadTxt{position:absolute;left:0;right:0;top:52%;margin:0;text-align:center;font:700 74px/1 'Space Grotesk',sans-serif!important;letter-spacing:-.01em!important;text-transform:none!important;color:#fff6e8!important;text-shadow:0 5px 0 rgba(0,0,0,.55)!important;white-space:nowrap}
+html.sk #stage #s-load.skd2.lng #loadTxt{font-size:62px!important}
+html.sk #stage #s-load.skd2 #loadSub{position:absolute;left:20px;right:20px;top:68%;margin:0;text-align:center;font:400 22px/1.25 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#f3ead9!important;opacity:1!important;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+html.sk #stage #s-load.skd2 .coinwrap{position:absolute;left:50%;top:58px;margin:0 0 0 -100px!important;transform:scale(.78);transform-origin:50% 0}
+html.m.sk #stage #s-load.skd2 .center{left:26px!important;top:calc(var(--sat,10px) + 256px)!important;width:338px!important;height:228px!important}
+html.m.sk #stage.m .skl{top:calc(var(--sat,10px) - 10px)!important}
+html.m.sk #stage #s-load.skd2 #loadTxt{font-size:31px!important;text-shadow:0 2px 0 rgba(0,0,0,.55)!important}
+html.m.sk #stage #s-load.skd2.lng #loadTxt{font-size:25px!important}
+html.m.sk #stage #s-load.skd2 #loadSub{top:72%;left:8px;right:8px;font-size:9.5px!important;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+html.m.sk #stage #s-load.skd2 .coinwrap{top:8px;margin:0 0 0 -75px!important;transform:scale(.44)}
+
+/* ---------- RESULTS: the result on the TV, the review and the numbers on paper sheets, the real keys under the TV ---------- */
+html.sk body:has(#s-results.skd2.on) :is(#gBack,#fsCorner,.acctk.cnr){opacity:0!important;pointer-events:none!important}
+html.sk #stage #s-results.skd2 #resHero{display:none!important}
+html.sk #stage #s-results.skd2 .resc{display:contents!important}
+/* the paper sheet */
+html.sk #stage #s-results.skd2 :is(#resReview,#resTiles,#resXp){position:relative!important;inset:auto!important;width:auto!important;height:auto!important;margin:0!important;background:linear-gradient(#ff5b1f 0 34%,#f59e0b 34% 67%,#fde047 67%) top/100% 10px no-repeat,#f6eedd!important;color:#2a1c12!important;border:2px solid #2a1c12!important;border-radius:12px!important;box-shadow:0 8px 0 #150d08,0 20px 30px rgba(0,0,0,.45)!important;padding:30px 28px 24px!important;text-transform:none;letter-spacing:0;backdrop-filter:none!important;z-index:4}
+html.sk #stage #s-results.skd2 :is(#resReview,#resTiles,#resXp)::before,html.sk #stage #s-results.skd2 :is(#resReview,#resTiles,#resXp)::after{display:none!important}
+html.sk #stage #s-results.skd2 #resXp[hidden]{display:none!important}
+/* the review */
+html.sk #stage #s-results.skd2 #resReview{display:flex!important;flex-direction:column;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+html.sk #stage #s-results.skd2 #resReview > *{flex:none;order:5}
+html.sk #stage #s-results.skd2 #resReview .ph{order:0;font:700 26px/1.2 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#2a1c12!important;margin:0 0 10px!important;padding:0!important;border:0!important;background:none!important}
+html.sk #stage #s-results.skd2 #resReview .ph::before,html.sk #stage #s-results.skd2 #resReview .ph::after{display:none!important}
+html.sk #stage #s-results.skd2 #resReview .ph + p{order:0}
+html.sk #stage #s-results.skd2 #resReview :is(p,li,div){font:400 16px/1.5 'Space Grotesk',sans-serif;color:#2a1c12!important;opacity:1}
+html.sk #stage #s-results.skd2 #resReview p{margin:0}
+html.sk #stage #s-results.skd2 #resReview :is(p.mute,div.mute){color:rgba(42,28,18,.7)!important}
+html.sk #stage #s-results.skd2 #resReview h4{align-self:flex-start;display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:5px;font:700 11px 'Space Mono',monospace!important;letter-spacing:.08em!important;text-transform:uppercase!important;background:#2f7a46;color:#f6eedd!important;margin:14px 0 6px!important}
+html.sk #stage #s-results.skd2 #resReview h4:nth-of-type(1),html.sk #stage #s-results.skd2 #resReview h4:nth-of-type(1) + *{order:2}
+html.sk #stage #s-results.skd2 #resReview h4:nth-of-type(2){background:#c9382e}
+html.sk #stage #s-results.skd2 #resReview h4:nth-of-type(2),html.sk #stage #s-results.skd2 #resReview h4:nth-of-type(2) + *{order:3}
+html.sk #stage #s-results.skd2 #resReview h4:nth-of-type(3){background:none;color:#2a1c12!important;opacity:.7;padding:0;height:auto;font-size:12px!important;letter-spacing:0!important;margin:16px 0 4px!important}
+html.sk #stage #s-results.skd2 #resReview h4:nth-of-type(3),html.sk #stage #s-results.skd2 #resReview svg.curve,html.sk #stage #s-results.skd2 #resReview svg.curve + div{order:1}
+html.sk #stage #s-results.skd2 #resReview svg.curve{width:100%;height:150px;margin:0;display:block}
+html.sk #stage #s-results.skd2 #resReview svg.curve line{stroke:rgba(42,28,18,.3)}
+html.sk #stage #s-results.skd2 #resReview svg.curve polyline{stroke:#f0500f;stroke-width:4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+html.sk #stage #s-results.skd2 #resReview svg.curve + div{font-size:12px!important}
+html.sk #stage #s-results.skd2 #resReview ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+html.sk #stage #s-results.skd2 #resReview li{font-size:15px;line-height:1.4;margin:0}
+html.sk #stage #s-results.skd2 #resReview ul.revbad li{background:#fff8ea!important;border:2px solid #2a1c12;border-radius:9px;padding:8px 12px}
+html.sk #stage #s-results.skd2 #resReview .t{color:#c2410c!important;font-weight:700}
+html.sk #stage #s-results.skd2 #resReview ul.revbad .t{font:700 11px 'Space Mono',monospace!important}
+html.sk #stage #s-results.skd2 #resReview strong{color:#2a1c12!important}
+html.sk #stage #s-results.skd2 #resReview .revpair em{color:#c2410c!important}
+html.sk #stage #s-results.skd2 #resReview > p:last-child{order:6;font-size:12px!important;margin-top:12px!important}
+/* the numbers */
+html.sk #stage #s-results.skd2 #resTiles{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+html.sk #stage #s-results.skd2 #resTiles .tile{position:relative!important;height:auto!important;min-height:0!important;background:#fff8ea!important;border:2px solid #2a1c12!important;border-radius:9px!important;padding:10px 14px!important;box-shadow:none!important}
+html.sk #stage #s-results.skd2 #resTiles .tile::before,html.sk #stage #s-results.skd2 #resTiles .tile::after{display:none!important}
+html.sk #stage #s-results.skd2 #resTiles .tile .n{font:700 34px/1.1 'Space Mono',monospace!important;letter-spacing:0!important;color:#2a1c12!important;text-shadow:none!important}
+html.sk #stage #s-results.skd2 #resTiles .tile .l{font:700 11px/1.35 'Space Mono',monospace!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:#2a1c12!important;opacity:.65;margin:2px 0 0!important}
+/* the XP sheet (ranks on) */
+html.sk #stage #s-results.skd2 #resXp :is(.xphd,.xpwhy,.xpnote,span,div,p){color:#2a1c12!important}
+html.sk #stage #s-results.skd2 #resXp .xphd em,html.sk #stage #s-results.skd2 #resXp .xptot b{color:#c2410c!important}
+html.sk #stage #s-results.skd2 #resXp .xptot{border-top-color:rgba(42,28,18,.3)!important}
+/* the keys */
+html.sk #stage #s-results#s-results.skd2 .res-btns .gb{width:auto!important;flex:none;min-height:0!important;height:60px!important;padding:0 20px!important;gap:10px!important;border-radius:9px!important;font:700 17px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#2a1c12!important;background:linear-gradient(#fbf4e4,#e6d8bd)!important;border:2px solid #2a1c12!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important;transform:none;opacity:1!important;margin:0!important;white-space:nowrap;overflow:visible!important}
+html.sk #stage #s-results#s-results.skd2 .res-btns .gb::before,html.sk #stage #s-results#s-results.skd2 .res-btns .gb .shine{display:none!important}
+html.sk #stage #s-results#s-results.skd2 .res-btns .gb:active{transform:translateY(3px)}
+html.sk #stage #s-results#s-results.skd2 .res-btns .gb svg{width:20px;height:20px;color:inherit!important;flex:none}
+html.sk #stage #s-results#s-results.skd2 .res-btns .gb.pri{background:linear-gradient(#ff7a3d,#f0500f)!important;color:#fff7ec!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important;font-size:20px!important;padding:0 34px!important}
+html.sk #stage #s-results#s-results.skd2 .res-btns .gb.pri svg{display:none}
+html.sk #stage #s-results#s-results.skd2 .res-btns .gb .key{font:700 11px 'Space Mono',monospace!important;border:1.5px solid currentColor!important;border-radius:4px!important;padding:1px 5px!important;opacity:.6;background:none!important;color:inherit!important;box-shadow:none!important;width:auto!important;height:auto!important;min-width:0!important}
+html.sk #stage #s-results#s-results.skd2 .res-btns #resReport{background:linear-gradient(#3a2a20,#261a12)!important;color:#f3ead9!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 6px 0 #0b0705,0 12px 18px rgba(0,0,0,.4)!important}
+html.sk #stage #s-results#s-results.skd2 .res-btns .gb.ico{width:60px!important;padding:0!important;justify-content:center}
+html.sk #stage #s-results#s-results.skd2 .res-btns .gb[hidden]{display:none!important}
+
+/* web: TV left, keys under it, sheets in a column on the right */
+html.sk #stage:not(.m) #s-results.skd2.on{display:flex!important;flex-direction:column;align-items:stretch;gap:22px;padding:40px 40px 200px 1180px}
+html.sk #stage:not(.m) #s-results.skd2 #resReview{order:1;flex:0 1 auto;min-height:150px}
+html.sk #stage:not(.m) #s-results.skd2 #resXp{order:2;flex:none}
+html.sk #stage:not(.m) #s-results.skd2 #resTiles{order:3;flex:none}
+html.sk #stage:not(.m) #s-results#s-results.skd2 .res-btns{position:absolute!important;left:40px!important;right:40px!important;top:900px!important;bottom:auto!important;width:auto!important;display:flex!important;flex-wrap:nowrap!important;gap:14px!important;z-index:5;margin:0!important;padding:0!important;background:none!important}
+html.sk #stage:not(.m) #s-results.skd2 .res-btns [data-go=deck]{order:1}
+html.sk #stage:not(.m) #s-results.skd2 .res-btns [data-go=title]{order:2}
+html.sk #stage:not(.m) #s-results.skd2 .res-btns #resReport{order:3}
+html.sk #stage:not(.m) #s-results.skd2 .res-btns #resWatch{order:4;margin-left:auto!important}
+html.sk #stage:not(.m) #s-results.skd2 .res-btns :is(#resShare,#resDl,#resLog,#resRew){order:5}
+
+/* phones: TV on top, sheets under it, the keys fixed at the bottom */
+html.m.sk #stage.m .skr{top:calc(var(--sat,10px) - 10px)!important}
+html.m.sk #stage.m #s-results.skd2{padding:calc(var(--sat,10px) + 290px) 16px calc(var(--sab,10px) + 180px)!important;display:none}
+html.m.sk #stage.m #s-results.skd2.on{display:flex!important;flex-direction:column;gap:14px}
+html.m.sk #stage.m #s-results.skd2 :is(#resReview,#resTiles,#resXp){padding:20px 14px 14px!important;border-radius:10px!important;flex:none;overflow:visible}
+html.m.sk #stage.m #s-results.skd2 #resReview{order:1}
+html.m.sk #stage.m #s-results.skd2 #resXp{order:2}
+html.m.sk #stage.m #s-results.skd2 #resTiles{order:3;gap:6px!important}
+html.m.sk #stage.m #s-results.skd2 #resReview .ph{font-size:18px!important;margin-bottom:6px!important}
+html.m.sk #stage.m #s-results.skd2 #resReview :is(p,li,div){font-size:13px}
+html.m.sk #stage.m #s-results.skd2 #resReview li{font-size:12px}
+html.m.sk #stage.m #s-results.skd2 #resReview svg.curve{height:80px}
+html.m.sk #stage.m #s-results.skd2 #resReview h4{margin:8px 0 4px!important}
+html.m.sk #stage.m #s-results.skd2 #resTiles .tile{padding:7px 8px!important}
+html.m.sk #stage.m #s-results.skd2 #resTiles .tile .n{font-size:19px!important}
+html.m.sk #stage.m #s-results.skd2 #resTiles .tile .l{font-size:8px!important}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;margin:0!important;padding:14px 16px calc(var(--sab,10px) + 8px)!important;background:linear-gradient(rgba(13,9,7,0),#0d0907 26%)!important;z-index:9;display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:10px 8px!important}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns .gb{width:auto!important;height:42px!important;padding:0 6px!important;font-size:14px!important;gap:6px!important;border-radius:8px!important;justify-content:center;grid-column:span 4;min-width:0!important}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns .gb svg{width:16px;height:16px}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns .gb.pri{grid-column:1/-1;height:56px!important;font-size:19px!important;order:0}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns [data-go=deck]{order:1}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns [data-go=title]{order:2}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns :is(#resWatch,#resLog,#resRew){order:4;font-size:13px!important}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns :is(#resShare,#resDl){order:3;grid-column:span 2;width:auto!important}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns :is(#resWatch,#resLog,#resRew,[data-go=deck],[data-go=title]) svg{display:none}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns .nom{display:inline!important}
+html.sk #stage:not(.m) #s-results.skd2 .res-btns [data-go=deck] svg{display:none}
