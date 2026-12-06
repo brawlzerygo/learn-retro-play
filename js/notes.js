@@ -13,6 +13,7 @@ export const NOTES = [
     ['Since 1.89:', 'deck folders, hand size, ATK/DEF sort, card text search and lots of card fixes.'],
   ], items: [
     { t: 'Duel controls: a Next phase key and button, drag cards with your finger on phones, Confirm plays, switches to stop being asked about summons, attacks or effects, hotkeys you can turn off one by one, and card menus that fold what you can\'t do under More.', shot: '190/controls' },
+      { t: 'The duel screen now matches each board: its panels, buttons and Life Points take on the board\'s look.', shot: '190/boards-ui' },
     { t: 'Music now plays through a set of tracks (5 menu, 5 duel and 2 for close duels) with smooth fades, and music and sound effects start at 50 volume.', noshot: 'music, nothing to picture' },
     { t: 'Why can\'t I do this? Tap a card you can\'t use: its menu shows what\'s locked and a Why? key (? on a keyboard) that names the card or rule stopping it and points to it on the board.', shot: '190/why', has: 'web' },
     { t: 'Report a problem from that window and it fills in the card and what the game said.', noshot: 'part of Why can\'t I do this?, pictured above' },

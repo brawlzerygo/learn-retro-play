@@ -805,13 +805,17 @@ function surface(g, m) {
     case 'SELECT_UNSELECT_CARD': {
       // one card at a time (Synchro materials, some costs): each step is a pick of one card, or none to finish
       const opts = m.select_cards.map((l, i) => { const c = by(g, l); const u = c ? c.u : 900000 + i; add('u' + u, { type: RT.SELECT_UNSELECT_CARD, index: i }); return { key: 'u' + u, u, label: c ? nameFor(c, p) : 'Card' }; });
+      /* the cards already picked come back as choices, so tapping one un-picks it before the pick is done (Future Fusion, Hotfix v730):
+         the core counts them after the cards to pick (index select_cards.length + j). They ride in pr.unpick, never in opts, so the computer
+         and the Hint never un-pick. pr.last: this pick completes the set and the core finishes on it, so the game holds it until Confirm */
+      const unpick = (m.unselect_cards || []).map((l, j) => { const c = by(g, l); const u = c ? c.u : 910000 + j; add('x' + u, { type: RT.SELECT_UNSELECT_CARD, index: m.select_cards.length + j }); return { key: 'x' + u, u, label: c ? nameFor(c, p) : 'Card' }; });
       if (m.can_finish) add('done', { type: RT.SELECT_UNSELECT_CARD, index: null });
       if (!opts.length) return { type: RT.SELECT_UNSELECT_CARD, index: m.can_finish ? null : m.select_cards.length };
       g.sel.unsel = true;
       /* one at a time: say which pick this is, so a player doesn't tap several and lose all but one (Future Fusion's Machines, a report
        2026-12-01); the game takes each tap as that step's answer */
       const done = (m.unselect_cards || []).length, cap = m.max || 0, step = cap > 1 ? ` (pick ${done + 1}${cap ? ' of up to ' + cap : ''}, one at a time)` : '';
-      return ask(g, p, 'pick', (HINTMSG[g.selHint] || 'Choose a card') + step + (m.can_finish ? (done ? ' (or none to finish)' : ' (or none)') : ''), opts, m.can_finish ? 0 : 1, 1, { oneAtATime: cap > 1 });
+      return ask(g, p, 'pick', (HINTMSG[g.selHint] || 'Choose a card') + step + (m.can_finish ? (done ? ' (or none to finish)' : ' (or none)') : ''), opts, m.can_finish ? 0 : 1, 1, { oneAtATime: cap > 1, ...(unpick.length ? { unpick } : {}), ...(cap > 1 && done + 1 >= cap ? { last: true } : {}) });
     }
     case 'SELECT_COUNTER': if (g.yv >= 2) return steps(g, p, m.count, m.cards.map((l, i) => ({ c: by(g, l), have: l.count })), 'Remove a counter from which card?',
         picks => { const out = m.cards.map(() => 0); for (const i of picks) out[i]++; return { type: RT.SELECT_COUNTER, counters: out }; }, true);
@@ -928,7 +932,8 @@ E.act = function (g, keys, pz) {
     }
   } else if (pr.type === 'pick' && sel && sel.unsel && keys.length === 0) resp = sel.map.get('done');
   else resp = sel && sel.map.get(keys[0]);
-  if (!resp) throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
+  // name what was on offer, so a crash report shows whether the game sent a key from an older choice (a Discord report, 2026-12-05)
+  if (!resp) throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text} [offered ${(pr.opts || []).slice(0, 40).map(o => o.key).join(' ')}]`);
   if (resp.then) g.pending = [() => resp.then];
   const r = { ...resp }; delete r.then;
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;

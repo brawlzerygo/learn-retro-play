@@ -1,7 +1,17 @@
 /* Learn Retro Play: sound effects. Original sounds in assets/sfx/<name>.mp3 (made for this game); until a file exists,
  a short synthesized stand-in plays so every action still has a sound. */
 const NAMES = ['click', 'nav', 'hover', 'deal', 'draw', 'place', 'set', 'flip', 'summon', 'synchro', 'activate', 'chain', 'resolve', 'attack', 'hit', 'destroy', 'lp', 'heal', 'turn', 'phase', 'win', 'lose', 'shuffle', 'error', 'coin', 'clash', 'direct', 'trap', 'dice', 'wheel', 'pack', 'tribute', 'special', 'negate', 'gy', 'select', 'open', 'toggle', 'back', 'confirm', 'levelup'];
-let ctx = null, vol = 0.7, muted = false; const buf = {}, last = {};
+// Keep sound muted when testing (Zack, 2026-12-05: "when testing, all audio should be muted for me so i dont hear it"): on localhost,
+// 127.0.0.1 or in an automated browser (navigator.webdriver) the game makes no sound, whatever Settings say, unless the address has ?sound=1.
+// The live and preview sites are unaffected. Guard: tools/test_silent.mjs.
+export function testSilent(loc = globalThis.location, nav = globalThis.navigator) {
+  try {
+    const h = loc && loc.hostname, test = h === 'localhost' || h === '127.0.0.1' || !!(nav && nav.webdriver === true);
+    return test && new URLSearchParams(loc ? loc.search : '').get('sound') !== '1';
+  } catch (e) { return false; }
+}
+export const TEST_SILENT = testSilent();
+let ctx = null, vol = 0.7, muted = TEST_SILENT; const buf = {}, last = {};
 let out = null;   // every sound goes through one limiter, so sounds that land together (attack, clash, shatter, LP) never clip (Zack, 2026-11-30: "the battle sounds peaked")
 function ac() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; } if (ctx.state === 'suspended') ctx.resume(); return ctx; }
 export function setVolume(v) { vol = v; }
@@ -13,7 +23,7 @@ const GROUP_OF = { click: 'menu', nav: 'menu', hover: 'menu', error: 'menu', dic
 const gvol = { menu: 1, card: 1, effect: 1, battle: 1 };
 export function setGroupVolume(g, v) { if (g in gvol) gvol[g] = v; }
 const gv = name => gvol[GROUP_OF[name] || 'battle'];
-export function setMuted(m) { muted = m; if (mOut) mOut.gain.value = muted ? 0 : mvol * .9; }
+export function setMuted(m) { muted = !!m || TEST_SILENT; if (mOut) mOut.gain.value = muted ? 0 : mvol * .9; }
 export function isMuted() { return muted; }
 // Tabletop set for the duel (Zack, 2026-11-24, picked from four styles: real card sounds with a light touch of magic; tools/make_sfx_samples.mjs, the t_ files);
 // the menu click, screen change and hover are Tabletop too (Zack picked the A options, 2026-11-24: t_click, t_nav, t_hover);

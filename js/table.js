@@ -83,17 +83,32 @@ export class Table {
 
   /* ---------- textures and meshes ---------- */
   url(id) { if (id === 'back') return 'img/back.webp'; if (typeof id === 'string' && this.tokenArt[id]) return `img/${this.tokenArt[id][0]}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && this.tokenTile) return this.tokenTile(id); return `img/${id}.webp`; }
+  /* card pictures that never arrive (players' reports of black cards, R-1094, R-1247 and others, mostly phones): a picture used to load
+     once with no retry, and a failed one stayed black for the whole visit, every copy of that card. Now the card shows its back until the
+     picture arrives, a failed load is tried again 3 times (a fresh address each time, past any cached failure), and a picture that still
+     fails is dropped from the cache so the card's next appearance tries again */
   faceMat(id) {
     if (this.tex.has(id)) return this.tex.get(id);
-    const t = this.loader.load(this.url(id)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    const m = new THREE.MeshLambertMaterial({ map: t }); this.tex.set(id, m); return m;
+    const ph = id !== 'back' && this.backMat && this.backMat.map;
+    const m = new THREE.MeshLambertMaterial(ph ? { map: ph } : { color: 0x2a211b }); this.tex.set(id, m);
+    const url = this.url(id), alt = (u, n) => n && !/^(data|blob):/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'r=' + n : u;
+    const go = n => this.loader.load(alt(url, n), t => {
+      if (m.userData.gone) { t.dispose(); return; }
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      if (!ph) m.color.set(0xffffff); m.map = t; m.needsUpdate = true; m.userData.ok = true; this.wake();
+    }, undefined, () => {
+      if (m.userData.gone) return;
+      if (n < 3 && !/^(data|blob):/.test(url)) setTimeout(() => go(n + 1), [900, 2500, 6000][n]);
+      else if (this.tex.get(id) === m) this.tex.delete(id);   // shows its back for now; the next time the card is drawn it loads again
+    });
+    go(0); return m;
   }
   /* lets go of the card pictures nothing on the table still shows (Zack, 2026-12-05: "leaner and lighter so crashes are limited"): the
      table lives for the whole visit, and before this every picture it had ever shown stayed in graphics memory, about 1.4 MB a card, so
      a few duels with different decks held hundreds of MB, which on a phone is the same memory the page runs in. Run when a duel's field
      is cleared; a card that comes back loads again from the browser's cache. */
   pruneTex() { const live = new Set(); this.scene.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) live.add(m); });
-    for (const [id, m] of this.tex) if (!live.has(m) && id !== 'back') { if (m.map) m.map.dispose(); m.dispose(); this.tex.delete(id); } }
+    for (const [id, m] of this.tex) if (!live.has(m) && id !== 'back') { m.userData.gone = true; if (m.map && m.map !== (this.backMat && this.backMat.map)) m.map.dispose(); m.dispose(); this.tex.delete(id); } }   // the card back's picture is shared as the stand-in: never let it go
   makeCard(id, up) {
     const face = id != null ? this.faceMat(id) : this.backMat;
     // BoxGeometry faces: +x, -x, +y (top), -y (bottom), +z, -z

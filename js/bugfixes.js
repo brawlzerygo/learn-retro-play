@@ -6,6 +6,13 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Brionac, Dragon of the Ice Barrier', 'CPU'], bug: 'The CPU Synchro Summoned Brionac in Defense Position, then cleared the field and couldn\'t attack.', fix: 'It comes out in Attack Position.' },
+      { cards: ['Goblin Attack Force', 'CPU'], bug: 'The CPU switched Goblin Attack Force to 0 DEF Defense Position for no reason.', fix: 'The CPU checks the play it picks against your Set cards.' },
+      { cards: ['Spiritual Water Art - Aoi', 'CPU'], bug: 'The CPU rarely used Spiritual Water Art - Aoi and sent a random card from your hand.', fix: 'It uses it early and takes your best card.' },
+      { cards: ['Card pictures'], bug: 'On a slow or spotty connection, some cards showed as plain black and stayed that way.', fix: 'A card picture that fails to load is tried again, and the card shows its back until the picture arrives.' },
+      { cards: ['Duels'], bug: 'While the computer was leaving Main Phase 1, the phase bar already showed Battle.', fix: 'The bar stays on the phase being left, blinking, until you pass.' },
+      { cards: ['Start of your turn'], bug: 'On the Your turn bar, clicking a Set card did nothing.', fix: 'Clicking a Set card there takes you back to the computer\'s End Phase, so you can use it before your turn starts.' },
+      { cards: ['Ancient Gear Castle'], bug: 'Counters on a Spell or Trap covered the ATK of the monster above it.', fix: 'Counters now sit in the middle of the card.' },
       { cards: ['Brain Control', 'Mataza the Zapper'], bug: 'When a card could not be targeted, the rules check only said it was not the right kind of card.', fix: 'It now says why, for example that the monster is your own or that its control cannot change.' },
       { cards: ['Duels'], bug: 'On a weak connection or an older phone, a duel could stop loading or close without ending.', fix: 'The game now retries loading, restarts the duel helper if it fails, and uses less memory during a duel.' },
       { cards: ['Duels'], bug: 'After picking Tributes, the game chose the zone for your monster.', fix: 'You now pick the zone after the Tributes leave, so their zones are open too.' },
