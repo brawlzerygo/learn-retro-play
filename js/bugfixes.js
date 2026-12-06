@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Phase bar'], bug: "After the last fix, the phase bar no longer blinked on the computer's phase change and already showed the next phase while you could still respond.", fix: 'It holds the phase being left, blinking, until you answer, then moves forward. No more back and forth.' },
       { cards: ['Mind Crush', 'Prohibition'], bug: 'When a card asked you to declare a card name, the game listed every card with no search, so you had to scroll the whole list.', fix: 'The search box for card names opens again.' },
       { cards: ['Pot of Avarice', 'Vortex Trooper'], bug: 'After cards were shuffled back into the Deck, the cards you drew showed as the returned cards, then changed into different cards.', fix: 'Every draw now shows the card you really drew, for every card that shuffles and then draws.' },
       { cards: ['Phase bar'], bug: "On the computer's turn the phase bar went to Main 1, back to Standby, then Main 1 again.", fix: 'The phase bar only moves forward during a turn.' },

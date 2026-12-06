@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=732';
-import * as S from './sfx.js?v=732';
-import * as FX from './fx.js?v=732';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=732';
-import { NOTES, verLabel } from './notes.js?v=732';
-import { BUGFIXES } from './bugfixes.js?v=732';
-import { paintMenuBg } from './menubg.js?v=732';
-import { initAccount } from './account.js?v=732';
-import { initRanks, xpAfterDuel } from './ranks.js?v=732';
+import { Table } from './table.js?v=733';
+import * as S from './sfx.js?v=733';
+import * as FX from './fx.js?v=733';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=733';
+import { NOTES, verLabel } from './notes.js?v=733';
+import { BUGFIXES } from './bugfixes.js?v=733';
+import { paintMenuBg } from './menubg.js?v=733';
+import { initAccount } from './account.js?v=733';
+import { initRanks, xpAfterDuel } from './ranks.js?v=733';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -428,7 +428,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=732' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=733' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -2618,6 +2618,7 @@ async function pump() {
   D.busy = true;
   while (D.q.length) {
     const m = D.q.shift(); const myD = D;
+    D.upPr = m.prompt || null;   // the window this batch ends on: the phase bar holds the phase being left while the new phase's events play (shownPhase)
     D.endWin = !!m.endWin;   // the computer's End Phase window you passed can still be reopened (the Start turn bar's Set cards)
     // the 3D table is being rebuilt (lost graphics context, makeTableRetry): wait for it instead of drawing onto nothing (R-1153)
     while (!table) { await new Promise(r => setTimeout(r, 250)); if (D !== myD) return; }
@@ -3283,8 +3284,12 @@ window.addEventListener('resize', () => setTimeout(placeTrack, 120));
 /* the opponent's "is moving from its Main Phase 1 to Battle Phase" window comes before the new phase is played, so the bar and the
    phase label still show the phase being left until it closes (a player's Discord report, 2026-12-05: it already said Battle) */
 const PHKEY = { 'Draw Phase': 'draw', 'Standby Phase': 'standby', 'Main Phase 1': 'main1', 'Battle Phase': 'battle', 'Main Phase 2': 'main2', 'End Phase': 'end' };
-function shownPhase() { const pr = D && D.prompt, m = pr && pr.type === 'respond' && /moving from its (Draw Phase|Standby Phase|Main Phase 1|Battle Phase|Main Phase 2|End Phase) to /.exec(pr.text || '');
-  const ph = m ? PHKEY[m[1]] : D.phase === 'start' ? 'draw' : D.phase;
+/* the new phase's events play before its "moving from" window opens (YGOPro opens it at the start of the new phase), so while a batch
+   plays the bar reads the window it ends on (D.upPr) and stays, blinking, on the phase being left; it never shows the next phase
+   first and steps back (Daniel, Instagram Dec 6: v732 stopped the back-and-forth but lost the blink and showed the next phase early) */
+function shownPhase() { const pr = D && (D.prompt || D.upPr), m = pr && pr.type === 'respond' && /moving from its (Draw Phase|Standby Phase|Main Phase 1|Battle Phase|Main Phase 2|End Phase) to /.exec(pr.text || '');
+  const cur = D.phase === 'start' ? 'draw' : D.phase, ix = k => TRACK.findIndex(x => x[0] === k);
+  const ph = m && ix(PHKEY[m[1]]) <= ix(cur) ? PHKEY[m[1]] : cur;   // the earlier of the two: a batch's early events (Draw) still show their own phase
   /* never backward within a turn (Daniel's video, Dec 5): the bar had already shown Main 1 when the "moving from its Standby Phase"
      window opened, so showing the phase being left stepped it back to Standby and then on to Main 1 again */
   const i = TRACK.findIndex(x => x[0] === ph), key = D.turn + ':' + D.tp;
@@ -4235,7 +4240,7 @@ function send(keys, pz) { if (!D.prompt) return;
   else if (!pz && D.zoneKeep && (D.prompt.type === 'choose' || D.prompt.type === 'yesno')) pz = D.zoneKeep;   // the position choice comes before the card is placed
   else if (D.prompt.type !== 'pick') { D.zoneAfter = null; D.zoneKeep = null; } /* Undo one pass (a player's video, Dec 5): a pass you chose yourself (the Pass button or Space, never an automatic one) is its own undo step */
   const up = !RP && D.prompt.type === 'respond' && keys[0] === 'pass' && !!D.userPass; D.userPass = false;
-  if (!RP && (D.prompt.type === 'idle' || up || (D.prompt.type === 'respond' && keys[0] !== 'pass'))) (D.statMarks = D.statMarks || []).push(statSnap(D.stats)); S.play('click'); clearInteract(); D.prompt = null; setPrompt(null); undoButton(); phaseTrack(); W.postMessage({ type: 'act', keys, pz: pz || null, ...(up ? { up: 1 } : {}) }); }
+  if (!RP && (D.prompt.type === 'idle' || up || (D.prompt.type === 'respond' && keys[0] !== 'pass'))) (D.statMarks = D.statMarks || []).push(statSnap(D.stats)); S.play('click'); clearInteract(); D.prompt = null; D.upPr = null; setPrompt(null); undoButton(); phaseTrack(); W.postMessage({ type: 'act', keys, pz: pz || null, ...(up ? { up: 1 } : {}) }); }
 
 // the phase dial
 $('#dial').onclick = e => {
