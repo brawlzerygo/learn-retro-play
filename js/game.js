@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=734';
-import * as S from './sfx.js?v=734';
-import * as FX from './fx.js?v=734';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=734';
-import { NOTES, verLabel } from './notes.js?v=734';
-import { BUGFIXES } from './bugfixes.js?v=734';
-import { paintMenuBg } from './menubg.js?v=734';
-import { initAccount } from './account.js?v=734';
-import { initRanks, xpAfterDuel } from './ranks.js?v=734';
+import { Table } from './table.js?v=735';
+import * as S from './sfx.js?v=735';
+import * as FX from './fx.js?v=735';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=735';
+import { NOTES, verLabel } from './notes.js?v=735';
+import { BUGFIXES } from './bugfixes.js?v=735';
+import { paintMenuBg } from './menubg.js?v=735';
+import { initAccount } from './account.js?v=735';
+import { initRanks, xpAfterDuel } from './ranks.js?v=735';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -429,7 +429,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=734' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=735' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -4990,8 +4990,23 @@ async function sideScreen() {
     const L = z === 'm' ? selM : selS, k = L.indexOf(i); if (k >= 0) L.splice(k, 1); else L.push(i);
     draw();
   };
-  if (MOBILE) p.addEventListener('contextmenu', e => { const t = e.target.closest('[data-z]'); if (t) { e.preventDefault(); cardSheet((t.dataset.z === 'm' ? main : side)[+t.dataset.i], f); } });
-  else p.addEventListener('mouseover', e => { const t = e.target.closest('[data-z]'); if (t) { /* web: read the card in the corner panel */ } });
+  /* reading a card while siding (Discord #suggestions, Dec 6, Hotfix v735): on computers pointing at a card shows it big with its text on
+     the far side of the screen; on phones a tap picks the card to swap, so press and hold opens the card sheet */
+  const idAt = t => { const z = t.dataset.z, i = +t.dataset.i, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i); return pr ? (z === 'm' ? side[pr[1]] : main[pr[0]]) : (z === 'm' ? main : side)[i]; };
+  if (MOBILE) { let hold = null, ate = false;
+    p.addEventListener('contextmenu', e => { const t = e.target.closest('[data-z]'); if (t) { e.preventDefault(); if (!ate) cardSheet(idAt(t), f); } });
+    p.addEventListener('pointerdown', e => { const t = e.target.closest('[data-z]'); if (!t) return; const x = e.clientX, y = e.clientY; ate = false;
+      hold = { x, y, t: setTimeout(() => { hold = null; ate = true; if (navigator.vibrate) navigator.vibrate(12); cardSheet(idAt(t), f); }, 430) }; });
+    const stop = () => { if (hold) clearTimeout(hold.t); hold = null; };
+    p.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) stop(); });
+    p.addEventListener('pointerup', stop); p.addEventListener('pointercancel', stop);
+    p.addEventListener('click', e => { if (ate) { ate = false; e.stopPropagation(); e.preventDefault(); } }, true); }
+  else { let shown = null;
+    p.addEventListener('mouseover', e => { const t = e.target.closest('[data-z]'); if (!t || t === shown) return; shown = t; const id = idAt(t), r = rec(f, id); if (!r) return;
+      let q = $('#sdPeek'); if (!q) { q = document.createElement('div'); q.id = 'sdPeek'; q.className = 'pn sdpeek'; p.appendChild(q); }
+      q.innerHTML = `<img alt="" src="${artUrl(id)}"><h4>${esc(r.n)}</h4><div class="meta">${esc(cardMeta(r, 1))}</div>${statRow(r)}<p>${esc(cardText(f, r))}</p>`;
+      const pr = p.getBoundingClientRect(), tr = t.getBoundingClientRect(); q.classList.toggle('left', tr.left + tr.width / 2 > pr.left + pr.width / 2); q.hidden = false; });
+    p.addEventListener('mouseout', e => { const t = e.target.closest('[data-z]'); if (t && !(e.relatedTarget && t.contains(e.relatedTarget))) { shown = null; const q = $('#sdPeek'); if (q) q.hidden = true; } }); }
 }
 /* after a duel (a player's request, 2026-12-01: "stay on the final board and read the log before the review screen opens"): the final board
    stays with the duel log open and a bar: Duel log, Rewind, See results. Enter or Esc goes on to the results. */

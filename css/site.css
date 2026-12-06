@@ -735,8 +735,14 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m[data-bar=a] .dial{right:16px!important;width:130px!important}
 /* B: the Phase key carries the turn. Log | Hint ...... Phase (Turn N) */
 #stage.m[data-bar=b] .turnm{display:none!important}
-#stage.m[data-bar=b] #s-duel .tools{left:16px!important;right:174px!important;width:auto!important}
-#stage.m[data-bar=b] .dial{right:16px!important;width:150px!important}
+#stage.m[data-bar=b] #s-duel .tools{left:16px!important;right:134px!important;width:auto!important}
+#stage.m[data-bar=b] .dial{right:16px!important;width:112px!important}
+/* Undo and Hint stay full 42 px keys beside the next-phase key (R-1274, iPhone: with Undo on they were squeezed to 18 px each; the dial gave up 38 px) */
+#stage.m[data-bar=b]:not(.ml) #s-duel .tools:has(#tUndo:not([hidden])):has(#tHint:not([hidden])) :is(#tUndo,#tHint){flex:0 0 42px!important;min-width:42px!important}
+/* the next-phase key's longest labels (End turn, End phase) fit inside it: tighter gaps and a slimmer arrow (Zack, 2026-12-06: "end turn text is off the button") */
+#stage.m[data-bar=b]:not(.ml) #s-duel .tools{gap:6px!important}
+#stage.m[data-bar=b]:not(.ml) #phNext{padding:0 6px!important;gap:2px!important}
+#stage.m[data-bar=b]:not(.ml) #phNext svg{width:14px!important;height:14px!important;flex:0 0 14px!important}
 /* C: quiet. The turn as plain text, Log and Hint as round icon keys, Phase the one big key */
 #stage.m[data-bar=c] .turnm{left:12px!important;width:50px!important}
 #stage.m[data-bar=c] .turnm::before{background:none!important;border:0!important;box-shadow:none!important}
@@ -3502,3 +3508,11 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .dlg .pk.picked{color:#ff8a5c}
 #stage .dlg .pk .pkwhere.pkok{background:#ff5b1f;color:#16110e;font-weight:800;display:inline-flex;align-items:center;gap:4px}
 #stage .dlg .pk .pkwhere.pkok svg{width:13px;height:13px;stroke-width:3}
+/* side decking: hover a card to read it (web) */
+.sidescr .sdpeek{position:absolute;z-index:5;right:40px;top:290px;width:300px;max-height:calc(100% - 160px);overflow:hidden;padding:14px;border-radius:8px;background:rgba(13,10,8,.96);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.12);pointer-events:none;display:flex;flex-direction:column;gap:6px}
+.sidescr .sdpeek.left{right:auto;left:40px}
+.sidescr .sdpeek[hidden]{display:none}
+.sidescr .sdpeek img{width:180px;align-self:center;aspect-ratio:421/614;border-radius:4px}
+.sidescr .sdpeek h4{margin:4px 0 0;font-size:17px;color:#f3ead9}
+.sidescr .sdpeek .meta{font:400 12px 'Space Mono',monospace;color:#b9ab98}
+.sidescr .sdpeek p{margin:0;font-size:13px;line-height:1.4;color:#e6dccb;overflow:hidden}

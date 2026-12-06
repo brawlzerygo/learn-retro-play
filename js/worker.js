@@ -285,6 +285,11 @@ function optId(h, keys) { // the card a play is about (its art shows beside the 
 function side(h, p) { const P = h.p[p]; return { lp: P.lp, mons: P.m.filter(Boolean).length, sets: P.st.filter(c => c && c.pos === 'set').length + P.m.filter(c => c && c.pos === 'set').length, st: P.st.filter(Boolean).length, hand: P.hand.length,
   atk: P.m.filter(c => c && c.pos !== 'set').reduce((a, c) => a + (E.atk(h, c) || 0), 0) }; }
 // why one line beats another, in plain words, from the positions they lead to
+/* A card that was in your Deck when the Hint was asked is only named when you picked it in the line (a search: your choice). A draw is
+ a guess at your Deck order, so a drawn card is never planned around (a Discord suggestion, 2026-12-04: on turn 1 the Hint's Then step
+ named Allure of Darkness, which Solar Recharge would only have drawn in the computer's line). Picks are 'u<id>' answers in the line. */
+function picked(h0, h) { const s = new Set(); for (const k of (h && h.history || []).slice(h0.history.length)) for (const x of k || []) { const m = /^u(\d+)$/.exec(x); if (m) s.add(+m[1]); } return s; }
+function unseen(h0, h, u) { return u != null && h0.p[0].deck.some(c => c.u === u) && !picked(h0, h).has(u); }
 function whyBetter(h0, kBest, kOther) {
   const hb = AI.lineState(h0, 0, kBest), ho = AI.lineState(h0, 0, kOther); if (!hb || !ho) return [];
   if (hb.winner === 0 && ho.winner !== 0) return ['it wins the duel right now'];
@@ -319,14 +324,14 @@ function whyBetter(h0, kBest, kOther) {
   const utx = used ? (d => String(d.ps && !/^No Edison-Accurate/i.test(d.ps) ? d.ps : d.tx || ''))(E.data(used) || {}) : '';
   const drawsBest = used && (R(used).has('draw') || /\bdraws?\b/i.test(utx)); let drawn = 0;
   for (const c of hb.p[0].hand) { if (handO.has(c.u)) continue; const r = R(c);
-    if (deck0.has(c.u)) { if (drawsBest) drawn++; else add(1000, `it gains you a card: ${nm(c)} comes from your Deck to your hand`); }
+    if (deck0.has(c.u)) { if (drawsBest || unseen(h0, hb, c.u)) drawn++; else add(1000, `it gains you a card: ${nm(c)} comes from your Deck to your hand`); }
     else if (r.has('boss')) add(950, `it saves ${nm(c)} for a later turn`); }
   if (drawn) add(1000 * drawn, `it draws you ${drawn === 1 ? 'a card' : `${drawn} cards`}`);
   // a play that opens up another (Sirocco the Dawn makes Bora the Spear's Special Summon possible; a marketing screenshot, 2026-12-01)
   if (hb.prompt && hb.prompt.p === 0 && hb.prompt.type === 'idle' && h0.prompt && h0.prompt.type === 'idle') {
     const had = new Set(h0.prompt.opts.map(o => o.kind + ':' + o.u));
     // never a card the line drew: what you'd draw is a guess (only a searched card, picked by you, can be named)
-    const opened = hb.prompt.opts.filter(o => o.u != null && ['sp', 'ns', 'act', 'syn'].includes(o.kind) && !had.has(o.kind + ':' + o.u) && !(drawsBest && deck0.has(o.u)));
+    const opened = hb.prompt.opts.filter(o => o.u != null && ['sp', 'ns', 'act', 'syn'].includes(o.kind) && !had.has(o.kind + ':' + o.u) && !(deck0.has(o.u) && (drawsBest || unseen(h0, hb, o.u))));
     if (opened.length) add(1200, `it lets you ${optWords(hb, [opened[0].key]).replace(/^Special Summon/, 'Special Summon').replace(/^activating /, 'activate ').replace(/^Normal Summoning /, 'Normal Summon ').replace(/^using /, 'use ').replace(/^Setting /, 'Set ')} next`);
   }
   // never an empty answer (Zack, 2026-12-01: "didnt give any context"): say what the play itself does
@@ -567,7 +572,8 @@ function handle(m) {
       // play the computer would make right after this one, while it's still your move, shows as "Then"
       let then = null; try { const hb = AI.lineState(g, 0, keys);
         if (hb && hb.prompt && hb.prompt.p === 0 && hb.prompt.type === 'idle' && hb.tp === 0 && hb.winner == null) { const nk = AI.best(hb, 0, m.level || 'tournament').keys;
-          if (nk && !['pass', 'end', 'endbp'].includes(nk[0])) then = optWords(hb, nk);
+          const no = nk && hb.prompt.opts.find(x => x.key === nk[0]); // never a card you'd only have drawn in the line (see unseen)
+          if (nk && !['pass', 'end', 'endbp'].includes(nk[0]) && !(no && unseen(g, hb, no.u))) then = optWords(hb, nk);
           // a Trap lock goes first so the next summons are safe from their Set Traps
           const c0 = o && o.u != null && [...g.p[0].hand, ...g.p[0].m].find(c => c && c.u === o.u), tx = c0 ? (d0 => String(d0.ps && !/^No Edison-Accurate/i.test(d0.ps) ? d0.ps : d0.tx || ''))(E.data(c0) || {}) : '';
           if (then && (o.kind === 'ns' || o.kind === 'sp') && /Trap Cards?,? (and their effects on the field,? )?cannot be activated/i.test(tx) && g.p[1].st.some(c => c && c.pos === 'set'))

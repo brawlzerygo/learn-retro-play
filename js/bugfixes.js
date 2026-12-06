@@ -6,6 +6,13 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Gorz the Emissary of Darkness'], bug: 'The computer sometimes Special Summoned Gorz in Defense Position.', fix: 'It now brings Gorz out in Attack Position.' },
+      { cards: ['Computer'], bug: 'When the computer sent a card from its Deck to the Graveyard by choice (like with Armageddon Knight), it could pick one that does nothing there.', fix: 'It now sends a card that works in the Graveyard.' },
+      { cards: ['Hints'], bug: 'A Hint could plan around a card you had not drawn yet.', fix: 'Hints only name cards you have or would pick yourself.' },
+      { cards: ['Stats'], bug: 'On phones there was no way to open the Stats page.', fix: 'A Stats button now sits on the Profile tab.' },
+      { cards: ['Side decking'], bug: 'Between games of a match, there was no way to read a card while siding.', fix: 'Hover a card on a computer, or press and hold it on a phone, to read it. A tap still picks it.' },
+      { cards: ['Tribute Summons'], bug: 'When Tributes were picked one at a time (for example after Soul Exchange), Cancel disappeared once you picked the first monster, so a wrong pick could not be taken back.', fix: 'Cancel stays on every step and calls off the whole summon; the monster goes back to your hand.' },
+      { cards: ['Duels'], bug: 'On phones with Undo turned on, the Undo and Hint buttons were squeezed very small beside the next phase button.', fix: 'Undo and Hint are full-size buttons again; the phase dial is a little narrower to make room.' },
       { cards: ['Future Fusion'], bug: 'In pick-one-at-a-time windows, a card you picked jumped to the front of the list and was hard to tell apart.', fix: 'Every card stays in its place, and a picked card gets an orange frame and a Picked check.' },
       { cards: ['Card view'], bug: 'The new card view arrow keys took the left or right arrow even when you had set that key for Undo or another action.', fix: 'A key you set in Duel keys always comes first, and Settings > Card view arrow keys can turn the arrow keys off.' },
       { cards: ['Duels'], bug: 'On some phones the duel screen could stop responding mid duel, even though the duel itself was fine.', fix: 'If the screen gets stuck, the board now redraws itself from your saved duel, and the duel menu has a Fix a frozen screen button that does the same.' },
