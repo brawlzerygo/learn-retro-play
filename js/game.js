@@ -1,15 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=735';
-import * as S from './sfx.js?v=735';
-import * as FX from './fx.js?v=735';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=735';
-import { NOTES, verLabel } from './notes.js?v=735';
-import { BUGFIXES } from './bugfixes.js?v=735';
-import { paintMenuBg } from './menubg.js?v=735';
-import { initAccount } from './account.js?v=735';
-import { initRanks, xpAfterDuel } from './ranks.js?v=735';
+import { Table } from './table.js?v=744';
+import * as S from './sfx.js?v=744';
+import * as FX from './fx.js?v=744';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=744';
+import { NOTES, verLabel } from './notes.js?v=744';
+import { BUGFIXES } from './bugfixes.js?v=744';
+import { paintMenuBg } from './menubg.js?v=744';
+import { initAccount } from './account.js?v=744';
+import { initRanks, xpAfterDuel } from './ranks.js?v=744';
+import { welcome } from './welcome.js?v=744';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -429,7 +430,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=735' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=744' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -3900,13 +3901,21 @@ function cpuNoFind(ev) {
   d.onclick = close; $('#layer').appendChild(d); setTimeout(close, 2500);
 }
 function promptChoose(pr) {
+  const nums = pr.opts.length <= 9 && pr.opts.every(o => /^[1-9]$/.test(String(o.label).trim())) && new Set(pr.opts.map(o => String(o.label).trim())).size === pr.opts.length;
+  const numKey = i => nums ? String(pr.opts[i].label).trim() : i + 1;
   if (pr.nofind) return promptNoFind(pr);
   if (pr.declare) return promptDeclare(pr);
   $('#prompt').innerHTML = esc(pr.text);
   const v = document.createElement('div'); v.className = 'veil'; $('#layer').appendChild(v);
   const dl = document.createElement('div'); dl.className = 'pn dlg';
-  dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3>${pr.reveal && pr.reveal.length ? `<div class="reveal">${pr.reveal.map(id => `<img src="${artUrl(id)}" alt="">`).join('')}</div>` : ''}<div class="opts${pr.opts.length > 8 && pr.opts.every(o => o.u == null) ? ' many' : ''}">${pr.opts.map((o, i) => `<button class="gb ${i === 0 && pr.type === 'yesno' ? 'pri' : ''} wide" data-k="${esc(o.key)}">${o.u != null && idAnyU(o.u) != null ? `<i class="optart" style="background-image:url(${artUrl(idAnyU(o.u))})"></i>` : ''}<span class="lbl">${esc(o.label)}</span><span class="key">${pr.type === 'yesno' ? (o.key === 'y' ? 'Y' : 'N') : i + 1}</span><span class="shine"></span></button>`).join('')}</div>`;
+  dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3>${pr.reveal && pr.reveal.length ? `<div class="reveal">${pr.reveal.map(id => `<img src="${artUrl(id)}" alt="">`).join('')}</div>` : ''}<div class="opts${pr.opts.length > 8 && pr.opts.every(o => o.u == null) ? ' many' : ''}">${pr.opts.map((o, i) => `<button class="gb ${i === 0 && pr.type === 'yesno' ? 'pri' : ''} wide" data-k="${esc(o.key)}">${o.u != null && idAnyU(o.u) != null ? `<i class="optart" style="background-image:url(${artUrl(idAnyU(o.u))})"></i>` : ''}<span class="lbl">${esc(o.label)}</span><span class="key">${pr.type === 'yesno' ? (o.key === 'y' ? 'Y' : 'N') : numKey(i)}</span><span class="shine"></span></button>`).join('')}</div>`;
   dl.onclick = e => { const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };
+  // number keys pick by the key shown on each option; when every option is a number (Card Trooper's 1, 2 or 3), that number is its key
+  // (a Discord suggestion, 2026-12-06: pressing 3 picked the first option, which was 3, not the option 3)
+  if (pr.type === 'choose') { const nk = e => { if (!dl.isConnected) return document.removeEventListener('keydown', nk, true);
+      if (!/^[1-9]$/.test(e.key) || e.metaKey || e.ctrlKey || e.altKey || HKOFF() || $('.askd')) return; const i = pr.opts.findIndex((o, j) => String(numKey(j)) === e.key);
+      if (i < 0) return; e.preventDefault(); e.stopImmediatePropagation(); send([pr.opts[i].key]); };
+    document.addEventListener('keydown', nk, true); }
   dlgUndo(dl); $('#layer').appendChild(dl);
   peekable(dl, v, pr, 1, pr.type === 'yesno' ? 'Yes or no' : `Choose one · ${pr.opts.length} options`, [...(pr.reveal || []), ...pr.opts.map(o => o.u != null ? idAnyU(o.u) : null).filter(x => x != null)]);
 }
@@ -3955,6 +3964,7 @@ function whyWords(w, res) {
   const n = w.n || {}, by = w.by, who = by ? (by.p === 0 ? 'Your' : "Your opponent's") : '', B = by ? `${who} <b>${esc(by.n)}</b>` : '', me = `<b>${esc(res.n)}</b>`;
   const r = res.id != null ? rec(D.fmt, res.id) : null;
   switch (w.code) {
+    case 'ns_blocks_effect': return { t: `You already Normal Summoned this turn. ${me} can't be used the turn you Normal Summon or Set.` };
     case 'ns_used': return { t: 'You already used your Normal Summon or Set this turn. You get one each turn.' };
     case 'wrong_phase': return { t: n.need === 'battle' ? 'Attacks only happen in the Battle Phase.' : 'You can only do that in your Main Phase.' };
     case 'first_turn_attack': return { t: 'The player who goes first can\'t attack on the first turn.' };
@@ -4772,6 +4782,10 @@ function recordMatch(over, sm) {
 let PENDREC = null;
 function gotSummary(sm) {
   if (!sm) return; const here = D && D.over && D.recId && D.recId === PENDREC, id = here ? D.recId : PENDREC;
+  // the review can finish before the results screen: the worker sends it right after the duel's last update, which waits in the animation
+  // queue, so it landed while D.over was still unset and was dropped, leaving "Reviewing your duel..." for good (Zack, 2026-12-06, a best
+  // of three's last game). Keep it on the duel; endDuel shows it and saves it with the game. PENDREC set = it belongs to an earlier game.
+  if (D && !D.over && !PENDREC && !RP) { D.summary = sm; return; }
   if (D && D.over) { D.summary = sm; renderReview(sm); }
   if (!id) return; PENDREC = null;
   const all = MATCHES(), r = all.find(x => x.id === id); if (!r || r.summary) return;
@@ -5867,6 +5881,11 @@ function releaseNotes() {
     S.play('click'); p.querySelectorAll('[data-rt]').forEach(b => b.classList.toggle('on', b === t)); const l = p.querySelector('.rnlist'); l.innerHTML = t.dataset.rt === 'fix' ? fixHTML : newHTML; l.scrollTop = 0; };
 }
 $('#verNum').textContent = verLabel(NOTES[0].v); $('#verNotes').onclick = releaseNotes;
+/* Welcome screen on every launch (visual-design's room, Zack 2026-12-06: "We should get these built"). Left out when the address carries
+   anything but tracking tags or the update reload's ?r= (a replay, a report, a test option like ?mute) or the page is reloading into a turn; ?welcome forces it. */
+{ const q = location.search.replace(/^\?/, '').split('&').filter(x => x && !/^(utm_|fbclid|gclid|r=|r$)/.test(x)).map(x => x.split('=')[0]);
+  let turn = null; try { turn = sessionStorage.getItem('lrplay:turn'); } catch (e) {}
+  if (q.includes('welcome') || (!q.length && !turn && !navigator.webdriver)) welcome({ mobile: MOBILE, touch: TOUCH, reduced: REDUCED, ver: verLabel(NOTES[0].v).toUpperCase(), S, room: new URLSearchParams(location.search).get('welcome') }); }
 // the footer's panels (option B, Zack, 2026-11-30): the full legal text, and how to report a problem. The report form sends a duel,
 // so from the home screen this explains where it is and offers Instagram for anything else.
 function infoPanel(title, html, btns) {
