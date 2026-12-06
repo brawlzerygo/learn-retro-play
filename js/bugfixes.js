@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Future Fusion'], bug: 'In pick-one-at-a-time windows, a card you picked jumped to the front of the list and was hard to tell apart.', fix: 'Every card stays in its place, and a picked card gets an orange frame and a Picked check.' },
+      { cards: ['Card view'], bug: 'The new card view arrow keys took the left or right arrow even when you had set that key for Undo or another action.', fix: 'A key you set in Duel keys always comes first, and Settings > Card view arrow keys can turn the arrow keys off.' },
+      { cards: ['Duels'], bug: 'On some phones the duel screen could stop responding mid duel, even though the duel itself was fine.', fix: 'If the screen gets stuck, the board now redraws itself from your saved duel, and the duel menu has a Fix a frozen screen button that does the same.' },
       { cards: ['Phase bar'], bug: "After the last fix, the phase bar no longer blinked on the computer's phase change and already showed the next phase while you could still respond.", fix: 'It holds the phase being left, blinking, until you answer, then moves forward. No more back and forth.' },
       { cards: ['Mind Crush', 'Prohibition'], bug: 'When a card asked you to declare a card name, the game listed every card with no search, so you had to scroll the whole list.', fix: 'The search box for card names opens again.' },
       { cards: ['Pot of Avarice', 'Vortex Trooper'], bug: 'After cards were shuffled back into the Deck, the cards you drew showed as the returned cards, then changed into different cards.', fix: 'Every draw now shows the card you really drew, for every card that shuffles and then draws.' },
