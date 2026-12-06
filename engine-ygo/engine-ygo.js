@@ -583,7 +583,7 @@ function apply(g, m) {
     case 'CHAIN_SOLVING': { const L = g.chain[m.chain_size - 1]; g.solving = L ? { L, out: new Set() } : null; break; }
     case 'CHAIN_SOLVED': { const L = g.chain[m.chain_size - 1]; if (L) { note(g, { type: 'resolve', L }); noFind(g, L); later(g, L); } g.solving = null; break; }
     case 'CHAIN_END': g.chain = []; g.eotD = false; break;
-    case 'ATTACK': { const a = findAt(g, m.card), d = m.target ? findAt(g, m.target) : null; if (!a) break; g.aw = { a, t: d };
+    case 'ATTACK': { const a = findAt(g, m.card), d = m.target ? findAt(g, m.target) : null; if (!a) break; g.aw = { a, t: d }; (g.atkd = g.atkd && g.atkd.t === g.turnNo ? g.atkd : { t: g.turnNo, u: [] }).u.push(a.u); // who attacked this turn (the computer saves a one-target attack Trap for a bigger attacker still to come)
       log(g, d ? `${E.name(a)} attacks ${d.pos === 'set' ? 'a face-down monster' : E.name(d)}.` : `${E.name(a)} attacks directly.`);
       ev(g, { type: 'attack', a, t: d, p: a.ctrl }); g.lastEv = 'attack'; g.lastBy = a.ctrl; g.lastAtk = a; break; }
     case 'BATTLE': g.inBattle = true; g.lastEv = 'battle'; break;

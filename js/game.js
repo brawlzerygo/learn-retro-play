@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=745';
-import * as S from './sfx.js?v=745';
-import * as FX from './fx.js?v=745';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=745';
-import { NOTES, verLabel } from './notes.js?v=745';
-import { BUGFIXES } from './bugfixes.js?v=745';
-import { paintMenuBg } from './menubg.js?v=745';
-import { initAccount } from './account.js?v=745';
-import { initRanks, xpAfterDuel } from './ranks.js?v=745';
-import { welcome } from './welcome.js?v=745';
+import { Table } from './table.js?v=746';
+import * as S from './sfx.js?v=746';
+import * as FX from './fx.js?v=746';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=746';
+import { NOTES, verLabel } from './notes.js?v=746';
+import { BUGFIXES } from './bugfixes.js?v=746';
+import { paintMenuBg } from './menubg.js?v=746';
+import { initAccount } from './account.js?v=746';
+import { initRanks, xpAfterDuel } from './ranks.js?v=746';
+import { welcome } from './welcome.js?v=746';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -430,7 +430,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=745' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=746' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -945,7 +945,7 @@ function pileView(pi, kind) {
   const P = D.view.p[pi], who = pi === 0 ? 'Your' : "The computer's";
   if (kind === 'deck') { toast(`${who} Deck: ${P.deck} cards.`); return; }
   if (kind === 'extra' && pi === 1) { toast(`The computer's ${D.fmt === 'goat' ? 'Fusion' : 'Extra'} Deck: ${P.extra.length} cards, face-down.`); return; }
-  const list = [...P[kind]].reverse(); // newest first
+  const list = kind === 'extra' ? [...P.extra].sort((a, b) => exCmp(D.fmt, a.id, b.id) || ((rec(D.fmt, a.id) || {}).n || '').localeCompare((rec(D.fmt, b.id) || {}).n || '')) : [...P[kind]].reverse(); // newest first; the Extra Deck by card type
   const title = `${who} ${kind === 'gy' ? 'Graveyard' : kind === 'ban' ? 'banished cards' : (D.fmt === 'goat' ? 'Fusion Deck' : 'Extra Deck')}`;
   if (!list.length) { toast(`${title}: empty.`); return; }
   closeDeckList(); S.play('click');
@@ -1412,7 +1412,11 @@ function fitCards(n, W, H, gap = 5, ratio = 614 / 421) {
   if (!best.w) { const cols = Math.max(1, n); best = { w: (W - gap * (cols - 1)) / cols, cols }; } return best;
 }
 const typeOrder = (f, id) => { const r = rec(f, id); return !r ? 9 : isExtraK(r) ? 4 : r.k === 'spell' ? 2 : r.k === 'trap' ? 3 : 0; };
-const sortDeck = (f, ids) => [...ids].sort((a, b) => typeOrder(f, a) - typeOrder(f, b) || ((rec(f, a) || {}).n || '').localeCompare((rec(f, b) || {}).n || ''));
+/* Extra Deck lists group by card type: Synchros, then Fusions (Zack, Dec 6: "fusions should be after synchros"), each by Level (highest first, like the Deck Builder's sort) then name
+   (Zack started a Discord #suggestions ask, Dec 6: a Fusion sat among the Synchros) */
+const exKind = r => r.k === 'synchro' ? 0 : r.k === 'fusion' ? 1 : 2;
+const exCmp = (f, a, b) => { const A = rec(f, a) || {}, B2 = rec(f, b) || {}; return exKind(A) - exKind(B2) || (+B2.lv || 0) - (+A.lv || 0); };
+const sortDeck = (f, ids) => [...ids].sort((a, b) => typeOrder(f, a) - typeOrder(f, b) || (typeOrder(f, a) === 4 ? exCmp(f, a, b) : 0) || ((rec(f, a) || {}).n || '').localeCompare((rec(f, b) || {}).n || ''));
 function renderDeckSide() {
   const f = B.fmt, d = B.deck, probs = deckProblems(f, d); if ($('#mbN')) $('#mbN').textContent = d.main.length;
   const nMon = d.main.filter(id => typeOrder(f, id) === 0).length, nSp = d.main.filter(id => typeOrder(f, id) === 2).length, nTr = d.main.filter(id => typeOrder(f, id) === 3).length;
@@ -2615,7 +2619,21 @@ function thinking(on) {
     if (AITIME && !el.classList.contains('on')) aiTime(null); el.classList.add('on'); };
   thinkT = setTimeout(check, 700);
 }
-function duelUpdate(m) { if (!D) return; thinking(!m.prompt && !m.over && !RP); for (const ev of m.events) if (typeof ev.id === 'number' || /^\d+$/.test(ev.id)) { D.seen.delete(+ev.id); D.seen.add(+ev.id); } D.q.push(m); if (!D.busy) pump(); }
+/* card use for Stats (Zack, Dec 6, a Discord #suggestions ask: "drawn played win%"): which of your cards were drawn (or added from the Deck)
+   and which you played (summoned, activated, or put on the field from your hand) this duel. Counted by card instance, so Undo's replayed
+   events don't count twice; saved with the duel by recordMatch as cu: { id: [drawn, played] } */
+function trackUse(ev) {
+  if (RP || !D || D.preview) return; const U = D.use || (D.use = { ids: new Map(), d: new Map(), p: new Map() });
+  if (ev.u != null && ev.id != null && /^\d+$/.test(ev.id)) U.ids.set(ev.u, +ev.id);
+  const add = (m, u, id) => { if (id == null) return; (m.get(id) || m.set(id, new Set()).get(id)).add(u); };
+  if (ev.type === 'move' && ev.owner === 0) {
+    if (ev.from === 'deck' && ev.to === 'hand') add(U.d, ev.u, U.ids.get(ev.u));
+    if (ev.from === 'hand' && ['m', 'st', 'fz'].includes(ev.to)) add(U.p, ev.u, U.ids.get(ev.u));
+  } else if (ev.type === 'summon' && ev.p === 0) for (const u of ev.us || []) add(U.p, u, U.ids.get(u));
+  else if (ev.type === 'chain' && ev.p === 0) add(U.p, ev.u, ev.id != null && /^\d+$/.test(ev.id) ? +ev.id : U.ids.get(ev.u));
+}
+function useOf(d) { if (!d || !d.use) return null; const o = {}; for (const [id, us] of d.use.d) o[id] = [us.size, 0]; for (const [id, us] of d.use.p) (o[id] || (o[id] = [0, 0]))[1] = us.size; return o; }
+function duelUpdate(m) { if (!D) return; thinking(!m.prompt && !m.over && !RP); for (const ev of m.events) if (typeof ev.id === 'number' || /^\d+$/.test(ev.id)) { D.seen.delete(+ev.id); D.seen.add(+ev.id); } for (const ev of m.events) trackUse(ev); D.q.push(m); if (!D.busy) pump(); }
 async function pump() {
   D.busy = true;
   while (D.q.length) {
@@ -4778,7 +4796,7 @@ function recordMatch(over, sm) {
   if (!D || D.recorded) return; D.recorded = true;
   const r = { id: Date.now().toString(36), at: Date.now(), fmt: D.fmt, you: D.you, cpu: D.cpu, level: SEL.level, result: over.winner === 0 ? 'win' : over.winner === -1 ? 'draw' : 'loss',
     why: over.why || '', gaveUp: /gave up/.test(over.why || ''), turns: D.turn, acts: sm ? sm.acts : null, first: D.first === 0, lp: D.lp[0], oppLp: D.lp[1],
-    undos: D.undos || 0, ...(MATCH && MATCH !== 'new' && MATCH.id ? { mid: MATCH.id, mscore: [...MATCH.score], mgame: MATCH.games.length } : {}), dealt: sm ? sm.totals.dealt : D.stats.dealt, taken: sm ? sm.totals.taken : null, mistakes: sm ? sm.mistakes.length : null, summary: sm || null };
+    undos: D.undos || 0, cu: useOf(D), ...(MATCH && MATCH !== 'new' && MATCH.id ? { mid: MATCH.id, mscore: [...MATCH.score], mgame: MATCH.games.length } : {}), dealt: sm ? sm.totals.dealt : D.stats.dealt, taken: sm ? sm.totals.taken : null, mistakes: sm ? sm.mistakes.length : null, summary: sm || null };
   const all = MATCHES(); all.unshift(r); all.forEach((m, i) => { if (i >= 30) m.summary = null; }); localStorage.setItem('lrplay:matches', JSON.stringify(all.slice(0, 400)));
   D.recId = r.id; PENDREC = sm ? null : r.id;
 }
@@ -4826,6 +4844,22 @@ const stRF = { q: '', fmt: 'all', res: 'all', lvl: 'all' };
 /* the top stat boxes (same day): each can be turned off from the Boxes key; at least one stays on. lrplay:sthide lists the hidden ones */
 const ST_TILES = [['duels', 'Duels'], ['bo3', 'Best-of-three matches'], ['wl', 'Wins–losses'], ['rate', 'Win rate'], ['cur', 'Current streak'], ['best', 'Best win streak'], ['turns', 'Avg turns to win'], ['moves', 'Avg moves to win'], ['mist', 'Clear mistakes a duel']];
 const stHidden = () => { try { return new Set(JSON.parse(localStorage.getItem('lrplay:sthide')) || []); } catch (e) { return new Set(); } };
+/* Stats > By your deck > a deck's Cards (Zack, Dec 6: "drawn played win%"): each card from that deck's counted duels, how many duels you
+   drew it in, how many times you played it, and your win rate in the duels you drew it; least played first, so cards that sit in the
+   hand stand out. Counting started Dec 6, so older duels aren't in it. */
+function cardUse(deck, ms) {
+  const rs = ms.filter(m => m.you === deck && m.cu), n = rs.length, f = (rs[0] || {}).fmt || 'edison', C = new Map();
+  for (const m of rs) for (const [id, [d, p]] of Object.entries(m.cu)) { const c = C.get(id) || { dn: 0, dw: 0, pt: 0, pn: 0 }; if (d) { c.dn++; if (m.result === 'win') c.dw++; } c.pt += p; if (p) c.pn++; C.set(id, c); }
+  const rows = [...C.entries()].map(([id, c]) => ({ id: +id, r: rec(f, +id) || {}, ...c })).filter(x => x.r.n).map(x => ({ ...x, ex: isExtraK(x.r) })).sort((a, b) => a.ex - b.ex || a.pt / n - b.pt / n || a.dn - b.dn || a.r.n.localeCompare(b.r.n));
+  closeDeckList(); S.play('click');
+  const v = document.createElement('div'); v.className = 'veil'; v.id = 'dlVeil'; v.style.zIndex = 59;
+  const p = document.createElement('div'); p.className = 'pn dlist cuse'; p.id = 'dlist';
+  p.innerHTML = `<div class="head"><h3 class="disp">${esc(deck)}: cards</h3><span class="tg hot">${n} duel${n === 1 ? '' : 's'}</span><button class="gb sm" id="dlClose"><svg><use href="#i-x"/></svg>Close<span class="key">Esc</span><span class="shine"></span></button></div>
+    <div class="body"><p class="mute cunote">Least played first, Extra Deck last. Counted from Dec 6, 2026.</p><table class="sttab cutab"><tr><th>Card</th><th class="num">Drawn in</th><th class="num">Played</th><th class="num">Win % when drawn</th></tr>${rows.map(x => `<tr data-id="${x.id}"><td><span class="cun"><span class="cuimg" style="background-image:url(${artUrl(x.id)})"></span>${esc(x.r.n)}</span></td><td class="num">${x.ex ? '—' : x.dn + ' of ' + n}</td><td class="num">${x.pt}</td><td class="num">${!x.ex && x.dn ? Math.round(x.dw / x.dn * 100) + '%' : '—'}</td></tr>`).join('')}</table></div>`;
+  stage.append(v, p);
+  p.addEventListener('click', e => { const t = e.target.closest('tr[data-id]'); if (t) cardSheet(t.dataset.id, f); });
+  v.onclick = closeDeckList; p.querySelector('#dlClose').onclick = closeDeckList;
+}
 function renderStats() {
   $('#stFmt').innerHTML = [['all', 'All'], ['goat', 'Goat'], ['edison', 'Edison']].map(([k, l]) => `<button class="gb sm ${stFmt === k ? 'pri' : ''}" data-f="${k}">${l}<span class="shine"></span></button>`).join('')
     + `<button class="gb sm stbx" data-boxes aria-label="Choose the stat boxes"><svg><use href="#i-cog"/></svg><span class="lbl">Boxes</span><span class="shine"></span></button>`;
@@ -4840,7 +4874,8 @@ function renderStats() {
   const avgTurns = avg(wonMs, m => m.turns), avgActs = avg(wonMs.filter(m => m.acts != null), m => m.acts), reviewedMs = ms.filter(m => m.mistakes != null), avgMist = avg(reviewedMs, m => m.mistakes);
   const tile = (n, l) => `<div class="tile pn"><div class="n disp">${n}</div><div class="l">${l}</div></div>`;
   const group = key => { const m = new Map(); for (const x of ms) { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [...m].map(([k, a]) => ({ k, n: a.length, w: a.filter(W).length, l: a.filter(x => x.result === 'loss').length, turns: avg(a.filter(W), x => x.turns) })).sort((a, b) => b.n - a.n); };
-  const table = (title, rows, label) => `<div class="stbox pn"><div class="ph">${title}</div><table class="sttab"><tr><th>${label}</th><th>${label === 'Turn order' ? 'Duels' : 'Played'}</th><th>W–L</th><th>Win %</th><th>Avg turns to win</th></tr>${rows.map(r => `<tr><td>${esc(r.k)}</td><td class="num">${r.n}</td><td class="num">${r.w}–${r.l}</td><td class="num">${pct(r.w, r.n)}<span class="bar2" style="width:${Math.round(r.w / r.n * 60)}px"></span></td><td class="num">${r.turns ? r.turns.toFixed(1) : '—'}</td></tr>`).join('')}</table></div>`;
+  const cuDecks = new Set(ms.filter(m => m.cu).map(m => m.you));   // decks with card use counted (Dec 6): their name opens the Cards view
+  const table = (title, rows, label) => `<div class="stbox pn"><div class="ph">${title}</div><table class="sttab"><tr><th>${label}</th><th>${label === 'Turn order' ? 'Duels' : 'Played'}</th><th>W–L</th><th>Win %</th><th>Avg turns to win</th></tr>${rows.map(r => `<tr><td>${label === 'Deck' && cuDecks.has(r.k) ? `<button class="stcu" data-cu="${esc(r.k)}">${esc(r.k)}<span>Cards</span></button>` : esc(r.k)}</td><td class="num">${r.n}</td><td class="num">${r.w}–${r.l}</td><td class="num">${pct(r.w, r.n)}<span class="bar2" style="width:${Math.round(r.w / r.n * 60)}px"></span></td><td class="num">${r.turns ? r.turns.toFixed(1) : '—'}</td></tr>`).join('')}</table></div>`;
   /* a best-of-three counts as one result in these tables (Zack queued a player's ask, Dec 4), like Recent duels groups it: won or lost by
      the match score; a match still being played counts as played, neither won nor lost */
   const units = []; for (const m of ms) { const last = units[units.length - 1];
@@ -4894,6 +4929,7 @@ function renderStats() {
   { const q = $('#stQ'); q.oninput = () => { const at = q.selectionStart; stRF.q = q.value; stRecentN = 12; renderStats(); const q2 = $('#stQ'); q2.focus(); try { q2.setSelectionRange(at, at); } catch (x) {} };
     $$('#stBody [data-rf]').forEach(el => { el.onchange = () => { stRF[el.dataset.rf] = el.value; stRecentN = 12; S.play('click'); renderStats(); }; }); }
   $('#stBody').onclick = e => { if (e.target.closest('[data-more]')) { stRecentN += 20; S.play('click'); return renderStats(); }
+    { const cu = e.target.closest('[data-cu]'); if (cu) { S.play('click'); return cardUse(cu.dataset.cu, ms); } }
     if (e.target.closest('[data-rpfile]')) return rpPickFile();
     const rb = e.target.closest('[data-rw]'); if (rb) { e.stopPropagation(); const a = rb.dataset.rw, id = rb.dataset.id;
       if (a === 'watch') return watchReplay(id, 'stats'); if (a === 'star') return rpStar(id).then(() => renderStats()); if (a === 'more') return rpMore(id, (rb.dataset.g || '').split(',').filter(Boolean)); return; } const r = e.target.closest('tr[data-m]'); if (!r) return; const m = MATCHES().find(x => x.id === r.dataset.m); if (!m || !m.summary) return; S.play('click');

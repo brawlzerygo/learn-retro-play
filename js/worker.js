@@ -302,8 +302,17 @@ function whyBetter(h0, kBest, kOther) {
   add((b0.mons - o0.mons) * 850, `it keeps ${b0.mons - o0.mons === 1 ? 'one more monster' : `${b0.mons - o0.mons} more monsters`} on your field`);
   // a hand card counts only when it isn't paid for from the field (Zack, 2026-12-01: a Tribute Set of Jinzo off Sangan was "keeps one
   // more card in your hand"): the gain is the smaller of the hand gain and the gain in hand and field together
+  /* card advantage is hand, field and Graveyard together (a player's report, 2026-12-06: the review judged it "only in terms of
+   numbers of cards in hand"; Dark Grepher's discard read as "keeps one more card in your hand" though the other play put a Vayu
+   or Dark Armed Dragon fuel in the Graveyard). What the other play put to work in the Graveyard is taken off the hand gain, and a
+   Graveyard gain of this play is its own reason. */
+  const gw = x => (AI.gyWorth ? AI.gyWorth(x, 0) : 0), gB = gw(hb), gO = gw(ho);
   const kept = Math.min(b0.hand - o0.hand, b0.hand + b0.mons + b0.st - (o0.hand + o0.mons + o0.st));
-  add(kept * 700, `it keeps ${kept === 1 ? 'one more card' : `${kept} more cards`} in your hand`);
+  if (kept > 0) { const v = kept * 700 - Math.max(0, gO - gB);
+    add(v, gO > gB ? `it keeps ${kept === 1 ? 'one more card' : `${kept} more cards`} in your hand, worth more there than in your Graveyard`
+      : `you end with ${kept === 1 ? 'one more card' : `${kept} more cards`} in your hand and on your field`); }
+  if (gB > gO) { const gyO = new Set(ho.p[0].gy.map(c => c.u)), named = [...new Set(hb.p[0].gy.filter(c => !gyO.has(c.u)).map(c => E.name(c)))].slice(0, 2);
+    add(gB - gO, named.length ? `it puts ${named.join(' and ')} in your Graveyard, where ${named.length > 1 ? 'they still help' : 'it still helps'} you` : 'it leaves your Graveyard more useful'); }
   add((b0.atk - o0.atk) * 0.4, 'it leaves you a stronger board');
   // their hand only compares when both lines stop in the same turn: ending your turn lets them draw, so a line that stays in your
   // turn always looked like it "takes a card from their hand" (Zack, 2026-12-03: Graceful Charity vs ending the turn)
@@ -337,7 +346,7 @@ function whyBetter(h0, kBest, kOther) {
   // never an empty answer (Zack, 2026-12-01: "didnt give any context"): say what the play itself does
   if (!out.length) { const nb = hb.p[0].m.filter(c => c && c.pos !== 'set'), no = new Set(ho.p[0].m.filter(Boolean).map(c => c.u)); const fresh = nb.find(c => !no.has(c.u));
     if (fresh) add(1, `it puts ${E.name(fresh)} (${E.atk(hb, fresh) || 0} ATK) on your field`);
-    else if (b0.hand + b0.mons + b0.st > o0.hand + o0.mons + o0.st) add(1, 'it keeps more cards for you overall');
+    else if (b0.hand + b0.mons + b0.st > o0.hand + o0.mons + o0.st && gB >= gO) add(1, 'it keeps more cards for you overall');
     else add(1, 'the two plays end close, and this one leaves your field and hand a little stronger'); }
   return out.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
 }
