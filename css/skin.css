@@ -172,7 +172,7 @@ html.sk #s-practice .prhome{display:flex!important;gap:60px;height:100%;align-it
 html.sk #s-practice .prhome > .prcol:first-child{width:640px;flex:none;gap:72px;padding:0 20px 32px;box-sizing:border-box}
 html.sk #s-practice .prbig{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding-left:26px;border:0!important;border-radius:8px 12px 12px 8px;background:#fbf4e4!important;overflow:visible!important;box-shadow:0 10px 0 #120a06,0 24px 30px rgba(0,0,0,.5)!important}
 html.sk #s-practice .prbig::before{content:"";position:absolute;left:0;top:0;bottom:0;width:26px;border-radius:8px 0 0 8px;background:#c9382e;box-shadow:inset -3px 0 0 rgba(0,0,0,.35),inset 2px 0 0 rgba(255,255,255,.2)}
-html.sk #s-practice .prbig + .prbig::before{background:#3f8f88}
+html.sk #s-practice .prbig.prtest::before{background:#3f8f88}
 html.sk #s-practice .prbig::after{content:"";position:absolute;left:-40px;right:-40px;bottom:-32px;height:24px;background:linear-gradient(#b0672f,#8e4f22);box-shadow:inset 0 4px 0 #cf8646,0 10px 0 #4a2710,0 24px 28px rgba(0,0,0,.5)}
 html.sk #s-practice .prbig .art{flex:1 1 0;height:auto!important;min-height:0;opacity:1!important;border-radius:0 12px 0 0;background-size:cover;background-position:center}
 html.sk #s-practice .prbig .art.framed{background-size:132% auto;background-position:50% 30%}
@@ -253,7 +253,7 @@ html.m.sk #s-practice .prrmt span{left:8px!important;bottom:6px!important;font-s
 html.m.sk body:has(#s-practice.skd.on:not(.pedit)) #mTabs{display:flex!important}
 html.sk #stage #s-practice#s-practice .prhome .prsvb .gb.prdel svg{color:#f3ead9!important;stroke:#f3ead9}
 /* Test hands tile: Cyber Dragon, a long body that fills the wide tile (Zack, 2026-12-06: "a monster that fits a little bit more horizontally") */
-html.sk #s-practice .prbig + .prbig .art{background-image:url(../assets/art/70095154.webp)!important;background-size:cover!important;background-position:50% 9%!important}
+html.sk #s-practice .prbig.prtest .art{background-image:url(../assets/art/70095154.webp)!important;background-size:cover!important;background-position:50% 9%!important}
 
 /* ---- Home TV: antenna and stand (Zack, 2026-12-06) ---- */
 html.sk .skh .tv .ant{position:absolute;left:50%;bottom:calc(100% - 4px);width:calc(110px*var(--b));height:calc(22px*var(--b));margin-left:calc(-55px*var(--b));background:linear-gradient(#4a3526,#2a1c12);border-radius:60px 60px 0 0;box-shadow:inset 0 3px 0 #6b4d38}
@@ -289,6 +289,11 @@ html.m.sk #stage #s-profile #pfBody .pplayer h2{color:#fff6e8!important}
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row{position:fixed!important;top:36px!important;right:420px!important;left:auto!important;margin:0!important;z-index:8!important;gap:10px!important}
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row .r2note{display:none!important}
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row .r2k{height:46px!important;min-height:0!important;padding:0 14px!important}
+/* Computer level (Zack, 2026-12-07): computers get one key beside Play as that steps through the levels; phones get the four-key row */
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row.r2lv{display:none!important}
+html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row :is(.r2cl,.r2cyc){display:none!important}
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row .r2cl{margin-left:14px!important}
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row .r2cyc{min-width:150px!important;justify-content:center!important}
 html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row{display:flex!important;align-items:center!important;gap:8px!important;margin:2px 0 8px!important;flex-wrap:nowrap!important}
 html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2note{display:none!important}
 html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2lab{flex:none!important;font-size:10px!important;letter-spacing:.12em!important;margin:0!important}
