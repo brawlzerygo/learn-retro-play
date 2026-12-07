@@ -824,9 +824,11 @@ function surface(g, m) {
       if (!opts.length) return { type: RT.SELECT_UNSELECT_CARD, index: m.can_finish ? null : m.select_cards.length };
       g.sel.unsel = true;
       /* one at a time: say which pick this is, so a player doesn't tap several and lose all but one (Future Fusion's Machines, a report
-       2026-12-01); the game takes each tap as that step's answer */
+       2026-12-01); the game takes each tap as that step's answer. Every step is one card, so it's one at a time even when the core's max
+       is 1 (Chimeratech Overdragon's Machines: the window let a player tap four, Confirm sent one and the window came back, a Discord
+       report 2026-12-06) */
       const done = (m.unselect_cards || []).length, cap = m.max || 0, step = cap > 1 ? ` (pick ${done + 1}${cap ? ' of up to ' + cap : ''}, one at a time)` : '';
-      return ask(g, p, 'pick', (HINTMSG[g.selHint] || 'Choose a card') + step + (m.can_finish ? (done ? ' (or none to finish)' : ' (or none)') : ''), opts, m.can_finish ? 0 : 1, 1, { oneAtATime: cap > 1, ...(unpick.length ? { unpick } : {}), ...(cap > 1 && done + 1 >= cap ? { last: true } : {}) });
+      return ask(g, p, 'pick', (HINTMSG[g.selHint] || 'Choose a card') + step + (m.can_finish ? (done ? ' (or none to finish)' : ' (or none)') : ''), opts, m.can_finish ? 0 : 1, 1, { oneAtATime: true, ...(unpick.length ? { unpick } : {}), ...(cap > 1 && done + 1 >= cap ? { last: true } : {}) });
     }
     case 'SELECT_COUNTER': if (g.yv >= 2) return steps(g, p, m.count, m.cards.map((l, i) => ({ c: by(g, l), have: l.count })), 'Remove a counter from which card?',
         picks => { const out = m.cards.map(() => 0); for (const i of picks) out[i]++; return { type: RT.SELECT_COUNTER, counters: out }; }, true);

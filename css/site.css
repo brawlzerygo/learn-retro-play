@@ -3859,3 +3859,11 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 html.sk #stage .cfdlg .annkick{color:#b83a06}
 html.sk #stage.m .pn.dlg.cfdlg.anndlg .btns{position:static!important;margin:16px 0 calc(var(--sab,0px) + 4px)!important;padding:0!important;background:none!important;display:flex;gap:10px}
 html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!important;height:48px!important;font-size:16px!important;padding:0 12px!important;justify-content:center}
+/* "Targeted" tag during a pick on the field (Dec 6): a card an earlier chain link already targets */
+.tgtag{position:absolute;translate:-50% -60%;pointer-events:none;z-index:5}
+.tgtag.hasc{translate:-50% -170%}
+.tgtag b{display:flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 9px 3px 7px;border-radius:4px;background:#ff5b1f;color:#fff;font:700 13px 'Space Mono',monospace;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.tgtag svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4}
+#stage.m .tgtag b{font-size:9px;padding:1px 5px 1px 4px;gap:3px;letter-spacing:0}
+#stage.m .tgtag svg{width:10px;height:10px}
+.tgtag.low{translate:-50% -40%}
