@@ -59,7 +59,7 @@
   function stats() {
     const s = document.getElementById('s-stats'), B = s && s.querySelector('#stBody'), F = s && s.querySelector('#stFmt'); if (!B || !F) return;
     const m = M(), h = head(s, m), keys = [...F.querySelectorAll('button')].map(b => ({ t: (b.querySelector('.lbl') || b).textContent.trim(), on: b.classList.contains('pri'), sel: b.dataset.f ? `#stFmt [data-f=${b.dataset.f}]` : '#stFmt .stbx', box: !b.dataset.f }));
-    const kh = sm => keys.map(k => `<div class="k ${sm ? 'sm ' : ''}${k.on ? 'o' : 'd'}${k.box && sm ? ' ic' : ''}" data-c="${k.sel}"${k.box ? ' style="margin-left:auto" aria-label="Choose the stat boxes"' : ''}>${k.box ? ic('cog') + (sm ? '' : esc(k.t)) : esc(k.t)}</div>`).join('');
+    const kh = sm => keys.map(k => `<div class="k ${sm ? 'sm ' : ''}${k.on ? 'o' : 'd'}${k.box && sm ? ' ic' : ''}" data-c="${k.sel}"${k.box ? ' style="margin-left:auto" data-boxes aria-label="Choose the stat boxes"' : ''}>${k.box ? ic('cog') + (sm ? '' : esc(k.t)) : esc(k.t)}</div>`).join('');
     const d = layer(s, [m, h.key, JSON.stringify(keys)].join('~'), () => m ? h.html + `<div style="position:absolute;left:16px;right:16px;top:70px;display:flex;gap:6px">${kh(1)}</div>` : h.html);
     if (d && !m) { const hr = d.querySelector('.mz-hr'); if (hr) hr.insertAdjacentHTML('afterbegin', kh(0).replace(' style="margin-left:auto"', '')); }
     B.querySelectorAll('.stbox').forEach(b => { const ph = b.querySelector('.ph'), tn = ph && [...ph.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (!tn) return; const t = tn.textContent.trim();

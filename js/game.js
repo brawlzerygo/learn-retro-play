@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=747';
-import * as S from './sfx.js?v=747';
-import * as FX from './fx.js?v=747';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=747';
-import { NOTES, verLabel } from './notes.js?v=747';
-import { BUGFIXES } from './bugfixes.js?v=747';
-import { paintMenuBg } from './menubg.js?v=747';
-import { initAccount } from './account.js?v=747';
-import { initRanks, xpAfterDuel } from './ranks.js?v=747';
-import { welcome } from './welcome.js?v=747';
+import { Table } from './table.js?v=748';
+import * as S from './sfx.js?v=748';
+import * as FX from './fx.js?v=748';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=748';
+import { NOTES, verLabel } from './notes.js?v=748';
+import { BUGFIXES } from './bugfixes.js?v=748';
+import { paintMenuBg } from './menubg.js?v=748';
+import { initAccount } from './account.js?v=748';
+import { initRanks, xpAfterDuel } from './ranks.js?v=748';
+import { welcome } from './welcome.js?v=748';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -430,7 +430,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=747' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=748' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -482,7 +482,7 @@ window.__lr = { get D() { return D; }, moments: (d, c) => askMoments(d, c), rpPu
 const RANKS_ON = false;
 // Rapid Retro and the 1.91 duel menus (Zack, 2026-12-06, spec notes/sessions/game-design/specs/rapid-retro.md): off until 1.91 ships,
 // so the hotfixes before it keep today's screens; ?v191 tries it on localhost
-const V191 = false || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('v191'));
+const V191 = false || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (new URLSearchParams(location.search).has('v191') || localStorage.getItem('lrplay:skin') === '1')) || location.hostname === 'preview-play.learnretro.com';   // also on with the preview-only new look (visual-design, 2026-12-06: Zack reviews Rapid Retro in the new UI on the preview); never on live
 const BACK = { practice: 'title', sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: V191 ? 'mode' : 'format', format: 'mode', deck: 'match', stats: MOBILE ? 'profile' : 'title', build: 'title', draft: 'mode', profile: 'title', ranks: 'title' };
 // inside Draft, Sealed and Random and Jank, Back goes one step back before leaving the mode (Zack, 2026-11-25: "it should take you to the prev screen")
 function subBack() {
@@ -4277,7 +4277,11 @@ function choose(o) {
   }
   send([o.key]);
 }
+// a monster Special Summoned to the opponent's field (Lava Golem): the game's own zone step lit YOUR zones, so it looked like it could only
+// come out on your side (a player's report R-1303, 2026-12-06); skip it and the engine asks for a zone on their side (or places it, zone pick off)
+const toOppField = u => { const h = D.disp.p[0].hand.find(x => x.u === u), r = h && rec(D.fmt, h.id); return !!r && /Special Summon(ed| this card)? \(from your hand\) (to|on) your opponent's (field|side of the field)/i.test(r.ps || r.tx || ''); };
 function zoneFor(o) {
+  if (o.kind === 'sp' && toOppField(o.u)) return null;
   if (['ns', 'set', 'sp', 'syn', 'cf'].includes(o.kind) && !/Tribute/.test(o.label)) return 'm';
   const h = D.disp.p[0].hand.find(x => x.u === o.u); const r = h && rec(D.fmt, h.id);
   if (r && ['spell', 'trap'].includes(r.k) && r.sub !== 'Field' && (o.kind === 'setst' || o.kind === 'act')) return 'st';
