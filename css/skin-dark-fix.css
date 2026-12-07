@@ -1,0 +1,6 @@
+/* Hand-written dark mode fixes (tools/build_skin_dark.mjs appends this file to css/skin-dark.css). */
+html.sk.skdark .skh .k.y{color:#2a1c12}
+html.sk.skdark .chip91{background:#2b2019!important;color:#f3ead9!important;border-color:#4a3c31!important}
+html.sk.skdark .chip91 [style*="color:#2a1c12"]{color:#f3ead9!important}
+html.sk.skdark .mb91{background:#2b2019!important;color:#f3ead9!important;border-color:#4a3c31!important}
+html.sk.skdark .mb91 [style*="color:#2a1c12"]{color:#f3ead9!important}

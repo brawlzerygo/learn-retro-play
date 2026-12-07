@@ -923,10 +923,13 @@ E.act = function (g, keys, pz) {
   const pr = g.prompt; if (!pr) throw new Error('No question waiting');
   if (pr.nofind && g.ftfHold) { if (keys[0] !== 'ftf') throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
     g.history.push(keys); g.pzs.push(pz || null); const h = g.ftfHold; g.ftfHold = null; g.prompt = h.prompt; g.sel = h.sel; g.steps = h.steps; return g; }
+  /* an answer that isn't on offer leaves no trace: it came off the history before the throw, so Undo, Rewind and a resumed duel can't
+     replay it and stop there (a player's report R-1317, 2026-12-07: a tap on a Graveyard card in the Draw Phase window froze the duel) */
+  const bad = m => { g.history.length--; g.pzs.length--; throw new Error(m); };
   g.history.push(keys); g.pzs.push(pz || null); g.pz = pz || null; g.pzUsed = false; g.summoning = pr.type === 'idle' && /^(ns|set):/.test(keys[0] || '');
   const sel = g.sel; let resp;
   if (sel && sel.steps && g.steps) {
-    const i = /^s\d+$/.test(keys[0] || '') ? +keys[0].slice(1) : -1; if (!pr.opts.some(o => o.key === keys[0])) throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
+    const i = /^s\d+$/.test(keys[0] || '') ? +keys[0].slice(1) : -1; if (!pr.opts.some(o => o.key === keys[0])) bad(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
     g.steps.picks.push(i); if (g.steps.picks.length < g.steps.n) { stepAsk(g); return g; }
     resp = g.steps.finish(g.steps.picks); g.steps = null;
   } else if (pr.type === 'pick' && sel && sel.multi) {
@@ -939,14 +942,14 @@ E.act = function (g, keys, pz) {
       for (let i = 0; i < opts.length && tt < m.min && idx.length < m.max; i++) if (!idx.includes(i) && v(i) > 0) { idx.push(i); tt += v(i); } }
     // a pick that must add up to a number (Machina Fortress's Levels, Ritual Tributes): keep as many of the chosen cards as a valid total allows
     if (t === 'SELECT_SUM') { const fixed = sumFix(m, idx); if (fixed) { idx.length = 0; idx.push(...fixed); } }
-    if (idx.length < pr.min || idx.length > Math.max(pr.max, 1) && t !== 'SELECT_SUM') throw new Error(`Bad answer ${JSON.stringify(keys)} to pick`);
+    if (idx.length < pr.min || idx.length > Math.max(pr.max, 1) && t !== 'SELECT_SUM') bad(`Bad answer ${JSON.stringify(keys)} to pick`);
     resp = t === 'SELECT_TRIBUTE' ? { type: MOD.OcgResponseType.SELECT_TRIBUTE, indicies: idx } : t === 'SELECT_SUM' ? { type: MOD.OcgResponseType.SELECT_SUM, indicies: idx } : { type: MOD.OcgResponseType.SELECT_CARD, indicies: idx };
     if (pr.hint === 'cost') g.costDone = true;
     }
   } else if (pr.type === 'pick' && sel && sel.unsel && keys.length === 0) resp = sel.map.get('done');
   else resp = sel && sel.map.get(keys[0]);
   // name what was on offer, so a crash report shows whether the game sent a key from an older choice (a Discord report, 2026-12-05)
-  if (!resp) throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text} [offered ${(pr.opts || []).slice(0, 40).map(o => o.key).join(' ')}]`);
+  if (!resp) bad(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text} [offered ${(pr.opts || []).slice(0, 40).map(o => o.key).join(' ')}]`);
   if (resp.then) g.pending = [() => resp.then];
   const r = { ...resp }; delete r.then;
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;

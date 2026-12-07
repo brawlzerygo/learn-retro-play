@@ -590,7 +590,9 @@ function handle(m) {
       acts0++; if ((g.prompt.type === 'idle' || g.prompt.type === 'respond') && g.prompt.opts.length > 1) pending.push({ at: g.history.length, keys: m.keys, turn: g.turnNo, phase: g.phase, type: g.prompt.type });
       if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && (m.keys[0] !== 'pass' || m.up)))) { marks.push(g.history.length); markInfo.push(m.keys[0] === 'pass' ? { turn: g.turnNo, phase: g.phase, what: 'Passed' } : playWords(m.keys[0])); markSnap.push(tallySnap()); }   // the start of a play, or a pass you chose (Undo one pass, Dec 5), for undo and Rewind   // the start of a play, for undo and Rewind
       if (!rp) endWin = g.prompt.type === 'respond' && m.keys[0] === 'pass' && g.phase === 'end' && g.tp !== 0 ? { at: g.history.length, turn: g.turnNo } : null;   // kept only until your next choice
-      E.act(g, m.keys, m.pz || undefined); post(); runComputer();
+      // an answer the engine turns down (a stale tap) is dropped and the same choice is shown again, so the duel never freezes (R-1317, 2026-12-07)
+      try { E.act(g, m.keys, m.pz || undefined); } catch (e) { console.error('dropped an answer', e && e.message); if (pending.length && pending[pending.length - 1].at === g.history.length) pending.pop(); if (marks.length && marks[marks.length - 1] === g.history.length) { marks.pop(); markInfo.pop(); markSnap.pop(); } post(); return; }
+      post(); runComputer();
     } else if (m.type === 'checksetup') {
       // Practice mode (v1.90): the engine's check of a setup before Play (E.checkSetup, game-engine Dec 5): one plain line per problem
       let lines = []; try { if (!g || fmt !== m.format) { fmt = m.format; E.init(CARDS(fmt), { format: fmt }); } lines = E.checkSetup({ decks: [deck0(m.you), deck0(m.cpu)], board: m.board, start: m.start, first: m.first }); } catch (e) { lines = ['This setup could not be checked: ' + (e && e.message || e)]; }

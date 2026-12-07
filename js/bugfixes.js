@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 191, date: 'Dec 6, 2026', items: [
+      { cards: ['Phones'], bug: 'Tapping a card to activate it could turn on "don\'t remind me" for that card instead.', fix: 'The mute is now its own key beside the button, so tapping Activate always activates.' },
+      { cards: ['Future Fusion'], bug: 'Picking Machines one at a time jumped the list back to the top after each pick.', fix: 'The list now stays where you scrolled it.' },
+      { cards: ['Duels'], bug: 'Tapping a card that had nothing to do in that moment (like a Graveyard card while the computer moved to its Draw Phase) could freeze the duel.', fix: 'The tap is ignored and the same choice stays on screen.' },
       { cards: ['Mystery deck'], bug: 'In the new look, the Mystery deck lost its 1.90 banner size and gold outline, and on phones the Goat Mystery deck showed as a plain slim row.', fix: 'The Mystery deck is a full banner with its gold outline again, on the web and on phones, in Edison and Goat.' },
       { cards: ['Menus'], bug: 'In the new look, HOME in the trail at the top of the deck, mode and settings screens no longer took you home.', fix: 'HOME is a link back to the home screen again.' },
       { cards: ['Future Fusion', 'Chimeratech Overdragon'], bug: 'Picking the Machines for Chimeratech Overdragon let you tap several, then sent only one and asked again, so it took many taps to send them all.', fix: 'Each tap now sends that Machine right away, and quick taps are never lost.' },
