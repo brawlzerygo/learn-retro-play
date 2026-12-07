@@ -16,6 +16,8 @@ export const NOTES = [
     { t: 'Pick your match: choose the format and Single duel or Best of three on one screen, with your mode at the top.', shot: '191/rapid-match' },
     { t: 'Draft, Sealed and Random & Jank can be played in either mode, picked on their first screen.', shot: '191/rapid-playas' },
     { t: 'The deck screen shows which mode you are about to play, and Stats marks Rapid Retro duels.', shot: '191/rapid-badge' },
+    { t: 'Dark mode: a new key at the top of the home screen switches every menu between dark and light.', shot: '191/dark-mode' },
+    { t: 'Phones: Your deck in the Deck Builder shows the whole deck as a grid. Tap a card to add or remove copies, read it or move it to the Side Deck.', shot: '191/deck-grid', has: 'phone' },
   ] },
   { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings, Practice and Music are here!', pop: [
     ['Why can\'t I do this? (live rulings)', 'Tap a card you can\'t use and the game shows the rule or card stopping it.'],
