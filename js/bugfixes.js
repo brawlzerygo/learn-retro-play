@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 191, date: 'Dec 6, 2026', items: [
+      { cards: ['Home screen'], bug: 'In the new look, a saved duel (say after your phone screen went to sleep) showed no Resume on the home screen, so it looked lost.', fix: 'The home screen shows Paused with Resume duel, New duel and Discard keys whenever a duel is saved.' },
+      { cards: ['Phones'], bug: 'After a duel, the Rematch, Home and replay keys sat in the middle of the results screen and covered the duel review.', fix: 'The keys stay at the bottom of the screen and the review scrolls above them.' },
       { cards: ['Phones'], bug: 'Tapping a card to activate it could turn on "don\'t remind me" for that card instead.', fix: 'The mute is now its own key beside the button, so tapping Activate always activates.' },
       { cards: ['Future Fusion'], bug: 'Picking Machines one at a time jumped the list back to the top after each pick.', fix: 'The list now stays where you scrolled it.' },
       { cards: ['Duels'], bug: 'Tapping a card that had nothing to do in that moment (like a Graveyard card while the computer moved to its Draw Phase) could freeze the duel.', fix: 'The tap is ignored and the same choice stays on screen.' },
