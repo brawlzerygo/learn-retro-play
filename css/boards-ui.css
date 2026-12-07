@@ -121,6 +121,13 @@
 #stage#stage[data-mat] #s-duel#s-duel .chainp .s{color:var(--k-mute)}
 #stage#stage[data-mat] #s-duel#s-duel #miniLog{background:var(--m-plate)!important;border:0!important;box-shadow:var(--m-pn-sh)!important}
 #stage#stage[data-mat] #s-duel#s-duel #miniLog .mlh,#stage#stage[data-mat] #s-duel#s-duel #miniLog .mlx{color:var(--k-mute)!important}
+/* text that site.css and game.css print light: follows the board's ink so the Light board's white plates stay readable (a player's report, 2026-12-06) */
+#stage#stage[data-mat] #s-duel#s-duel #miniLog .mll{color:var(--k-mute)!important}
+#stage#stage[data-mat] #s-duel#s-duel #miniLog .mll.new,#stage#stage[data-mat] #s-duel#s-duel #miniLog.min .mlh span{color:var(--k-ink)!important}
+#stage#stage[data-mat] #s-duel#s-duel :is(.logp .lines,.hintp ul){color:var(--k-ink)!important}
+#stage#stage[data-mat] #s-duel#s-duel .logp .lines div.turn{color:var(--k-cap)!important}
+#stage#stage[data-mat="light"] #s-duel#s-duel .stl .sa{color:var(--k-cap)!important}
+#stage#stage[data-mat] #s-duel#s-duel :is(.peekbar .pkt span,.dlist .qhint){color:var(--k-mute)!important}
 /* prompt bar */
 #stage#stage[data-mat] #s-duel#s-duel .prompt{color:var(--k-ink)!important}
 #stage#stage[data-mat] #s-duel#s-duel .prompt::before{background:var(--k-prompt)!important;box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 0 16px -4px var(--k-glow),0 12px 26px rgba(0,0,0,.45)!important}

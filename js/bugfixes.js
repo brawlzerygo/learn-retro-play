@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Light table'], bug: 'On the Light table, the Duel log, Recent plays and Hint text stayed white on the white panels, so it was hard to read.', fix: 'That text now prints dark on the Light table.' },
       { cards: ['Premature Burial', 'Scapegoat'], bug: 'After Scapegoat, the reason shown for not using Premature Burial blamed the Sheep Tokens.', fix: 'It now says Scapegoat stops other Summons that turn.' },
       { cards: ['Lava Golem'], bug: 'Special Summoning Lava Golem lit your own zones first, so it looked like it would land on your field.', fix: 'It now picks the opponent\'s Tributes first, then lets you choose a zone on their field.' },
       { cards: ['Menus'], bug: 'Tapping buttons and changing screens could play two sounds at once, or a long tape-like sound, so menus sounded different every time.', fix: 'Every tap now plays one short sound, the same every time.' },

@@ -1,3 +1,6 @@
+window.skC = window.skC || ((e, c, on = true) => { if (e && e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); });   // change a class only when it differs: a same-value change still wakes every observer
+window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) return; on = 1; const run = () => { on = 0; fn(); };
+  if (document.querySelector('#s-duel.on')) setTimeout(run, 250); else requestAnimationFrame(run); }; });   // see js/skin.js (the skin files load in any order)
 // Learn Retro Play, refreshed look (preview only; see js/skin.js): Pick your deck, the loading screen and the results screen,
 // built from the mock-ups (mockups/ui-revamp: deck, load, results). The real screens stay underneath and keep every job: what is
 // drawn here either restyles the real buttons (css/skin-deck.css) or passes its click to them (data-c).
@@ -26,7 +29,7 @@
   let tick = 0;
   function load() {
     const s = document.getElementById('s-load'); if (!s) return;
-    const m = M(), state = 'v1|' + m; const d = layer(s, 'skl'); s.classList.add('skd2'); s.classList.toggle('lng', (document.getElementById('loadTxt')?.textContent || '').trim().length > 17);
+    const m = M(), state = 'v1|' + m; const d = layer(s, 'skl'); skC(s, 'skd2'); skC(s, 'lng', (document.getElementById('loadTxt')?.textContent || '').trim().length > 17);
     if (d.dataset.state !== state) { d.dataset.state = state;
       const b = m ? .42 : 1, inner = `<div class="osd" style="left:${30 * b}px;top:${24 * b}px;font-size:${26 * b}px">REW</div><div class="osd ctr" style="right:${30 * b}px;top:${24 * b}px;font-size:${26 * b}px">0:07:31</div>
         <div style="position:absolute;left:0;right:0;top:36%;z-index:2"><div class="stripes" style="height:${46 * b}px"></div></div>
@@ -47,7 +50,7 @@
     const yd = window.__lr && window.__lr.D && window.__lr.D.youDeck, col = document.querySelector('#dkCols .dcol[data-side=you]'), ci = col && col.querySelector('i[style*=webp]');
     const id = ci && (!yd || (col.querySelector('b')?.textContent || '') === yd.name) ? 'background-color:#000;' + ci.getAttribute('style') : artBg((yd && yd.main && yd.main[0]) || 72989439);
     const xb = document.querySelector('#resXp'), xp = shown(xb) ? (xb.querySelector('.xptot b')?.textContent || '').trim() : '';
-    const state = [m, cap, big, why, lose, id, xp].join('|'); const d = layer(s, 'skr'); s.classList.add('skd2');
+    const state = [m, cap, big, why, lose, id, xp].join('|'); const d = layer(s, 'skr'); skC(s, 'skd2');
     if (d.dataset.state === state) return; d.dataset.state = state;
     const b = m ? .4 : 1, inner = `<div class="osd" style="left:${26 * b}px;top:${20 * b}px;font-size:${22 * b}px">${esc(cap.toUpperCase())}</div>${xp ? `<div class="osd" style="right:${26 * b}px;top:${20 * b}px;font-size:${22 * b}px;color:#ffb21f">${esc(/xp/i.test(xp) ? xp : xp + ' XP')}</div>` : ''}
       <div style="position:absolute;left:0;right:0;top:${54 * b}%;z-index:2"><div class="stripes" style="height:${30 * b}px"></div></div>
@@ -80,20 +83,22 @@
       d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k || k.classList.contains('off')) return;
         if (k.dataset.c === 'level') { const on = s.querySelector('#mdFoot .lvls button.on'), nx = (on && on.nextElementSibling) || s.querySelector('#mdFoot .lvls button'); if (nx) nx.click(); return; }   // the Level key steps to the next level
         const r = document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    s.classList.add('skd3'); d.classList.toggle('m', m);
+    skC(s, 'skd3'); skC(d, 'm', m);
     const ready = s.classList.contains(m ? 'mready-on' : 'ready'), lb = q('#lockBar'), lk = lb && !lb.hidden ? lb.querySelector('.lk') : null;
     const lockOff = !lk || lk.disabled || lk.classList.contains('ghost');
     const key = ready ? { t: 'Duel', c: '#duelGo', off: !!q('#duelGo.off') } : { t: !lk || lockOff ? 'Pick a deck' : lk.matches('[data-lock]') ? 'Lock in this deck' : txt(lk).replace(/\s*→$/, ''), c: '#lockBar .lk', off: lockOff };
-    const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? txt(acctEl) : '', fs = shown(document.querySelector('#fsCorner'));
+    const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => txt(x).toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
     const sel = q('#deckList .dk.sel[data-deck]'), mys = q('#deckList .mysrow.on');
     const lvl = txt(q('#mdFoot .lvls button.on'));
     let html, state;
     if (m) {
       const opp = !!q('#mdTabs button.op.on'), title = ready ? 'Ready to duel' : opp ? "Pick the opponent's deck" : 'Pick your deck';
-      s.querySelectorAll('#mdTabs button').forEach(b => b.classList.toggle('nopick', txt(b.querySelector('b')) === 'Choose'));
-      state = JSON.stringify(['m', title, key, lvl, !!q('#mdList')]);
-      html = () => `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>
+      s.querySelectorAll('#mdTabs button').forEach(b => skC(b, 'nopick', txt(b.querySelector('b')) === 'Choose'));
+      /* what was picked on Pick a mode and Pick your match, under the title (skin audit r2, 2026-12-06) */
+      const SL = (window.__lr || {}).SEL, mb = q('#modeBadge b'), pick = SL && mb ? [SL.fmt === 'goat' ? 'Goat' : SL.fmt === 'edison' ? 'Edison' : '', SL.bo3 ? 'Best of three' : 'Single duel', txt(mb)].filter(Boolean).join(' · ') : '';
+      state = JSON.stringify(['m', title, key, lvl, !!q('#mdList'), pick]);
+      html = () => `<div class="mh${pick ? ' pk' : ''}"><span>${esc(title)}</span>${pick ? `<small class="pkc">${esc(pick)}</small>` : ''}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>
         <div class="foot"><div style="display:flex;gap:8px">${q('#mdList') ? `<div class="k sm" data-c="#mdList" style="flex:1;justify-content:center">${ic('list')}Deck list</div>` : ''}${lvl ? `<div class="k sm" data-c="level" style="flex:1;justify-content:center">Level: ${esc(lvl)}</div>` : ''}</div>
         <div class="k o${key.off ? ' off' : ''}" data-c="${key.c}" style="height:56px;justify-content:center;font-size:19px">${esc(key.t)}</div></div>`;
     } else {
@@ -101,7 +106,7 @@
       const you = info('you'), cpu = info('cpu'), live = you.st === 'live' ? you : cpu.st === 'live' ? cpu : null;
       const title = ready ? 'Ready to duel' : live === cpu ? "Pick the opponent's deck" : 'Pick your deck';
       const head = `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="k o" data-c=".acctk.cnr">${esc(acct)}</div>` : ''}</div>`;
+        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>`;
       if (ready) {
         state = JSON.stringify(['wr', title, acct, fs, you, cpu]);
         const one = (x, i) => { const c = `#dkCols .dcol[data-side=${x.sd}]`, fz = x.name.length > 22 ? 40 : x.name.length > 14 ? 52 : 64;
@@ -131,7 +136,45 @@
   const go = () => { for (const f of [load, results, window.__skDeck]) try { f && f(); } catch (e) { console.warn('skin deck', e); } };
   window.__skDeckGo = go;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  let t = 0; const later = () => { if (!t) t = setTimeout(() => { t = 0; go(); }, 90); };   // never pushed back by a busy page
+  const later = skLater(go); addEventListener('lr:show', go);
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   addEventListener('resize', later);
+})();
+
+// the phone Deck Builder (skin audit r2, Zack's iPhone notes 2026-12-06):
+// 1. (removed 2026-12-06, Zack: "just go back to the old fixed one"): the phone deck header is fixed again, made compact in css/skin-pop.css
+// 2. phones add and remove by tapping: a + key on every card in Cards, and Your deck as one row per card with its count and - and + keys
+//    (tapping a row still opens the card sheet: Read, Remove, Move to Side Deck). Drag stays on computers.
+// 3. the deck screen's quick edit sheet gets a Read key
+(() => {
+  const ph = () => document.documentElement.classList.contains('m'), lr = () => window.__lr || {};
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // 2
+  const PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+  const MINUS = '<svg viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+  const kind = r => !r ? '' : r.k === 'spell' ? 'Spell' : r.k === 'trap' ? 'Trap' : r.k === 'fusion' ? 'Fusion' : r.k === 'synchro' ? 'Synchro' : 'Monster';
+  const pool = () => { if (!ph() || !lr().bAdd) return; const p = document.getElementById('bPool'); if (!p) return;
+    p.querySelectorAll('.pc[data-id]').forEach(pc => { if (pc.querySelector(':scope > .skadd')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'skadd'; b.setAttribute('aria-label', 'Add one copy'); b.innerHTML = PLUS; pc.appendChild(b); }); };
+  const deckRows = () => { const d = document.getElementById('bDeck'); if (!d || !ph() || !lr().bRec) return; skC(d, 'skq');
+    const dm = d.querySelector('.dropme:not(.sm)'); if (dm && !dm.dataset.sk) { dm.dataset.sk = 1; dm.innerHTML = '<b>No cards yet</b><span>Tap + on a card in Cards to add it.</span>'; }
+    d.querySelectorAll('.r10').forEach(r => { if (r.nextElementSibling && r.nextElementSibling.classList.contains('skrl')) return;
+      const by = new Map(); let z = ''; r.querySelectorAll('.x[data-id]').forEach(x => { by.set(x.dataset.id, (by.get(x.dataset.id) || 0) + 1); if (x.dataset.s) z = x.dataset.s; });
+      if (!z && r.closest('.sidez')) z = 'side';
+      const l = document.createElement('div'); l.className = 'skrl';
+      l.innerHTML = by.size ? [...by].map(([id, n]) => { const c = lr().bRec(id) || {}, lim = c.b === 'L' ? ' · Limited' : c.b === 'S' ? ' · Semi-Limited' : '';
+        return `<div class="skr" data-id="${id}"${z ? ` data-s="${z}"` : ''}><i style="background-image:url(img/${+id}.webp)"></i><span class="skn"><b>${esc(c.n || '')}</b><small>${kind(c)}${lim}</small></span><span class="skct">×${n}</span><button type="button" class="skm" data-q="-" aria-label="Remove one copy">${MINUS}</button><button type="button" class="skm" data-q="+" aria-label="Add one copy">${PLUS}</button></div>`; }).join('')
+        : '<div class="skre">None yet. Tap + on a card in Cards to add it.</div>';
+      r.after(l); }); };
+  document.addEventListener('click', e => { if (!e.target.closest) return;
+    const a = e.target.closest('#bPool .skadd'); if (a) { e.stopPropagation(); e.preventDefault(); lr().bAdd(a.closest('[data-id]').dataset.id); return; }
+    const k = e.target.closest('#bDeck .skm'); if (k) { e.stopPropagation(); e.preventDefault(); const row = k.closest('.skr'), sd = row.dataset.s === 'side';
+      if (k.dataset.q === '+') lr().bAdd(row.dataset.id, sd ? 'side' : undefined); else lr().bRemove(row.dataset.id, sd ? 'side' : 'main'); } }, true);
+  // 3
+  const qe = () => { const m = document.getElementById('qeMenu'); if (!m || !ph() || m.querySelector('.skread')) return; const row = [...m.querySelectorAll('.qbtns')].pop(); if (!row) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'gb sm skread'; b.dataset.q = 'read'; b.innerHTML = 'Read card<span class="shine"></span>'; row.prepend(b); };
+  const arm = () => { const p = document.getElementById('bPool'), d = document.getElementById('bDeck');
+    if (p) new MutationObserver(pool).observe(p, { childList: true }); if (d) new MutationObserver(deckRows).observe(d, { childList: true, subtree: true });
+    new MutationObserver(skLater(qe)).observe(document.getElementById('stage') || document.body, { childList: true, subtree: true });
+    pool(); deckRows(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
 })();

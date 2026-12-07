@@ -5,6 +5,18 @@
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
 export const NOTES = [
   // pop lines can be [bold lead, rest]; every version pop-up ends with the Discord row (layout A, Zack 2026-12-05: "always keep that discord banner in update popups")
+  { v: 191, date: 'Dec 6, 2026', popTitle: 'A whole new look, and a new way to duel', pop: [
+    ['A whole new look.', 'Every menu, the Deck Builder and the duel screens are redrawn, on the web and on phones.'],
+    ['New mode: Rapid Retro.', 'Both players start at 4000 Life Points. Same cards, same rules, faster games.'],
+    ['Rapid your way.', 'Play it as a single duel, best of three, Draft, Sealed or Random & Jank.'],
+    ['Also since 1.90:', 'a rules check in Report a problem, folder reordering, smarter computer plays and cleaner menu sounds.'],
+  ], items: [
+    { t: 'A fresh new look: menus, the Deck Builder and the duel screens have been redone.', shot: '191/refresh' },
+    { t: 'Rapid Retro: a new mode where both players start at 4000 Life Points for faster games. Standard Retro keeps the full 8000.', shot: '191/rapid-mode' },
+    { t: 'Pick your match: choose the format and Single duel or Best of three on one screen, with your mode at the top.', shot: '191/rapid-match' },
+    { t: 'Draft, Sealed and Random & Jank can be played in either mode, picked on their first screen.', shot: '191/rapid-playas' },
+    { t: 'The deck screen shows which mode you are about to play, and Stats marks Rapid Retro duels.', shot: '191/rapid-badge' },
+  ] },
   { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings, Practice and Music are here!', pop: [
     ['Why can\'t I do this? (live rulings)', 'Tap a card you can\'t use and the game shows the rule or card stopping it.'],
     ['Practice mode.', 'Set up any board, hand and Graveyard, then duel the computer from there.'],
