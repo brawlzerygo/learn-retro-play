@@ -164,7 +164,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
     const cases = list.map((t, i) => `<div class="case rel${t.soon ? ' soon' : ''}${t.on ? ' on' : ''}" data-c=">${i}" style="width:${w}px;height:${h}px"><div class="sp" style="background:${COLS[t.i % 5]}"></div><div class="art" style='background-image:${t.art}'></div>${t.pill ? `<div class="pill">${esc(t.pill)}</div>` : ''}${t.soon ? '<div class="tape">COMING SOON</div>' : ''}
       <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
     d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><div class="col">${intro}${cases}</div>`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>
         <div class="body" style="top:170px">${intro}<div class="srow" style="justify-content:center">${cases}</div></div>`;
   }
@@ -208,7 +208,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
       right = chip;
     }
     d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${body}`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${right}${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>${body}`;
   }
   const go = () => { for (const id in SCREENS) try { draw(id); } catch (e) { console.warn('skin tiles', id, e); } };

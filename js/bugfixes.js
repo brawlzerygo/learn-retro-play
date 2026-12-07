@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 191, date: 'Dec 6, 2026', items: [
+      { cards: ['Mystery deck'], bug: 'In the new look, the Mystery deck lost its 1.90 banner size and gold outline, and on phones the Goat Mystery deck showed as a plain slim row.', fix: 'The Mystery deck is a full banner with its gold outline again, on the web and on phones, in Edison and Goat.' },
+      { cards: ['Menus'], bug: 'In the new look, HOME in the trail at the top of the deck, mode and settings screens no longer took you home.', fix: 'HOME is a link back to the home screen again.' },
       { cards: ['Future Fusion', 'Chimeratech Overdragon'], bug: 'Picking the Machines for Chimeratech Overdragon let you tap several, then sent only one and asked again, so it took many taps to send them all.', fix: 'Each tap now sends that Machine right away, and quick taps are never lost.' },
       { cards: ['Duel menu'], bug: 'Opening the menu while a card\'s action list was open left that list on top of the menu.', fix: 'Opening the menu now closes the card\'s action list.' },
       { cards: ['Best of three'], bug: 'Restart in the duel menu turned a best-of-three match into a single duel.', fix: 'Restart now replays the current game and keeps the match and its score.' },

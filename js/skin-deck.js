@@ -86,14 +86,16 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     skC(s, 'skd3'); skC(d, 'm', m);
     const ready = s.classList.contains(m ? 'mready-on' : 'ready'), lb = q('#lockBar'), lk = lb && !lb.hidden ? lb.querySelector('.lk') : null;
     const lockOff = !lk || lk.disabled || lk.classList.contains('ghost');
-    const key = ready ? { t: 'Duel', c: '#duelGo', off: !!q('#duelGo.off') } : { t: !lk || lockOff ? 'Pick a deck' : lk.matches('[data-lock]') ? 'Lock in this deck' : txt(lk).replace(/\s*→$/, ''), c: '#lockBar .lk', off: lockOff };
+    /* Practice picks decks on this screen too (duel-simulator, Dec 7): html[data-dkpr] while it does */
+    const PRK = document.documentElement.hasAttribute('data-dkpr'), RDY = PRK ? 'Decks picked' : 'Ready to duel';
+    const key = ready ? { t: PRK ? 'Use these decks' : 'Duel', c: '#duelGo', off: !!q('#duelGo.off') } : { t: !lk || lockOff ? 'Pick a deck' : lk.matches('[data-lock]') ? 'Lock in this deck' : txt(lk).replace(/\s*→$/, ''), c: '#lockBar .lk', off: lockOff };
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => txt(x).toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
     const sel = q('#deckList .dk.sel[data-deck]'), mys = q('#deckList .mysrow.on');
     const lvl = txt(q('#mdFoot .lvls button.on'));
     let html, state;
     if (m) {
-      const opp = !!q('#mdTabs button.op.on'), title = ready ? 'Ready to duel' : opp ? "Pick the opponent's deck" : 'Pick your deck';
+      const opp = !!q('#mdTabs button.op.on'), title = ready ? RDY : opp ? "Pick the opponent's deck" : 'Pick your deck';
       s.querySelectorAll('#mdTabs button').forEach(b => skC(b, 'nopick', txt(b.querySelector('b')) === 'Choose'));
       /* what was picked on Pick a mode and Pick your match, under the title (skin audit r2, 2026-12-06) */
       const SL = (window.__lr || {}).SEL, mb = q('#modeBadge b'), pick = SL && mb ? [SL.fmt === 'goat' ? 'Goat' : SL.fmt === 'edison' ? 'Edison' : '', SL.bo3 ? 'Best of three' : 'Single duel', txt(mb)].filter(Boolean).join(' · ') : '';
@@ -104,11 +106,11 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     } else {
       const col = sd => q(`#dkCols .dcol[data-side=${sd}]`), info = sd => { const c = col(sd); return { sd, lab: sd === 'cpu' ? 'Opponent' : 'Your deck', st: !c ? 'idle' : c.classList.contains('locked') ? 'locked' : c.classList.contains('live') ? 'live' : 'idle', name: txt(c && c.querySelector('.seat b')), art: (c && c.querySelector('.seat i[style]') ? c.querySelector('.seat i').getAttribute('style') : ''), meta: txt(c && c.querySelector('.big .mu')), list: !!(c && c.querySelector('[data-list]')) }; };
       const you = info('you'), cpu = info('cpu'), live = you.st === 'live' ? you : cpu.st === 'live' ? cpu : null;
-      const title = ready ? 'Ready to duel' : live === cpu ? "Pick the opponent's deck" : 'Pick your deck';
+      const title = ready ? RDY : live === cpu ? "Pick the opponent's deck" : 'Pick your deck';
       /* the mode badge under the title (Rapid Retro spec v3-badge; it went missing in the new look, put back 2026-12-06) */
       const mbE = q('#modeBadge'), mRap = !!(mbE && mbE.classList.contains('q')), mTx = txt(q('#modeBadge b'));
       const mb91 = mTx ? `<div class="mb91" style="display:inline-flex;align-items:center;gap:10px;background:#fbf4e4;color:#2a1c12;border:2px solid #2a1c12;border-radius:9px;padding:5px 12px 5px 6px;box-shadow:0 4px 0 #150d08;font:700 16px 'Space Grotesk'"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:${mRap ? '#e3a008' : '#f0500f'};color:#fff7ec;border:2px solid #2a1c12"><svg viewBox="0 0 24 24" width="16" height="16"><use href="#i-${mRap ? 'zap' : 'swords'}"/></svg></span>${esc(mTx)}</div>` : '';
-      const head = `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div style="display:flex;align-items:center;gap:18px"><div class="ttl">${esc(title)}</div>${mb91}<!--seats--></div></div>
+      const head = `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div style="display:flex;align-items:center;gap:18px"><div class="ttl">${esc(title)}</div>${mb91}<!--seats--></div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>`;
       if (ready) {
         state = JSON.stringify(['wr', mTx, title, acct, fs, you, cpu]);
