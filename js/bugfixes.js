@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 191, date: 'Dec 6, 2026', items: [
+      { cards: ['Duels'], group: 'Screens', bug: 'On wide screens, the Summon and Set menu for a card at the left of your hand covered the card text panel.', fix: 'The menu now sits beside the panel, so the card text stays readable.' },
+      { cards: ['Swap Frog'], bug: 'When Swap Frog was Summoned, the game asked about returning a monster to the hand instead of its real question, sending a Level 2 or lower WATER Aqua monster to the GY.', fix: 'It now asks the right question.' },
       { cards: ['Duels'], group: 'Screens', bug: 'In dark mode on a computer, the selected computer level looked the same as the others, so it was hard to tell which one was picked.', fix: 'The selected level is now orange.' },
       { cards: ['Duels'], group: 'Screens', bug: 'If the browser refused the 3D board once when a duel started, the duel screen stayed dead and the game seemed to crash.', fix: 'The game tries again and builds the board, and offers a reload if it still can\'t.' },
       { cards: ['Royal Oppression'], bug: 'When the computer paid 800 to use your face-up Royal Oppression, the log said you activated it.', fix: 'The log says the computer activated your Royal Oppression.' },

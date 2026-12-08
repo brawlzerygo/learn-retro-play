@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=761';
-import * as S from './sfx.js?v=761';
-import * as FX from './fx.js?v=761';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=761';
-import { NOTES, verLabel } from './notes.js?v=761';
-import { BUGFIXES } from './bugfixes.js?v=761';
-import { paintMenuBg } from './menubg.js?v=761';
-import { initAccount, account as ACCT } from './account.js?v=761';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=761';
-import { welcome } from './welcome.js?v=761';
+import { Table } from './table.js?v=762';
+import * as S from './sfx.js?v=762';
+import * as FX from './fx.js?v=762';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=762';
+import { NOTES, verLabel } from './notes.js?v=762';
+import { BUGFIXES } from './bugfixes.js?v=762';
+import { paintMenuBg } from './menubg.js?v=762';
+import { initAccount, account as ACCT } from './account.js?v=762';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762';
+import { welcome } from './welcome.js?v=762';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -431,7 +431,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=761' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=762' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -4451,7 +4451,7 @@ function inspect(id) {
   const meta = cardMeta(r, 1);
   const text = (D.fmt === 'edison' || D.fmt === 'goat') && r.ps && !/^No (rulings|Edison-Accurate)/.test(r.ps) ? r.ps : (r.tx || '');
   el.innerHTML = `<div class="ph">Card</div>${inspPin != null ? '<button class="ix" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>' : ''}<div class="card" style="background-image:url(${artUrl(id)})"></div><h4>${esc(r.n)}</h4>${asLine(id)}<div class="meta">${esc(meta)}</div>${statRow(r)}<p>${esc(text)}</p>`;
-  el.classList.remove('hidden');
+  el.classList.remove('hidden'); if (D.menu && D.menu.place) D.menu.place();   // an open Summon menu moves off the panel
   const x = el.querySelector('.ix'); if (x) x.onclick = e => { e.stopPropagation(); S.play('click'); hideInspect(); };
   if (inspPin != null) readNav(el, id, nid => { inspPin = nid; inspect(nid); });
 }
@@ -5144,10 +5144,11 @@ function openMenu(u, os, el, at, why) {
     const place = () => { if (!m.isConnected) return; const sr = stage.getBoundingClientRect(); let cx, top, bot;
       if (el) { const r = fin; cx = (r.left + r.width / 2 - sr.left) / scale; top = (r.top - sr.top) / scale; bot = (r.bottom - sr.top) / scale; }
       else { cx = at.x; top = at.y; const lo = table.cardScreen(u, 1); bot = lo ? lo.y : top + 90; }
-      const W0 = m.offsetWidth, H0 = m.offsetHeight, left = Math.max(8, Math.min((MOBILE ? SW : 1920) - W0 - 8, cx - W0 / 2));
+      const W0 = m.offsetWidth, H0 = m.offsetHeight; let left = Math.max(8, Math.min((MOBILE ? SW : 1920) - W0 - 8, cx - W0 / 2));
       const above = top - H0 - TIP >= (MOBILE ? 56 : 110); m.classList.toggle('below', !above);
+      if (!MOBILE) left = clearInspect(left, W0, above ? top - H0 - TIP : bot + TIP, H0);   // never over the card text panel
       m.style.left = left + 'px'; m.style.top = (above ? top - H0 - TIP : bot + TIP) + 'px'; m.style.setProperty('--px', Math.max(16, Math.min(W0 - 16, cx - left)) + 'px'); m.style.visibility = ''; };
-    place();
+    place(); D.menu.place = place;
     // a card with legal plays: its locked ones join the row when the engine says why (your own Main or Battle Phase only)
     if (!why && D.prompt && D.prompt.type === 'idle' && D.tp === 0 && !RP) { const pr0 = D.prompt; askWhy(u, false).then(res => { if (D && D.prompt === pr0 && whyAddTo(m, u, res, place)) place(); }); }
     return; }
@@ -5158,15 +5159,21 @@ function openMenu(u, os, el, at, why) {
     m.style.visibility = 'hidden'; $('#layer').appendChild(m);
     const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(), cx = (r.left + r.width / 2 - sr.left) / scale, top = (r.top - sr.top) / scale - (el.matches(':hover') || el.classList.contains('up') ? 0 : 46);   // the card's top once it has lifted
     const w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = Math.max(20, Math.min(1900 - w, cx - w / 2)) + 'px'; m.style.top = Math.max(120, top - h - 22) + 'px'; m.style.visibility = '';
+    const mt = Math.max(120, top - h - 22); m.style.left = clearInspect(Math.max(20, Math.min(1900 - w, cx - w / 2)), w, mt, h) + 'px'; m.style.top = mt + 'px'; m.style.visibility = '';
     m.onclick = e => { const b = e.target.closest('[data-k]'); if (b) choose(os.find(o => o.key === b.dataset.k)); };
     D.menu = { u, os }; el.classList.add('up'); return;
   }
-  m.style.left = Math.max(stage.classList.contains('phone') ? 650 : 20, Math.min(stage.classList.contains('phone') ? 1450 : 1600, x)) + 'px';   // on phones it clears the card text on the left
+  m.style.left = Math.max(stage.classList.contains('phone') ? 650 : 20, Math.min(stage.classList.contains('phone') ? 1450 : 1600, x)) + 'px';
+  if (!stage.classList.contains('phone')) { $('#layer').appendChild(m); m.style.left = clearInspect(parseFloat(m.style.left), m.offsetWidth, Math.max(150, y), m.offsetHeight) + 'px'; }   // on phones it clears the card text on the left
   m.style.top = Math.max(150, y) + 'px';   // was stuck behind the comment above, so the menu sat at the top of the screen (a player's report, 2026-11-29)
   m.onclick = e => { const b = e.target.closest('[data-k]'); if (b) choose(os.find(o => o.key === b.dataset.k)); };
   $('#layer').appendChild(m); D.menu = { u, os }; if (el) el.classList.add('up');
 }
+// the card text panel on the left (#inspect) stays readable: a menu that would cover it moves just right of it when it fits there
+// (a Discord report, 2026-12-08: a hand card's Summon menu hid the card text on a wide screen)
+function clearInspect(left, w, top, h) { const p = $('#inspect'); if (!p || !p.offsetWidth || getComputedStyle(p).display === 'none' || getComputedStyle(p).visibility === 'hidden') return left;
+  const r = p.getBoundingClientRect(), sr = stage.getBoundingClientRect(), pl = (r.left - sr.left) / scale, pr = (r.right - sr.left) / scale, pt = (r.top - sr.top) / scale, pb = (r.bottom - sr.top) / scale;
+  if (left >= pr || left + w <= pl || top >= pb || top + h <= pt) return left; const nl = pr + 12; return nl + w <= 1900 ? nl : left; }
 function closeMenu() { const m = $('#amenu'); if (m) m.remove(); $('#s-duel').classList.remove('acting'); $$('#hand .hc.up').forEach(c => c.classList.remove('up')); if (D) D.menu = null; }
 const PLAYK = new Set(['ns', 'set', 'sp', 'syn', 'act', 'setst', 'flip']);
 function choose(o) {
