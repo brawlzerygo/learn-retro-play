@@ -8,8 +8,8 @@
 <meta name="description" content="Duel the computer in classic Yu-Gi-Oh! formats: Edison and Goat. Free, from Learn Retro.">
 <link rel="icon" href="assets/icon-d4-32.png">
 <link rel="apple-touch-icon" href="assets/icon-d4-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=757">
-<script>/* computers install as a normal app window (manifest-pc: standalone, any orientation); phones keep the full-screen portrait one */(function(){try{if(location.hostname!=='play.learnretro.com'&&!/[?&]v192off\b/.test(location.search))document.documentElement.classList.add('v192')}catch(e){}})();(function(){try{if(location.hostname!=='play.learnretro.com'&&!/[?&]v192off\b/.test(location.search)&&matchMedia('(pointer: fine)').matches&&!/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.querySelector('link[rel=manifest]').href='manifest-pc.webmanifest?v=757'}catch(e){}})()</script>
+<link rel="manifest" href="manifest.webmanifest?v=758">
+<script>/* computers install as a normal app window (manifest-pc: standalone, any orientation); phones keep the full-screen portrait one */(function(){try{if(location.hostname!=='play.learnretro.com'&&!/[?&]v192off\b/.test(location.search))document.documentElement.classList.add('v192')}catch(e){}})();(function(){try{if(location.hostname!=='play.learnretro.com'&&!/[?&]v192off\b/.test(location.search)&&matchMedia('(pointer: fine)').matches&&!/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.querySelector('link[rel=manifest]').href='manifest-pc.webmanifest?v=758'}catch(e){}})()</script>
 <meta name="theme-color" content="#17120f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,19 +32,20 @@
   if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) pick.forEach(function (id, i) { var s2 = 'assets/art/' + id + '.webp', l2 = document.createElement('link'); l2.rel = 'preload'; l2.as = 'image'; l2.href = s2; l2.setAttribute('fetchpriority', 'high'); document.head.appendChild(l2);
     document.documentElement.style.setProperty('--t' + (i + 1), 'url(' + new URL(s2, location.href).href + ')'); }); })();
 </script>
-<link rel="stylesheet" href="css/game.css?v=757">
-<link rel="stylesheet" href="css/rewind.css?v=757">
-<link rel="stylesheet" href="css/mobile.css?v=757">
-<link rel="stylesheet" href="css/site.css?v=757">
+<link rel="stylesheet" href="css/game.css?v=758">
+<link rel="stylesheet" href="css/rewind.css?v=758">
+<link rel="stylesheet" href="css/mobile.css?v=758">
+<link rel="stylesheet" href="css/site.css?v=758&amp;r=5">
 <!-- The refreshed look (visual-design, 2026-12-06; live in 1.91 for everyone, lrplay:skin = 0 turns it off for testing). On localhost: localStorage lrplay:skin = 1. -->
-<script>(function(){var h=location.hostname,k=null;try{k=localStorage.getItem('lrplay:skin')}catch(e){}if(k==='0')return;document.documentElement.classList.add('sk');try{if(localStorage.getItem('lrplay:dark')==='1')document.documentElement.classList.add('skdark')}catch(e){}var V='42';/* preview only: reload by itself when a newer skin is up (Zack, 2026-12-06) */if(h==='preview-play.learnretro.com'){var ck=function(){try{fetch('skin-v.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(/^\d+$/.test(t)&&t!==V&&location.search.indexOf('r='+t)<0)location.replace(location.pathname+'?r='+t)})}catch(e){}};ck();document.addEventListener('visibilitychange',function(){if(!document.hidden)ck()})}['skin','skin-run','skin-deck','skin-misc','skin-pop'].forEach(function(n){var l=document.createElement('link');l.rel='stylesheet';l.href='css/'+n+'.css?s='+V;document.head.appendChild(l);var s=document.createElement('script');s.src='js/'+n+'.js?s='+V;s.defer=true;document.head.appendChild(s)});var dl=document.createElement('link');dl.rel='stylesheet';dl.href='css/skin-dark.css?s='+V;document.head.appendChild(dl)})()</script>
-<link rel="stylesheet" href="css/boards-ui.css?v=757">
-<link rel="stylesheet" href="css/xp2.css?v=757">
-<link rel="stylesheet" href="css/nb.css?v=757">
-<link rel="stylesheet" href="css/inst.css?v=757">
+<script>(function(){var h=location.hostname,k=null;try{k=localStorage.getItem('lrplay:skin')}catch(e){}if(k==='0')return;document.documentElement.classList.add('sk');try{if(localStorage.getItem('lrplay:dark')==='1')document.documentElement.classList.add('skdark')}catch(e){}var V='43';/* preview only: reload by itself when a newer skin is up (Zack, 2026-12-06) */if(h==='preview-play.learnretro.com'){var ck=function(){try{fetch('skin-v.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(/^\d+$/.test(t)&&t!==V&&location.search.indexOf('r='+t)<0)location.replace(location.pathname+'?r='+t)})}catch(e){}};ck();document.addEventListener('visibilitychange',function(){if(!document.hidden)ck()})}['skin','skin-run','skin-deck','skin-misc','skin-pop'].forEach(function(n){var l=document.createElement('link');l.rel='stylesheet';l.href='css/'+n+'.css?s='+V;document.head.appendChild(l);var s=document.createElement('script');s.src='js/'+n+'.js?s='+V;s.defer=true;document.head.appendChild(s)});var dl=document.createElement('link');dl.rel='stylesheet';dl.href='css/skin-dark.css?s='+V;document.head.appendChild(dl)})()</script>
+<link rel="stylesheet" href="css/boards-ui.css?v=758">
+<link rel="stylesheet" href="css/xp2.css?v=758&amp;r=2">
+<link rel="stylesheet" href="css/nb.css?v=758">
+<link rel="stylesheet" href="css/inst.css?v=758&amp;r=2">
+<link rel="stylesheet" href="css/h192.css?v=758&amp;r=4">
 
-<script src="js/bg-monsters.js?v=757"></script>
-<script src="js/tabtap.js?v=757"></script>
+<script src="js/bg-monsters.js?v=758"></script>
+<script src="js/tabtap.js?v=758"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -131,7 +132,7 @@
     <!-- web home, option A (Zack, 2026-12-02: "lets go with A, settings way right, stats, then full screen to the left of stats"):
          the Duel hero on the left two thirds, four mode tiles on the right, keys top right; every monster changes daily (webHome in game.js) -->
     <div class="wbar"></div>
-    <div class="whead"><button class="hk inst" id="instTop" hidden><svg><use href="#i-mdown"/></svg>Install app</button><button class="hk" id="fsTop" hidden><svg><use href="#i-full"/></svg>Full screen<kbd>F</kbd></button><button class="hk" data-go="ranks"><svg><use href="#i-star"/></svg>Ranks</button><button class="hk" data-go="stats"><svg><use href="#i-chart"/></svg>Stats</button><button class="hk" data-go="settings"><svg><use href="#i-cog"/></svg>Settings</button><button class="hk acctk" type="button"></button></div>
+    <div class="whead"><button class="hk inst" id="instTop" hidden><svg><use href="#i-mdown"/></svg>Download</button><button class="hk" id="fsTop" hidden><svg><use href="#i-full"/></svg>Full screen<kbd>F</kbd></button><button class="hk" data-go="ranks"><svg><use href="#i-star"/></svg>Ranks</button><button class="hk" data-go="stats"><svg><use href="#i-chart"/></svg>Stats</button><button class="hk" data-go="settings"><svg><use href="#i-cog"/></svg>Settings</button><button class="hk acctk" type="button"></button></div>
     <button class="mgear" type="button" aria-label="Settings"><svg><use href="#i-cog"/></svg></button>
     <div class="wtiles">
       <button class="wtile" data-go="build"><i class="art"></i><span class="lb"><svg><use href="#i-cards"/></svg><span><b>Decks</b><small>Build, browse, favorite</small></span></span></button>
@@ -382,12 +383,12 @@
     <div class="center"><div><div class="coinwrap"><div class="coin" id="coin"><div class="cf"><svg class="cring" viewBox="0 0 200 200"><defs><path id="cpath" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#cpath" startOffset="0">LEARN RETRO · PLAY · DUEL · LEARN RETRO · PLAY · DUEL ·</textPath></text></svg><i></i></div><div class="cb"><img src="assets/logo-t4.png" alt=""></div></div></div><div class="disp" style="font-size:64px" id="loadTxt">Shuffling…</div><div class="mute" style="font-size:22px;margin-top:10px" id="loadSub"></div></div></div>
   </section>
 </div>
-<script src="data/edison.js?v=757"></script>
-<script src="data/goat.js?v=757"></script>
+<script src="data/edison.js?v=758"></script>
+<script src="data/goat.js?v=758"></script>
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
-<script src="data/tokens.js?v=757"></script>
-<script type="module" src="js/game.js?v=757"></script>
+<script src="data/tokens.js?v=758"></script>
+<script type="module" src="js/game.js?v=758&amp;r=7"></script>
 <!-- Google Analytics behind learnretro.com's cookie banner: GA loads only after Accept, and only on the live game (Zack, 2026-11-29) -->
 <script src="https://learnretro.com/consent.js" defer></script>
 </body>

@@ -415,7 +415,10 @@ function searchFrom(c) {
 // does the pile hold a card the search clause asks for? true / false, or null when the clause's limits can't be read
 function couldTake(pile, what) {
   const w = String(what || ''); if (/Spell\/Trap/i.test(w)) return null;   // either kind (Magical Hats): left to the old message
-  const kind = /\bmonsters?\b/i.test(w) ? 'm' : /\bSpell\b/.test(w) ? 'spell' : /\bTrap\b/.test(w) ? 'trap' : null;
+  /* Edison's short text can leave out "monster": Shining Angel's "Special Summon 1 LIGHT with 1500 or less ATK" fell back to "found no valid
+   card" and showed the Deck instead of naming Fossil Dyna Pachycephalo's lock (a player's report R-1344, 2026-12-07). An Attribute, ATK,
+   DEF, Level or Type in the clause only fits a monster. Guard NF8 in tests/nofind.mjs. */
+  const kind = /\bmonsters?\b/i.test(w) || /\b(?:LIGHT|DARK|EARTH|WATER|FIRE|WIND|DIVINE)\b|\bATK\b|\bDEF\b|\bLevel\b|-Type\b/.test(w) ? 'm' : /\bSpell\b/.test(w) ? 'spell' : /\bTrap\b/.test(w) ? 'trap' : null;
   if (!kind) return null;
   if (/with the same name|named/i.test(w)) return null;   // name-matching searches: left to the old message
   // an archetype or name in quotes ("Gravekeeper's" monster): the card's name must contain it (R-1210, Zack picked option C 2026-12-05)
@@ -477,6 +480,19 @@ const nameFor = (c, p) => hidFrom(c, p) ? (c.zone === 'm' ? 'Face-down monster' 
 // " targeting X" for the response question: the target the player can see (a face-down card is "a Set card")
 const tgtWords = (g, L) => { const t = (L.t || []).filter(Boolean); if (!t.length) return ''; const nm = c => (c.pos === 'set' || c.pos === 'fdd' || c.faceDown) ? 'a Set card' : E.name(c); const n = [...new Set(t.map(nm))]; return ' targeting ' + (n.length > 2 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n.join(' and ')); };
 const note = (g, n) => { if (g.hooks && g.hooks.note) g.hooks.note(g, n); };
+/* the yes/no for an optional trigger comes with only the system "activate?" string (221), so it read "Activate X's effect?" and never said
+ which effect: Black Luster Soldier - Envoy of the Beginning's second attack shares one use a turn with its banish, so a player needs to know
+ (a player's report R-1343, 2026-12-07). When the card's own script has exactly one optional trigger with a description, that is the one being
+ asked about: name it. Guard EY1 in tests/nofind.mjs. */
+const TRIGDESC = new Map();
+function trigDesc(code) {
+  if (!code) return ''; if (TRIGDESC.has(code)) return TRIGDESC.get(code);
+  const src = scriptReader('c' + code + '.lua') || ''; const found = [];
+  for (const chunk of src.split(/Effect\.CreateEffect\(/).slice(1)) {
+    const body = chunk.split(/\n\s*(?:c:RegisterEffect|Duel\.RegisterEffect)\(/)[0];
+    if (!/EFFECT_TYPE_TRIGGER_O/.test(body)) continue; const k = body.match(/SetDescription\(aux\.Stringid\(id,\s*(\d+)\)\)/); if (k) found.push(+k[1]); }
+  const out = found.length === 1 ? desc(code, (BigInt(code) << 20n) | BigInt(found[0])) : ''; TRIGDESC.set(code, out); return out;
+}
 function desc(code, d) {   // an effect's description string (str1..str16 of a card), or a system string
   if (d == null) return ''; const n = typeof d === 'bigint' ? d : BigInt(d); const cc = Number(n >> 20n), i = Number(n & 0xfffffn);
   if (cc) { const s = Y().S[cc] || Y().S[ourIdOrCode(cc)]; return (s && s[i]) || ''; }
@@ -755,7 +771,7 @@ function surface(g, m) {
         : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
       return ask(g, p, 'respond', text, out);
     }
-    case 'SELECT_EFFECTYN': { g.ipOk = false; if (g.eotD) return { type: RT.SELECT_EFFECTYN, yes: false }; /* an optional trigger after a hand-size discard can't activate */ /* a trigger off the summon ends Edison ignition priority, used or not */ const c = by(g, m); const s = desc(m.code, m.description); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
+    case 'SELECT_EFFECTYN': { g.ipOk = false; if (g.eotD) return { type: RT.SELECT_EFFECTYN, yes: false }; /* an optional trigger after a hand-size discard can't activate */ /* a trigger off the summon ends Edison ignition priority, used or not */ const c = by(g, m); const s = desc(m.code, m.description) || trigDesc(m.code); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
       return ask(g, p, 'yesno', s && !/^Choose/.test(s) ? `${c ? E.name(c) : 'Card'}: ${s}?` : `Activate ${c ? E.name(c) : 'the card'}'s effect?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }]); }
     case 'SELECT_YESNO': { add('y', { type: RT.SELECT_YESNO, yes: true }); add('n', { type: RT.SELECT_YESNO, yes: false }); const s = desc(0, m.description) || desc(Number(BigInt(m.description) >> 20n), m.description);
       // the core's own questions (system strings): a replay asks string 30 (found by a rulings check, 2026-12-01)
@@ -1207,6 +1223,13 @@ E.why = function (g, p, u, opts = {}) {
     if (st.opt) { add('once_per_turn'); return R; }
     const lp = txt.match(RULE_TEXT.lp); if (lp && P.lp < +lp[1]) add('cost_cant_pay', null, { what: 'lp', need: +lp[1], have: P.lp });
     const dc = txt.match(RULE_TEXT.discard); if (dc && /\bcost\b|discard[^.]*;|^discard/i.test(txt) && P.hand.length - (c.zone === 'hand' ? 1 : 0) < NUM(dc[1])) add('cost_cant_pay', null, { what: 'discard', need: NUM(dc[1]), have: P.hand.length - (c.zone === 'hand' ? 1 : 0) });
+    // Goat's Burning Land needs a Field Spell on the field (goatformat.com's ruling, scripts/goat/c504700043.lua): say so (a player's report,
+    // R-1351, 2026-12-07: the rules check said nothing was stopping it)
+    if (FMT === 'goat' && d.n === 'Burning Land' && !g.p.some(Q => Q.fz)) { add('field_spell_needed'); return R; }
+    // a cost that sends a face-up monster of one Type you control (Arcane Barrier: 'send this card and 1 face-up Spellcaster monster you control
+    // to the GY'): say that when you control none (a player's report, R-1350, 2026-12-07: the rules check said nothing was stopping it)
+    { const sm = txt.match(/send this card and (\d+|a|one|two) face-up ([A-Z][a-z]+(?:-Warrior)?)(?:-Type)? monsters? you control to the (?:GY|Graveyard)/);
+      if (sm) { const need = NUM(sm[1]), have = mine.filter(x => x.pos !== 'set' && ((D(x) || {}).r || '') === sm[2]).length; if (have < need) add('cost_cant_pay', null, { what: 'monster', race: sm[2], need, have }); } }
     if (R.length) return R;
     // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
     // Book of Life under Kycoo listed the opponent's field monsters as 'not the right kind')
@@ -1224,6 +1247,9 @@ E.why = function (g, p, u, opts = {}) {
     // this card"): name the lock, not the targets (a player's report, R-1307, 2026-12-06: Premature Burial after Scapegoat called the
     // Sheep Tokens and the opponent's monsters 'not the right kind')
     if (/(?:Special|Fusion) Summon/i.test(txt) && !/Special Summon this card/i.test(txt)) { for (const w of lock('no_special_summon')) add('no_special_summon', w.by); if (R.length) return R; }
+    // a card that draws when your Deck is too small (Pot of Avarice with an empty Deck): say that, not the targets (a player's report,
+    // R-1349, 2026-12-07: 'no card it can target' with 20 monsters in the GY; the Edison ruling: under 2 cards in the Deck, it can't be activated)
+    { const dm = txt.match(/(?:^|[;.,] *|then )draw (\d+|a|one|two|three) cards?/i); if (dm && !/your opponent draws|each player draws/i.test(txt)) { const need = NUM(dm[1]) || 1; if ((P.deck || []).length < need) { add('deck_short', null, { need, have: (P.deck || []).length }); return R; } } }
     { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }   // a player's report, R-1323, 2026-12-07: Pot of Avarice with too few monsters in the GY called the field monsters 'not the right kind'
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));

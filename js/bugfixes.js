@@ -6,6 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 191, date: 'Dec 6, 2026', items: [
+      { cards: ['Home screen'], group: 'Screens', bug: 'With Windows animation effects turned off, the home screen TV stayed on one monster.', fix: 'The home screen TV now changes monsters even with animation effects off.', dc: 'Home screen TV changes monsters with animation effects off' },
+      { cards: ['Allure of Darkness'], bug: 'The computer played Allure of Darkness with no DARK monster in hand to banish.', fix: 'It only plays it with a DARK monster to banish.' },
+      { cards: ['Thousand-Eyes Restrict', 'Book of Moon'], bug: 'The computer stalled when its own card stopped a winning attack, so the duel went on for turns.', fix: 'It clears the way, like using Book of Moon on its own Thousand-Eyes Restrict, and finishes the duel.' },
+      { cards: ['Computer'], bug: 'Against a lone face-down monster, the computer turtled up instead of attacking.', fix: 'It attacks when it is safe to.' },
       { cards: ['Skill Drain'], bug: 'The computer Flip Summoned its Flip monsters while Skill Drain was face-up, so their effects did nothing.', fix: 'It no longer Flip Summons them while Skill Drain is face-up.' },
       { cards: ['Exodia the Forbidden One', 'Right Arm of the Forbidden One'], bug: 'The computer Normal Summoned Exodia pieces it needed in hand to win.', fix: 'It keeps its Exodia pieces in hand while all five are still in its hand or Deck.' },
       { cards: ['Limiter Removal'], bug: 'The computer played Limiter Removal when it changed nothing.', fix: 'It only uses Limiter Removal when it wins a battle or the duel.' },
@@ -21,6 +25,12 @@ export const BUGFIXES = [
       { cards: ['Computer'], bug: 'The computer attacked with its strongest monster first.', fix: 'It now attacks first with its weakest monster that still wins the battle, to draw out your Traps before its best monster goes in.' },
       { cards: ['Light mode'], bug: 'Some text on light screens was white or faint and hard to read, like the Duel log on the results screen and the Victory or Defeat bar on the Light table.', fix: 'Text on light screens is dark everywhere, and the duel review panel reads cleanly in dark mode.' },
       { cards: ['Light table'], bug: 'On phones with the Light table, a card\'s name and ATK/DEF in Read card printed dark on the dark card sheet and could barely be read.', fix: 'The card sheet keeps light text on every table.' },
+      { cards: ['Black Luster Soldier - Envoy of the Beginning'], bug: 'After it destroyed a monster, the game asked to activate its effect without saying which one, and its two effects share one use a turn.', fix: 'The question now names the effect: attack again.' },
+      { cards: ['Arcane Barrier'], bug: 'With no Spellcaster on your field, the rules check said nothing was stopping its draw effect.', fix: 'It now says the cost needs a face-up Spellcaster you control.' },
+      { cards: ['Burning Land'], bug: 'In Goat, the rules check said nothing was stopping Burning Land when there was no Field Spell out.', fix: 'It now explains the Goat ruling: it needs a Field Spell on the field.' },
+      { cards: ['Pot of Avarice'], bug: 'With an empty Deck, the rules check said Pot of Avarice had no card to target.', fix: 'It now says the real reason: it draws 2, so your Deck needs at least 2 cards.' },
+      { cards: ['Best of three'], bug: 'On phones, the current phase label in the middle strip could sit on top of the match score.', fix: 'In a match the phase labels now leave room, so both scores stay clear.' },
+      { cards: ['Shining Angel'], bug: 'When a card like Fossil Dyna Pachycephalo stopped Special Summons, Shining Angel said it found no valid card in your Deck and showed it.', fix: 'It now names the card stopping the Summon.' },
       { cards: ['Sealed'], bug: 'On computers, Build your deck and Auto build in Sealed could open My decks instead of the Sealed deck builder.', fix: 'They always open the Sealed deck builder.' },
       { cards: ['Future Fusion'], bug: 'When Future Fusion Special Summoned its Fusion Monster two turns later, the game said it found no valid card and showed your Deck.', fix: 'The summon goes through with no message and your Deck stays hidden.' },
       { cards: ['Mystery deck'], bug: 'On computers, the Mystery deck\'s category buttons (Top 5, Competitive, Rogue and the rest) couldn\'t be clicked, so the categories stayed stuck.', fix: 'Every category button works again.' },
