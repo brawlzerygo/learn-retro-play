@@ -6,6 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 191, date: 'Dec 6, 2026', items: [
+      { cards: ['Return from the Different Dimension'], bug: 'The CPU let its Set Return from the Different Dimension be destroyed by Heavy Storm instead of chaining it.', fix: 'The CPU chains it before it is destroyed when the monsters it brings back are worth it.' },
+      { cards: ['Night Assailant'], bug: 'Discarding Night Assailant could not return another Night Assailant from your Graveyard.', fix: 'It returns any Flip monster except itself, so the other copy comes back.' },
+      { cards: ['Fusilier Dragon, the Dual-Mode Beast'], bug: 'With monsters on your field, its Normal Summon button read Tribute Summon, so it looked like it needed Tributes.', fix: 'Monsters that can be Normal Summoned without Tributing now read Normal Summon.' },
+      { cards: ['Debris Dragon'], bug: 'When the computer\'s effect targeted a card in the Graveyard, like Debris Dragon\'s, the Target line said your Set card.', fix: 'It names the Graveyard card it targets.' },
       { cards: ['Home screen'], group: 'Screens', bug: 'With Windows animation effects turned off, the home screen TV stayed on one monster.', fix: 'The home screen TV now changes monsters even with animation effects off.', dc: 'Home screen TV changes monsters with animation effects off' },
       { cards: ['Allure of Darkness'], bug: 'The computer played Allure of Darkness with no DARK monster in hand to banish.', fix: 'It only plays it with a DARK monster to banish.' },
       { cards: ['Thousand-Eyes Restrict', 'Book of Moon'], bug: 'The computer stalled when its own card stopped a winning attack, so the duel went on for turns.', fix: 'It clears the way, like using Book of Moon on its own Thousand-Eyes Restrict, and finishes the duel.' },
