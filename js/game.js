@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=759';
-import * as S from './sfx.js?v=759';
-import * as FX from './fx.js?v=759';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=759';
-import { NOTES, verLabel } from './notes.js?v=759';
-import { BUGFIXES } from './bugfixes.js?v=759';
-import { paintMenuBg } from './menubg.js?v=759';
-import { initAccount, account as ACCT } from './account.js?v=759';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=759';
-import { welcome } from './welcome.js?v=759';
+import { Table } from './table.js?v=760';
+import * as S from './sfx.js?v=760';
+import * as FX from './fx.js?v=760';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=760';
+import { NOTES, verLabel } from './notes.js?v=760';
+import { BUGFIXES } from './bugfixes.js?v=760';
+import { paintMenuBg } from './menubg.js?v=760';
+import { initAccount, account as ACCT } from './account.js?v=760';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=760';
+import { welcome } from './welcome.js?v=760';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -431,7 +431,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=759' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=760' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -3067,7 +3067,9 @@ let table = null, camData = null, D = null; // D: the duel's client state
 const CAMS = {};
 async function ensureTable() {
   if (table) return;
-  await makeTable();
+  /* the first board of a visit goes through the same retry as a rebuild: a browser that refuses a 3D context once ("Error creating WebGL
+     context") threw out of startDuel and left a dead duel screen (a player's report R-1360, 2026-12-08: "the game keeps crashing") */
+  await makeTableRetry();
 }
 async function makeTable() {
   const key = MOBILE && !LAND ? 'shop-m' : 'shop';
