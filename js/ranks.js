@@ -3,8 +3,8 @@
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS } from './xp.js?v=781&r=2';
-import { GI } from './xpicons.js?v=781';
+import { xpFor, xpLevel, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS } from './xp.js?v=782&r=2';
+import { GI } from './xpicons.js?v=782';
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -169,6 +169,11 @@ function resLayer() {
   o.classList.toggle('xv-duel', !!o.closest('#s-duel'));
   o.classList.toggle('xv-m', !!G.MOBILE); o.classList.toggle('xv-w', !G.MOBILE); return o;
 }
+/* Space, Enter or Esc closes the XP card onto the board, and the key does nothing else (a Discord report, 2026-12-09: the first Space
+   should close it, not slip past it to the next screen) */
+document.addEventListener('keydown', e => { if (![' ', 'Spacebar', 'Enter', 'Escape'].includes(e.key) || (e.target.closest && e.target.closest('input, textarea'))) return;
+  const o = document.querySelector('#xvRes'); if (!o || o.hidden || o.dataset.done || !o.isConnected) return;
+  e.preventDefault(); e.stopImmediatePropagation(); G.S.play && G.S.play('click'); o.hidden = true; o.dataset.done = '1'; }, true);
 function paint(host, d, r, before, state) {
   if (host) { host.hidden = true; host.innerHTML = ''; }
   const o = resLayer(); if (!o) return;

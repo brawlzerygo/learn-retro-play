@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=781';
-import * as S from './sfx.js?v=781';
-import * as FX from './fx.js?v=781&r=2';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=781';
-import { NOTES, N192, verLabel } from './notes.js?v=781&r=3';
-import { BUGFIXES } from './bugfixes.js?v=781';
-import { paintMenuBg } from './menubg.js?v=781';
-import { initAccount, account as ACCT } from './account.js?v=781&r=3';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=781&r=26';
-import { welcome } from './welcome.js?v=781';
+import { Table } from './table.js?v=782';
+import * as S from './sfx.js?v=782';
+import * as FX from './fx.js?v=782&r=2';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=782';
+import { NOTES, N192, verLabel } from './notes.js?v=782&r=3';
+import { BUGFIXES } from './bugfixes.js?v=782';
+import { paintMenuBg } from './menubg.js?v=782';
+import { initAccount, account as ACCT } from './account.js?v=782&r=3';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=782&r=27';
+import { welcome } from './welcome.js?v=782';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -443,7 +443,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=781&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=782&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -4813,6 +4813,8 @@ function markPiles(by) {
 }
 $('#prompt').addEventListener('click', e => { const b = e.target.closest('[data-pv]'); if (!b || !D) return; e.stopPropagation(); pileView(0, b.dataset.pv); });
 function promptIdle(pr) {
+  if (D.tp === 0 && D.view) D.idleHand = new Set((D.view.p[0].hand || []).filter(Boolean).map(c => c.u));   // the hand as it was at your last free action (End Phase draws, R-1413)
+  if (D.tp === 0) D.idleActs = new Set(pr.opts.filter(o => /^a:/.test(o.key)).map(o => o.key));   // what you could activate at your last free action (R-1432)
   if (D.mute && D.mute.at !== muteAt()) D.mute = null; muteChip(); if (V192) setTimeout(() => chainTour('chain'), 600);
   /* a free action means nothing is happening: every attack and target mark goes (a player's report, 2026-12-03: "Targeting is a bit too
      residual... the last thing to be targeted lasts until the next thing is targeted"); marks show only while an effect or attack is live */
@@ -4901,11 +4903,17 @@ function promptRespond(pr) {
   /* Ignition priority (R-1399, 2026-12-08): right after your own summon you may use a monster's Ignition effect before your opponent can respond
      (Goat rule 4 in engine-ygo/GOAT_RULES.md, Edison's ignition priority too). An Ignition effect can't be used later as a response, so Auto
      keeps this window whenever a monster effect is on offer (Chaos Sorcerer before Raigeki Break); Spells and Traps can still be chained later. */
-  const prio = /^You summoned\. Use an effect before/.test(pr.text || '') && pr.opts.some(o => o.key !== 'pass' && !/^(spell|trap)$/.test((rec(D.fmt, o.id) || {}).k || 'spell'));
+  const prio = /^You summoned\. Use an effect before/.test(pr.text || '') && pr.opts.some(o => o.key !== 'pass' && !/^(spell|trap)$/.test((rec(D.fmt, o.id) || {}).k || 'spell'))
+    /* a Set card that only became usable because of this summon (Torrential Tribute on your own summon, a player's report R-1432, 2026-12-09):
+       if you pass here and your opponent passes, the window is gone, so Auto keeps it */
+    || (/^You summoned\. Use an effect before/.test(pr.text || '') && D.idleActs && pr.opts.some(o => /^a:/.test(o.key) && !D.idleActs.has(o.key)));
   // Auto: never after your own plays; on the computer's turn only when it summons, attacks or activates, plus its Battle Phase and End Phase
   /* an optional trigger waiting to activate (Treeborn Frog and Sinister Serpent in the Standby Phase, a Gladiator Beast tag-out, Red-Eyes Wyvern in
      the End Phase, Dupe Frog sent to the GY) is always asked: Auto passed these windows when nothing was on the chain (players' reports R-1409 to R-1425, 2026-12-09) */
-  if (!AUTO && !reopen && !held && !pr.trig && !pr.tstep && ((CH === 'auto' && quiet && !prio && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
+  /* your own End Phase: a card you drew after your last free action (Super Rejuvenation's draw, a third copy) is asked about, since you never
+     had a chance to use it (a player's report R-1413, 2026-12-09: Auto passed the End Phase window with the new Super Rejuvenation) */
+  const freshCard = D.tp === 0 && D.phase === 'end' && D.idleHand && pr.opts.some(o => o.u != null && !D.idleHand.has(o.u) && (D.view.p[0].hand || []).some(c => c && c.u === o.u));
+  if (!AUTO && !reopen && !held && !pr.trig && !pr.tstep && !freshCard && ((CH === 'auto' && quiet && !prio && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   if (pr.minor && SET.autoPass !== false && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   /* Don't ask again this turn (a player's video, 2026-12-03: Super Rejuvenation asked at every chance; "hover the card, mute interaction"):
      cards muted on the bar are not offered again until the turn ends; a window where every option is muted passes by itself */
@@ -5704,6 +5712,9 @@ function duelMenu() {
   const rows = () => SETROWS.map((r, i) => [r, i]).filter(([r]) => !r.open).map(([r, i]) => { const v2 = SET[r.k] != null ? SET[r.k] : r.vals[0];
     const val = r.blocks ? `<span class="blocks">${r.vals.slice(1).map(x => `<i class="${x <= v2 ? 'f' : ''}"></i>`).join('')}</span><span class="vn">${v2}</span>` : `<span class="vt">${capV(r.lab(v2))}</span>`;
     return `<div class="vrow${r.short ? ' hasub' : ''}" data-i="${i}"><span>${r.name}${r.short ? `<small class="vsub">${esc(r.short)}</small>` : ''}</span><span class="dots"></span><span class="val"><span class="arr" data-d="-1"><svg><use href="#i-tl"/></svg></span>${val}<span class="arr" data-d="1"><svg><use href="#i-tr"/></svg></span></span></div>`; }).join('');
+  // the same Dark mode switch as the home screen's key, as the first Settings row (it recolors the menus, this menu and the duel's pop-ups)
+  const dkRow = () => { const on = document.documentElement.classList.contains('skdark');
+    return `<div class="vrow hasub" data-dkrow><span>Dark mode<small class="vsub">Dark menus and pop-ups. The same switch as the home screen's key.</small></span><span class="dots"></span><span class="val"><span class="arr"><svg><use href="#i-tl"/></svg></span><span class="vt">${on ? 'On' : 'Off'}</span><span class="arr"><svg><use href="#i-tr"/></svg></span></span></div>`; };
   const main = () => { if (D && D.practice) return prMenu(dl); dl.innerHTML = `<h3 class="disp">Menu</h3><div class="opts">
       <button class="gb wide pri" data-a="resume"><span class="lbl">Resume</span><span class="key">Esc</span><span class="shine"></span></button>
       ${MOBILE && V192 && hintLimit() !== 0 ? `<button class="gb wide" data-a="hint"${hintsLeft() ? '' : ' disabled'}><svg><use href="#i-bulb"/></svg><span class="lbl">Hint${hintLimit() === Infinity ? '' : ` (${hintsLeft()} left)`}</span><span class="shine"></span></button>` : ''}
@@ -5715,9 +5726,10 @@ function duelMenu() {
       <button class="gb wide" data-a="restart"><svg><use href="#i-redo"/></svg><span class="lbl">Restart duel</span><span class="shine"></span></button>
       ${inMatch() ? `${MATCH.score[1] < 1 ? `<button class="gb wide" data-a="giveup"><span class="lbl">Concede game ${MATCH.games.length + 1}, go to game ${MATCH.games.length + 2}</span><span class="shine"></span></button>` : ''}<button class="gb wide" data-a="giveupm"><span class="lbl">Concede the match</span><span class="shine"></span></button>` : '<button class="gb wide" data-a="giveup"><span class="lbl">Give up the duel</span><span class="shine"></span></button>'}
       <button class="gb wide" data-a="home"><svg><use href="#i-home"/></svg><span class="lbl">Quit to main menu</span><span class="shine"></span></button></div>`; };
-  const settings = () => { const ps = dl.querySelector('.pset'), st = ps ? ps.scrollTop : 0; dl.innerHTML = `<h3 class="disp">Settings</h3><div class="pset">${rows()}</div><div class="btns"><button class="gb" data-a="back"><svg><use href="#i-back"/></svg>Back<span class="shine"></span></button>${TOUCH ? '' : '<button class="gb" data-a="keys">Duel keys<span class="shine"></span></button>'}</div>`; const p2 = dl.querySelector('.pset'); if (p2) p2.scrollTop = st; };
+  const settings = () => { const ps = dl.querySelector('.pset'), st = ps ? ps.scrollTop : 0; dl.innerHTML = `<h3 class="disp">Settings</h3><div class="pset">${dkRow()}${rows()}</div><div class="btns"><button class="gb" data-a="back"><svg><use href="#i-back"/></svg>Back<span class="shine"></span></button>${TOUCH ? '' : '<button class="gb" data-a="keys">Duel keys<span class="shine"></span></button>'}</div>`; const p2 = dl.querySelector('.pset'); if (p2) p2.scrollTop = st; };
   main(); $('#layer').append(v, dl); v.onclick = closeDuelMenu;
   dl.onclick = async e => {
+    if (e.target.closest('[data-dkrow]')) { dkToggle(); return settings(); }   // Dark mode on or off from the duel's Settings (a player's report, 2026-12-09)
     const ar = e.target.closest('[data-d]'), row = e.target.closest('[data-i]');
     if (ar && row) { changeSetting(+row.dataset.i, +ar.dataset.d); return settings(); }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
@@ -6413,11 +6425,20 @@ function stBoxes() {
 
 /* ---------- results ---------- */
 async function endDuel(over) {
+  /* between games of a match (a Discord report, 2026-12-09: after losing game 2 the results read DEFEAT with Home beside "Side for game 3", like
+     the match was over): the screen says which game it was and that the match goes on, Change decks is hidden (it would drop the match), and the
+     match is saved, so Home keeps it under Continue */
+  const midM = !!(MATCH && !RP && !MATCH.done && !MATCH.pr);
+  { const cd = $('#s-results [data-go="deck"]'); if (cd) cd.hidden = midM; }
+  if (midM) try { localStorage.setItem(RESUME_K, JSON.stringify({ kind: 'side', at: Date.now(), v: NOTES[0].v, fmt: MATCH.fmt, you: MATCH.you, cpu: MATCH.cpu, match: MATCH })); } catch (e) {}
   if (!D || D.over) return; if (RP) { D.over = over; clearInteract(); setPrompt(null); return rpEndCard(); }   // a replay reached its end: no result, nothing saved
   D.over = over; duelLive(false); clearResume(); clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
   if (over.restart) { if (!RP) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: 'loss', turns: D.turn }); try { recordMatch(over, null); } catch (e) { console.error(e); }
     return startDuel(null, restartSetup()); }
   if (D.mystery) { D.mystery = false; $('#whoOp').textContent = 'Computer · ' + D.cpuDeck.name; $('#emOp').style.backgroundImage = `url(${artUrl(posterId(D.fmt, D.cpuDeck))})`; toast(`The mystery deck was ${D.cpuDeck.name}.`); }
+    /* each duel gets its own XP card: an earlier duel's card (already closed, or painted onto the results screen after the player moved on)
+       was found first and blocked every later one, so the 2nd and 3rd games of a match showed no XP (a Discord report, 2026-12-09) */
+    document.querySelectorAll('#xvRes').forEach(x => x.remove());
   const win = over.winner === 0; if ((SET.music ?? 50) > 0 && !SET.muted) S.music(win ? 'win' : 'lose'); else S.play(win ? 'win' : 'lose');   // 1.90: the music's sting, or the old sound with music off
   if (MATCH && !RP && (!D.rewound || MATCH.pr)) { if (over.winner === 0 || over.winner === 1) MATCH.score[over.winner]++; MATCH.games.push({ w: over.winner, turns: D.turn, first: D.first }); MATCH.lastW = over.winner;
     if (D.concedeMatch) MATCH.score[1] = 2;   // Concede the match (a player's ask, 2026-12-09: concede a game or the whole match)
@@ -6429,7 +6450,7 @@ async function endDuel(over) {
   await sleep(500);
   const st = D.stats, lpYou = D.lp[0];
   $('#resHero').className = 'res-hero' + (win ? '' : ' lose');
-  $('#resHero').innerHTML = `<div class="cap mute" style="font-size:18px">Turn ${D.turn} · ${D.fmt === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}</div><div class="disp">${MATCH && MATCH.done && !RP ? (MATCH.score[0] > MATCH.score[1] ? 'Match won' : 'Match lost') : win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat'}</div><p>${MATCH && !RP ? `Best of three · You ${MATCH.score[0]}–${MATCH.score[1]} · ` : ''}${esc(whyText(over, win))}</p>`;
+  $('#resHero').innerHTML = `<div class="cap mute" style="font-size:18px">Turn ${D.turn} · ${D.fmt === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}</div><div class="disp">${MATCH && MATCH.done && !RP ? (MATCH.score[0] > MATCH.score[1] ? 'Match won' : 'Match lost') : midM ? `Game ${MATCH.games.length} ${win ? 'won' : over.winner === -1 ? 'drawn' : 'lost'}` : win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat'}</div><p>${MATCH && !RP ? `Best of three · You ${MATCH.score[0]}–${MATCH.score[1]} · ` : ''}${midM ? `<b>The match goes on: game ${MATCH.games.length + 1} is next.</b> ` : ''}${esc(whyText(over, win))}</p>`;
   const tiles = [[lpYou, 'Life Points left'], [st.biggest, 'Biggest hit'], [st.destroyed, "Computer's cards destroyed"], [D.turn, 'Turns'], [st.summons, 'Summons'], [st.chains, 'Cards activated']];
   $('#resTiles').innerHTML = tiles.map(([n, l]) => `<div class="tile pn"><div class="n disp">${n}</div><div class="l">${l}</div></div>`).join('');
   { const xb = $('#resXp'); xb.hidden = true; xb.innerHTML = ''; D.xpf = null;
@@ -6537,6 +6558,7 @@ function matchChip() {
 // between games: the computer sides (AI.side in the duel host), then you side and the loser picks who goes first
 async function sideScreen() {
   const M = MATCH; if (!M) return; M.game = M.games.length + 1;
+  document.querySelectorAll('#xvRes').forEach(x => { x.hidden = true; x.dataset.done = '1'; });   // siding for the next game closes the XP card (a Discord report, 2026-12-09)
   const cs = await new Promise(res => { sideWait = res; W.postMessage({ type: 'side', main: M.cpu.main, side: M.cpu.side || [], extra: M.cpu.extra, fmt: M.fmt, game: M.game, won: M.lastW === 1 }); setTimeout(() => { if (sideWait === res) { sideWait = null; res(null); } }, 4000); });
   if (cs && cs.main && cs.main.length === M.cpu.main.length) { M.cpu.main = cs.main; M.cpu.side = cs.side; }
   try { localStorage.setItem(RESUME_K, JSON.stringify({ kind: 'side', at: Date.now(), v: NOTES[0].v, fmt: M.fmt, you: M.you, cpu: M.cpu, match: M })); } catch (e) {}
@@ -6613,7 +6635,7 @@ function postDuelBar(res, win) {
   const old = $('#postBar'); if (old) old.remove();
   const b = document.createElement('div'); b.className = 'pn postbar' + (win ? '' : ' lose'); b.id = 'postBar';
   const mx = MATCH && !RP, next = mx && !MATCH.done;
-  b.innerHTML = `<div class="pbt"><small>${mx ? `Game ${MATCH.games.length} · You ${MATCH.score[0]}–${MATCH.score[1]}` : 'Duel over'}</small><b class="disp">${mx && MATCH.done ? (MATCH.score[0] > MATCH.score[1] ? 'Match won' : 'Match lost') : esc(res)}</b></div><div class="pbk"><button class="gb sm" data-p="log"><svg><use href="#i-log"/></svg>Duel log<span class="shine"></span></button>${D && D.rewindOk !== false && !mx ? '<button class="gb sm" data-p="rew"><svg><use href="#i-undo"/></svg>Rewind<span class="shine"></span></button>' : ''}${next ? '<button class="gb sm" data-p="res">Results<span class="shine"></span></button><button class="gb sm pri" data-p="side">Side for game ' + (MATCH.games.length + 1) + '<svg><use href="#i-tr"/></svg><span class="shine"></span></button>' : '<button class="gb sm pri" data-p="res">See results<svg><use href="#i-tr"/></svg><span class="shine"></span></button>'}</div>`;
+  b.innerHTML = `<div class="pbt"><small>${mx ? `Game ${MATCH.games.length} · You ${MATCH.score[0]}–${MATCH.score[1]}` : 'Duel over'}</small><b class="disp">${mx && MATCH.done ? (MATCH.score[0] > MATCH.score[1] ? 'Match won' : 'Match lost') : next ? `Game ${MATCH.games.length} ${win ? 'won' : res === 'Draw' ? 'drawn' : 'lost'}` : esc(res)}</b></div><div class="pbk"><button class="gb sm" data-p="log"><svg><use href="#i-log"/></svg>Duel log<span class="shine"></span></button>${D && D.rewindOk !== false && !mx ? '<button class="gb sm" data-p="rew"><svg><use href="#i-undo"/></svg>Rewind<span class="shine"></span></button>' : ''}${next ? '<button class="gb sm" data-p="res">Results<span class="shine"></span></button><button class="gb sm pri" data-p="side">Side for game ' + (MATCH.games.length + 1) + '<svg><use href="#i-tr"/></svg><span class="shine"></span></button>' : '<button class="gb sm pri" data-p="res">See results<svg><use href="#i-tr"/></svg><span class="shine"></span></button>'}</div>`;
   $('#layer').appendChild(b);
   b.onclick = e => { const k = e.target.closest('[data-p]'); if (!k) return; const a = k.dataset.p;
     if (a === 'log') { $('#tLog').onclick(); } if (a === 'rew') rewindPick(); if (a === 'res') goResults(); if (a === 'side') { b.remove(); const l = $('#logp'); if (l) l.remove(); sideScreen(); } };

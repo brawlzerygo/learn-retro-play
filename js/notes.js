@@ -31,6 +31,7 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Side decking asks before you leave with cards picked but not swapped.', noshot: 'a confirm prompt' },
     { t: 'Scroll the card text panel from anywhere on the board, without moving onto it.', noshot: 'scroll behavior', has: 'web' },
     { t: 'Deck pictures for Spells and Traps show the art only, and phones open a deck from My decks on its deck list.', noshot: 'small picture fix' },
+    { t: 'Dark mode can be turned on or off from Settings during a duel.', noshot: 'a settings switch' },
     { t: 'Deck descriptions can be up to 500 characters and keep their line breaks.', noshot: 'text limit change, nothing new to picture' },
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
