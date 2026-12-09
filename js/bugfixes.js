@@ -6,10 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 192, date: 'Dec 8, 2026', items: [
-      { cards: ['Phase bar'], group: 'Duels', bug: 'After you tapped End on the phase bar, your next turn could end by itself right after Main Phase 1.', fix: 'A phase jump now only lasts for the turn you made it in.' },
+      { cards: ['Phase bar'], group: 'Duels', bug: 'After you tapped End on the phase bar, your next turn could end by itself right after Main Phase 1.', fix: 'Your turn no longer ends by itself, and only you end your turn or change phases.' },
       { cards: ['Deck picker'], group: 'Screens', bug: 'On phones, the deck list and Pick a deck button stopped short of the bottom bar, leaving an empty gap.', fix: 'The list and buttons now reach the bottom bar again.' },
       { cards: ['Updates'], group: 'Screens', bug: 'Opening the game onto an older copy restarted it on its own, which could play the intro twice or skip the version pop-up.', fix: 'The game now shows a New version ready pop-up with a Restart button instead, on every device.' },
-      { cards: ['Music'], group: 'Sound', bug: 'On phones, two songs could play at once after a track ended.', fix: 'The next song now takes over cleanly, even when the phone slows the game down in the background.' },
+      { cards: ['Music'], group: 'Sound', bug: 'Music could play twice, or start as soon as the game opened.', fix: 'Music now starts on your first tap and plays one song at a time.' },
       { cards: ['Screen tours'], group: 'Screens', bug: 'The New to Learn Retro tour could come back every time you opened the game, even after you skipped it.', fix: 'Each screen tour now shows once, whether you skip it or go through it. Settings, Screen tours plays them again.' },
       { cards: ['Version pop-up'], group: 'Screens', bug: 'Signed in on a phone, the 1.92 pop-up could vanish before you saw it, when the game restarted to load your account.', fix: 'The game now waits until the pop-up is closed before it restarts.' },
       { cards: ['Chaos Emperor Dragon - Envoy of the End'], group: 'Rules check', bug: 'In Goat, the rules check said Chaos Emperor Dragon needed 2 Tributes, even though it can only be Special Summoned, and did not name the card stopping it.', fix: 'It now says it can only be Special Summoned and names the card in the way, like Jowgen the Spiritualist.' },
