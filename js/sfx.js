@@ -90,7 +90,10 @@ export function play(name, o = {}) {
     const s = c.createBufferSource(); s.buffer = n; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = name === 'hit' || name === 'destroy' ? 900 : 2600; s.connect(f); f.connect(g); s.start(t);
   } else { const o2 = c.createOscillator(); o2.type = type; o2.frequency.setValueAtTime(f0, t); o2.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len); o2.connect(g); o2.start(t); o2.stop(t + len + .02); }
 }
-export function unlock() { const c = ac(); if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') { const go = () => music(mWant); if (c.state === 'running') go(); else c.resume().then(go).catch(() => {}); } }
+/* music never starts before the player's first tap or key, even where the phone or browser would allow it (Zack, 2026-12-08: "the way the game
+   has ALWAYS been is music doesnt start until you click something. one track. not multiple."). Replaces the Dec 5 start-on-open. */
+let tapped = false;
+export function unlock() { tapped = true; const c = ac(); if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') { const go = () => music(mWant); if (c.state === 'running') go(); else c.resume().then(go).catch(() => {}); } }
 
 /* ---------- Music (1.90; playlists since the 1.90 hotfix): menu, duel and tense playlists, and win and lose stings.
    Zack (Dec 5): the single loop "tails off and then just restarts the same song"; he wants "a good handful of tracks... that cycle through
@@ -127,7 +130,7 @@ for (const ev of ['pagehide', 'beforeunload']) addEventListener(ev, () => silenc
 addEventListener('pageshow', e => { if (e.persisted && ctx && ctx.state === 'closed') { ctx = null; mOut = null; } });
 document.addEventListener('visibilitychange', () => { if (!ctx) return;
   if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
-  else if (ctx.state !== 'running') ctx.resume().then(() => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); }).catch(() => {}); });
+  else if (tapped && ctx.state !== 'running') ctx.resume().then(() => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); }).catch(() => {}); });
 function mnode() { const c = ac(); if (!mOut) { mOut = c.createGain(); mOut.gain.value = muted ? 0 : mvol * .9; mOut.connect(c.destination); } return c; }
 const mfile = name => PL[name] ? PL[name][mpos[name] % PL[name].length] : MUS[name];
 const mnext = name => PL[name][(mpos[name] + 1) % PL[name].length];
@@ -149,8 +152,8 @@ export function loadMusic() {
   // the first menu track first, so the first tap starts it at once; where the browser allows sound before a tap (returning Chrome
   // visitors, the installed app), it starts on its own (Zack, Dec 5: menu music "starts like right when the game opens")
   mLoading = mload(mfile(mWant && PL[mWant] ? mWant : 'menu')).then(() => {
-    const c = mnode(), go = () => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); };
-    if (c.state !== 'running') c.resume().then(go).catch(() => {}); else go();
+    const c = mnode(), go = () => { if (tapped && mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); };
+    if (tapped) { if (c.state !== 'running') c.resume().then(go).catch(() => {}); else go(); }
   }).then(() => Promise.all([mload(MUS.win), mload(MUS.lose)]));
   return mLoading;
 }
@@ -188,7 +191,7 @@ function mchain(x) {
 // music('menu' | 'duel' | 'tense' | null): crossfade to that playlist; 'win' / 'lose' stop the music and play the sting once
 export function music(name, fade = 1) {
   mWant = name;
-  if (!ctx || ctx.state !== 'running') return;   // before the first tap: unlock() starts it
+  if (!tapped || !ctx || ctx.state !== 'running') return;   // before the first tap: unlock() starts it
   if (mCur && mCur.name === name) return;
   mnode();
   if (mCur) { if (PL[mCur.name]) mpos[mCur.name]++; clearTimeout(mTimer); mstop(mCur, fade); mCur = null; }
