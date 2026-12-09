@@ -18,7 +18,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     return { key: [title, acct, fs].join('|'), html: m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
-        <div class="mz-hr" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>` };
+        <div class="mz-hr" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>` };
   }
   // one overlay per screen, redrawn only when what it shows changes
   function layer(s, state, html) {
@@ -45,11 +45,13 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     let name = ''; if (nameEl) { const c = nameEl.cloneNode(true); c.querySelectorAll('.vtip').forEach(x => x.remove()); name = c.textContent.trim(); }
     const desc = s.querySelector('#setDesc')?.innerHTML || '', th = L.querySelector('.bthumb'), img = th ? th.style.backgroundImage.replace(/-s(\.jpg)/, '$1') : '';
     const tk = s.querySelector('.ticker .tk'), note = tk ? ([...tk.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).pop()?.textContent.trim() || '') : '';
-    const d = layer(s, [m, m ? H : 0, h.key, name, desc, img].join('~'), () => {
+    /* 1.92 (mockups/home-192): inside Profile on computers, the TV and its cards move into Profile's pane, the TV a little shorter so nothing is cut off */
+    const inp = !m && s.classList.contains('inpf'), X = inp ? 382 : 40, Y = inp ? 200 : 140, TH = inp ? 838 : 880, SX = inp ? 1642 : 1320;
+    const d = layer(s, [m, m ? H : 0, h.key, name, desc, img, inp].join('~'), () => {
       if (m) { const th2 = Math.max(340, H - 142), sh = th2 - 40 - 30;   /* phones: no description sheet under the TV; the description is a line under the picked row (round 8) */
         return h.html + `<div class="tv" style="${px(10, 72, 370, th2)};border-radius:22px"><div class="bez" style="${px(12, 12, 346, th2 - 24)};border-radius:16px"></div><div class="scr" style="${px(20, 20, 330, sh)};background:#17110d;border-radius:14px"><div class="osd" style="left:16px;top:12px;font-size:13px">MENU</div></div>${tvc(0, 28, 20 + sh + 3, 314, 30, 1)}</div>`; }
-      return h.html + `<div class="tv" style="${px(40, 140, 1240, 880)}"><div class="bez" style="${px(22, 22, 1196, 836)}"></div><div class="scr" style="${px(38, 38, 1046, 804)};background:#17110d"><div class="osd" style="left:40px;top:30px">MENU</div><div class="osd pg" style="right:40px;top:30px;color:#ffb21f">SETTINGS</div></div>${tvc(1, 1084, 52, 118, 776, 0)}</div>
-        <div style="position:absolute;left:1320px;right:40px;top:140px;display:grid;gap:24px"><div class="sheet"><h3>${esc(name)}</h3><p>${desc}</p></div>
+      return h.html + `<div class="tv" style="${px(X, Y, 1240, TH)}"><div class="bez" style="${px(22, 22, 1196, TH - 44)}"></div><div class="scr" style="${px(38, 38, 1046, TH - 76)};background:#17110d"><div class="osd" style="left:40px;top:30px">MENU</div><div class="osd pg" style="right:40px;top:30px;color:#ffb21f">SETTINGS</div></div>${tvc(1, 1084, 52, 118, TH - 104, 0)}</div>
+        <div class="mzside" style="position:absolute;left:${SX}px;right:40px;top:${Y}px;display:grid;gap:24px"><div class="sheet"><h3>${esc(name)}</h3><p>${desc}</p></div>
           ${img ? `<div class="sheet"><h3>Table</h3><div style='height:230px;border-radius:8px;border:2px solid #2a1c12;background:${img} center/cover;margin-bottom:14px'></div><div class="k o" data-c="#setList .bchg">Change the board</div></div>` : ''}
           <div class="sheet"><div class="sm" style="font-weight:700;line-height:1.7">ARROWS · move and change<br>ENTER · open<br>ESC · back</div>${note ? `<div class="sm" style="margin-top:8px;line-height:1.5">${esc(note)}</div>` : ''}</div></div>`;
     });
@@ -67,9 +69,11 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   function stats() {   // the format keys: picked is cream, the rest dark (one key style, round 7, 2026-12-06)
     const s = document.getElementById('s-stats'), B = s && s.querySelector('#stBody'), F = s && s.querySelector('#stFmt'); if (!B || !F) return;
     const m = M(), h = head(s, m), keys = [...F.querySelectorAll('button')].map(b => ({ t: (b.querySelector('.lbl') || b).textContent.trim(), on: b.classList.contains('pri'), sel: b.dataset.f ? `#stFmt [data-f=${b.dataset.f}]` : '#stFmt .stbx', box: !b.dataset.f }));
-    const kh = sm => keys.map(k => `<div class="k ${sm ? 'sm ' : ''}${k.on ? 'cr' : 'd'}${k.box && sm ? ' ic' : ''}" data-c="${k.sel}"${k.box ? ' style="margin-left:auto" data-boxes aria-label="Choose the stat boxes"' : ''}>${k.box ? ic('cog') + (sm ? '' : esc(k.t)) : esc(k.t)}</div>`).join('');
-    const d = layer(s, [m, h.key, JSON.stringify(keys)].join('~'), () => m ? h.html + `<div style="position:absolute;left:16px;right:16px;top:70px;display:flex;gap:6px">${kh(1)}</div>` : h.html);
-    if (d && !m) { const hr = d.querySelector('.mz-hr'); if (hr) hr.insertAdjacentHTML('afterbegin', kh(0).replace(' style="margin-left:auto"', '')); }
+    const kh = sm => keys.map(k => `<div class="k ${sm ? 'sm ' : ''}${k.on ? 'cr' : 'd'}${k.box && sm ? ' ic' : ''}" data-c="${k.sel}"${k.box ? ' style="margin-left:auto" data-boxes aria-label="Choose the stat boxes"' : ''}>${k.box ? ic('filter') + (sm ? '' : esc(k.t)) : esc(k.t)}</div>`).join('');
+    /* 1.92 (mockups/home-192, settled with game-design Dec 7): inside Profile the format keys and Boxes sit in a slim row at the pane's top right */
+    const inp = !m && s.classList.contains('inpf');
+    const d = layer(s, [m, h.key, JSON.stringify(keys), inp].join('~'), () => m ? h.html + `<div class="stkrow" style="position:absolute;left:16px;right:16px;top:70px;display:flex;gap:6px">${kh(1)}</div>` : h.html + (inp ? `<div class="stkrow" style="position:absolute;right:40px;top:203px;display:flex;gap:10px">${kh(1).replace(' style="margin-left:auto"', '')}</div>` : ''));
+    if (d && !m && !inp) { const hr = d.querySelector('.mz-hr'); if (hr) hr.insertAdjacentHTML('afterbegin', kh(0).replace(' style="margin-left:auto"', '')); }
     B.querySelectorAll('.stbox').forEach(b => { const ph = b.querySelector('.ph'), tn = ph && [...ph.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (!tn) return; const t = tn.textContent.trim();
       if (BOXKIND[t] && b.dataset.mz !== BOXKIND[t]) b.dataset.mz = BOXKIND[t]; if (RELABEL[t]) tn.textContent = RELABEL[t]; });
     B.querySelectorAll('.sttab th, .sttiles .l').forEach(e => { if (e.children.length) return; const t = e.textContent.trim(); if (RELABEL[t]) e.textContent = RELABEL[t]; });

@@ -803,7 +803,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch
 @keyframes popOut{to{opacity:0;transform:translateY(10px) scale(.98)}}
 @keyframes fadeOut{to{opacity:0}}
 .mi,.gb,.vrow,.dk,.fmt{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .16s,color .16s,opacity .16s}
-@media (prefers-reduced-motion:reduce){.screen.on,.screen.leaving,.veil,.dlg,.dlist,.hintp,.logp,.amenu,.dial-menu,.czoom,.toast,.mydecks,.msheet{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.screen.on,.screen.leaving,.veil,.dlg,.dlist,.dkpop,.dkpopv,.dk3s,.psheet,.hintp,.logp,.amenu,.dial-menu,.czoom,.toast,.mydecks,.msheet{animation:none!important}}
 .mdtabs,.mdtools,.mdfoot{display:none}
 .a2hs{display:none}
 
@@ -1815,3 +1815,4 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 .amenu .whymbox .whymore svg{rotate:none;transform:rotate(90deg)}.amenu .whymbox.open .whymore svg{transform:rotate(-90deg)}
 /* a one-at-a-time pick window replaced after each pick shows up in place, no pop-in (Future Fusion, a player's report, 2026-12-06) */
 #layer .noanim{animation:none!important}
+#stage .screen.on.noin{animation:none!important}
