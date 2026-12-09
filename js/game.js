@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=776';
-import * as S from './sfx.js?v=776';
-import * as FX from './fx.js?v=776';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=776';
-import { NOTES, N192, verLabel } from './notes.js?v=776&r=3';
-import { BUGFIXES } from './bugfixes.js?v=776';
-import { paintMenuBg } from './menubg.js?v=776';
-import { initAccount, account as ACCT } from './account.js?v=776&r=3';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=776&r=26';
-import { welcome } from './welcome.js?v=776';
+import { Table } from './table.js?v=777';
+import * as S from './sfx.js?v=777';
+import * as FX from './fx.js?v=777';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=777';
+import { NOTES, N192, verLabel } from './notes.js?v=777&r=3';
+import { BUGFIXES } from './bugfixes.js?v=777';
+import { paintMenuBg } from './menubg.js?v=777';
+import { initAccount, account as ACCT } from './account.js?v=777&r=3';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=777&r=26';
+import { welcome } from './welcome.js?v=777';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -442,7 +442,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=776&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=777&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -4344,7 +4344,7 @@ function phGoOn(pr) { const g = D && D.phGo; if (!g) return false; const t = g.t
   if (g.turn !== D.turn) { D.phGo = null; return false; }
   if (!pr || pr.type !== 'idle' || D.tp !== 0 || D.phase === t || PH_ORDER.indexOf(D.phase) >= PH_ORDER.indexOf(t)) { if (pr) D.phGo = null; return false; }
   const k = phStep(t); if (!k) { D.phGo = null; return false; } if (D.phase === 'battle' || k === 'end') D.phGo = null;
-  setTimeout(() => { if (D && D.prompt === pr) send([k]); }, 120); return true; }
+  setTimeout(() => { if (D && D.prompt === pr) { D.byJump = true; try { send([k]); } finally { D.byJump = false; } } }, 120); return true; }
 /* Next phase (players' asks, Dec 5: Discord #suggestions "a next phase key" and in-game I-1231 "one button to move between phases"): one key
    (the right arrow by default, Settings > Duel keys) and one button under the phase dial move to the next phase on your turn: Main 1 to Battle
    (or End when there is no Battle Phase), Battle to Main 2, Main 2 to End. The dial's own menu still offers every phase you can go to */
@@ -4715,7 +4715,7 @@ function clearInteract() {
 }
 function setPrompt(pr) {
   if (D && D.tut) setTimeout(() => { if (D && D.tut && D.prompt === pr && !D.tut.narr) tutShow(pr); }, 80);
-  D.prompt = pr; if (pr && D.pkHold && !(pr.type === 'pick' && pr.oneAtATime)) pkDrop(); clearInteract();
+  D.prompt = pr; D.promptAt = performance.now(); if (pr && D.pkHold && !(pr.type === 'pick' && pr.oneAtATime)) pkDrop(); clearInteract();
   if (pr && pr.type === 'idle' && D.pendAtk) { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); arrowsOff('attack'); }   // the attack was stopped before the Damage Step (I-1369)
   if (phGoOn(pr)) return;
   if (pr && pr.type === 'respond') phaseTrack();   // the phase bar follows a response window too: it kept Battle while the window said Main Phase 1 was still being left (a player's videos, Dec 5)
@@ -5486,7 +5486,16 @@ function menuStats(u) {
 function nameOfU(u) { const h = D.disp.p[0].hand.find(x => x.u === u); const r = h ? rec(D.fmt, h.id) : null; if (r) return r.n; const c = findU(u); const r2 = c && rec(D.fmt, c.id); if (r2) return r2.n; for (const k of PILEKINDS) for (const x of D.view.p[0][k]) if (x.u === u) return (rec(D.fmt, x.id) || {}).n || 'card'; return 'this card'; }
 // the duel's own stats (damage, summons...) at each of your plays, so Rewind and Undo put them back too (a player's report, 2026-12-01)
 const statSnap = st => ({ ...st, mvp: new Map(st.mvp) });
+/* Only the player ends their turn or moves to the next phase (Zack, 2026-12-08: "turn changes should ALWAYS be initiated by the player"):
+   End turn, Battle Phase and End Battle Phase on your own turn go through only after a real tap, click or key press made since this
+   choice appeared, or a phase jump you made this turn (phGoOn). Anything else (a leftover jump, a stray timer, a future bug) is refused
+   and the choice stays open. tools/test_turnguard.mjs checks it. Tutorials, ?autoplay and replays drive themselves. */
+let lastInput = 0; for (const t of ['pointerdown', 'keydown', 'click', 'touchend']) addEventListener(t, e => { if (e.isTrusted) lastInput = performance.now(); }, true);
+const TURN_KEYS = new Set(['end', 'bp', 'endbp']);
+function turnKeyOk(keys) { const pr = D && D.prompt; if (!pr || pr.type !== 'idle' || D.tp !== 0 || !keys.some(k => TURN_KEYS.has(k))) return true;
+  if (AUTO || RP || D.tut || D.byJump) return true; return lastInput > (D.promptAt || 0); }
 function send(keys, pz) { if (!D.prompt) return;
+  if (!turnKeyOk(keys)) { console.warn('refused a turn change the player did not make', keys); D.turnRefused = (D.turnRefused || 0) + 1; return; }
   // a key the open choice doesn't have (a stale tap) is dropped, never sent: the engine ignores it and the screen would wait forever (R-1178)
   if (Array.isArray(D.prompt.opts) && D.prompt.opts.length && !keys.every(k => D.prompt.opts.some(o => o.key === k) || (D.prompt.unpick || []).some(o => o.key === k) || (k === 'cancel' && D.prompt.cancel))) { console.warn('dropped a stale action', keys); return; }
   if (!pz && D.prompt.type === 'pick') { if (D.zoneAfter && !D.zaMore) { const za = D.zoneAfter; return peekCost(keys).then(more => { if (!D || D.zoneAfter !== za) return; if (za.gone) za.gone.push(...keys); if (more) { D.zaMore = true; send(keys); D.zaMore = false; } else zoneAfterCost(keys); }); } if (D.zoneKeep) pz = D.zoneKeep; }
