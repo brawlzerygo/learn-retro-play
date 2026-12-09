@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=777';
-import * as S from './sfx.js?v=777';
-import * as FX from './fx.js?v=777';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=777';
-import { NOTES, N192, verLabel } from './notes.js?v=777&r=3';
-import { BUGFIXES } from './bugfixes.js?v=777';
-import { paintMenuBg } from './menubg.js?v=777';
-import { initAccount, account as ACCT } from './account.js?v=777&r=3';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=777&r=26';
-import { welcome } from './welcome.js?v=777';
+import { Table } from './table.js?v=778';
+import * as S from './sfx.js?v=778';
+import * as FX from './fx.js?v=778';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=778';
+import { NOTES, N192, verLabel } from './notes.js?v=778&r=3';
+import { BUGFIXES } from './bugfixes.js?v=778';
+import { paintMenuBg } from './menubg.js?v=778';
+import { initAccount, account as ACCT } from './account.js?v=778&r=3';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=778&r=26';
+import { welcome } from './welcome.js?v=778';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -442,7 +442,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=777&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=778&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -1424,9 +1424,9 @@ function renderBuilder() {
   if ($('#bSrt')) $('#bSrt').onclick = () => { S.play('click'); sortPick($('#bSrt'), true); };   // the card pool's own Sort, beside Filters (Zack, Dec 4)
   $('#bType').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; B.type = b.dataset.t; S.play('click'); const op = !!$('#fltPanel'); renderBuilder(); if (op) openFilters(); };
   renderPool(); renderDeckSide();
-  if (MOBILE) { const t = $('#mbTabs'); t.innerHTML = `<button class="${!B.mtab || B.mtab === 'pool' ? 'on' : ''}" data-mt="pool">Cards</button><button class="${B.mtab === 'deck' ? 'on' : ''}" data-mt="deck">Your deck <b id="mbN">${B.deck.main.length}</b></button>${B.sealed ? '' : `<button class="${B.mtab === 'lists' ? 'on' : ''}" data-mt="lists">Deck lists</button>`}`;
+  if (MOBILE) { const t = $('#mbTabs'); t.innerHTML = `<button class="${!B.mtab || B.mtab === 'pool' ? 'on' : ''}" data-mt="pool">Cards</button><button class="${B.mtab === 'deck' ? 'on' : ''}" data-mt="deck">Your deck <b id="mbN">${B.deck.main.length}</b></button>${B.sealed ? '' : `<button class="${B.mtab === 'lists' ? 'on' : ''}" data-mt="lists">Deck lists</button><button data-mt="mine">My decks</button>`}`;   // My decks as its own tab (a player's idea I-1401, Dec 8: only reachable from the ⋯ menu before)
     $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); stage.style.setProperty('--bt', ($('#bBoard').offsetHeight + 10) + 'px');
-    t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); }; }
+    t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; if (b.dataset.mt === 'mine') { S.play('click'); closeCardZoom(); myDecksDialog(B.fmt); return; } B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); }; }
   // phones: the No banlist switch floats at the bottom right of the Cards tab, above the tab bar (v2 mock-up phone-1)
   if (MOBILE) { let nf = $('#nbFloat'); const h = DK3() ? '' : nbTog(); if (!h) { if (nf) nf.remove(); } else { if (!nf) { nf = document.createElement('div'); nf.id = 'nbFloat'; nf.className = 'nbfloat'; $('#s-build').appendChild(nf); } nf.innerHTML = h; nf.onclick = e => { if (e.target.closest('[data-nbsw]')) nbSwitch(); };
     requestAnimationFrame(() => { const sb = $('#s-build'), tb = $('#mTabs'); if (!nf.isConnected || !sb || !tb) return; const r = sb.getBoundingClientRect(), k = r.height / (sb.offsetHeight || 1) || 1; nf.style.bottom = Math.max(12, (r.bottom - tb.getBoundingClientRect().top) / k + 12) + 'px'; }); } }
@@ -2110,7 +2110,7 @@ function myDecksDialog(f) {
     const lab = ql ? `Matching “${esc(q.trim())}”` : r1 && !mdFoldOf(s) ? `${mdName(r1)} · not in a folder` : mdCrumb(s, true);
     const so = DSORTS.find(x => x[0] === (SEL.dsort || 'played')) || DSORTS[0], sc = p.querySelector('.mdsc'), top = sc ? sc.scrollTop : 0;
     const head = `<div class="mdph"><button class="mk ic" data-x aria-label="Back"><svg><use href="#i-back"/></svg></button><h3>My decks</h3><button class="mk ic ${srch ? 'on' : ''}" data-q aria-label="Search"><svg><use href="#i-search"/></svg></button></div>
-      <div class="mdtabs"><button class="mk" data-mt="pool">Cards</button><button class="mk" data-mt="deck">Your deck</button><button class="mk on" data-mt="mine">My decks</button></div>
+      <div class="mdtabs"><button class="mk" data-mt="pool">Cards</button><button class="mk" data-mt="deck">Your deck</button><button class="mk" data-mt="lists">Lists</button><button class="mk on" data-mt="mine">My decks</button></div>
       ${srch ? `<div class="mdqs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="mdQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(q)}"></div></div>` : ''}`;
     /* a folder tap redraws only the list; every deck's picture is one element made once (all of them painted off screen when the panel opens) and
        reused in every folder, so a folder tap never loads a picture and phones don't flash (Zack, 2026-12-08: "screen still flickers on my decks folders screen") */
@@ -4850,8 +4850,12 @@ function promptRespond(pr) {
      box after your own plays, On is the old behavior, Off and hold-to-stop were cut on 2026-12-08 */
   const CH = V192 ? (SET.chain === 'on' ? 'on' : 'auto') : 'on', held = false;   // the Chain key is 1.92 only (off on live until it ships)
   const quiet = !(D.chain && D.chain.length) && !askKind(pr) && D.step !== 'damage';   // nothing happened to answer: an open window or a phase change
+  /* Ignition priority (R-1399, 2026-12-08): right after your own summon you may use a monster's Ignition effect before your opponent can respond
+     (Goat rule 4 in engine-ygo/GOAT_RULES.md, Edison's ignition priority too). An Ignition effect can't be used later as a response, so Auto
+     keeps this window whenever a monster effect is on offer (Chaos Sorcerer before Raigeki Break); Spells and Traps can still be chained later. */
+  const prio = /^You summoned\. Use an effect before/.test(pr.text || '') && pr.opts.some(o => o.key !== 'pass' && !/^(spell|trap)$/.test((rec(D.fmt, o.id) || {}).k || 'spell'));
   // Auto: never after your own plays; on the computer's turn only when it summons, attacks or activates, plus its Battle Phase and End Phase
-  if (!AUTO && !reopen && !held && !pr.trig && ((CH === 'auto' && quiet && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
+  if (!AUTO && !reopen && !held && !pr.trig && ((CH === 'auto' && quiet && !prio && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   if (pr.minor && SET.autoPass !== false && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   /* Don't ask again this turn (a player's video, 2026-12-03: Super Rejuvenation asked at every chance; "hover the card, mute interaction"):
      cards muted on the bar are not offered again until the turn ends; a window where every option is muted passes by itself */

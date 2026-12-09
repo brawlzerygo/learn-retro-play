@@ -4262,3 +4262,5 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg:not(.annup) .btns .gb{height:44px!importan
 #stage.m .cfdlg.anndlg:not(.annup) .annicyl li{font-size:11px;line-height:1.3}
 #stage.m .cfdlg.anndlg:not(.annup) h3.disp{font-size:32px!important}
 #stage.m .cfdlg.anndlg:not(.annup) .annkick{font-size:14px}
+/* My decks sheet tabs: four now (Lists added, a player's idea I-1401, Dec 8); labels stay on one line */
+#stage.m .mdphone .mdtabs .mk{white-space:nowrap;font-size:13px;padding:0 4px;min-width:0}

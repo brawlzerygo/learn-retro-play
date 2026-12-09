@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 192, date: 'Dec 8, 2026', items: [
+      { cards: ['Chaos Sorcerer'], group: 'Duels', bug: 'With Chain set to Auto, the chance to use a monster effect right after your own summon was skipped, so the opponent could respond first.', fix: 'That chance now stays open whenever one of your monsters has an effect you can use there.' },
       { cards: ['Phase bar'], group: 'Duels', bug: 'After you tapped End on the phase bar, your next turn could end by itself right after Main Phase 1.', fix: 'Your turn no longer ends by itself, and only you end your turn or change phases.' },
       { cards: ['Deck picker'], group: 'Screens', bug: 'On phones, the deck list and Pick a deck button stopped short of the bottom bar, leaving an empty gap.', fix: 'The list and buttons now reach the bottom bar again.' },
       { cards: ['Updates'], group: 'Screens', bug: 'Opening the game onto an older copy restarted it on its own, which could play the intro twice or skip the version pop-up.', fix: 'The game now shows a New version ready pop-up with a Restart button instead, on every device.' },
