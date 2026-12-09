@@ -113,6 +113,18 @@ function mhush(fade = .4) { clearTimeout(mTimer); for (const x of [...LIVE]) { m
 let mbc = null; try { mbc = new BroadcastChannel('lrplay-music'); mbc.onmessage = e => { if (e.data && e.data.id !== MID && (mCur || LIVE.size)) mhush(.2); }; } catch (e) {}
 const mclaim = () => { try { mbc && mbc.postMessage({ id: MID }); } catch (e) {} try { localStorage.setItem('lrplay:musicOwner', MID + ':' + Date.now()); } catch (e) {} };
 addEventListener('storage', e => { if (e.key === 'lrplay:musicOwner' && e.newValue && !e.newValue.startsWith(MID) && (mCur || LIVE.size)) mhush(.2); });
+/* the real double (Zack, 2026-12-08): the game restarts itself (after sign-in to load the account, Restart on an update) while a song plays,
+   and on iPhones the old page's song kept playing under the restarted page's. Everything goes silent and the audio closes before any
+   restart or page change. */
+export function silence() {
+  clearTimeout(mTimer); mWant = null;
+  for (const x of [...LIVE]) { try { x.src.onended = null; x.src.stop(); } catch (e) {} LIVE.delete(x); } mCur = null;
+  try { if (mOut) mOut.gain.value = 0; } catch (e) {}
+  try { if (ctx) { const c = ctx; c.suspend().catch(() => {}).then(() => c.close()).catch(() => {}); } } catch (e) {}
+}
+for (const ev of ['pagehide', 'beforeunload']) addEventListener(ev, () => silence());
+// a page the phone brings back from memory gets a fresh audio setup (the old one was closed above); sound starts again on the next tap
+addEventListener('pageshow', e => { if (e.persisted && ctx && ctx.state === 'closed') { ctx = null; mOut = null; } });
 document.addEventListener('visibilitychange', () => { if (!ctx) return;
   if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
   else if (ctx.state !== 'running') ctx.resume().then(() => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); }).catch(() => {}); });
