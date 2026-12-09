@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=775';
-import * as S from './sfx.js?v=775';
-import * as FX from './fx.js?v=775';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=775';
-import { NOTES, N192, verLabel } from './notes.js?v=775&r=3';
-import { BUGFIXES } from './bugfixes.js?v=775';
-import { paintMenuBg } from './menubg.js?v=775';
-import { initAccount, account as ACCT } from './account.js?v=775&r=3';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=775&r=26';
-import { welcome } from './welcome.js?v=775';
+import { Table } from './table.js?v=776';
+import * as S from './sfx.js?v=776';
+import * as FX from './fx.js?v=776';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=776';
+import { NOTES, N192, verLabel } from './notes.js?v=776&r=3';
+import { BUGFIXES } from './bugfixes.js?v=776';
+import { paintMenuBg } from './menubg.js?v=776';
+import { initAccount, account as ACCT } from './account.js?v=776&r=3';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=776&r=26';
+import { welcome } from './welcome.js?v=776';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -442,7 +442,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=775&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=776&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -4337,8 +4337,11 @@ function phStep(target) { if (!D || !D.prompt || D.prompt.type !== 'idle' || D.t
   if (target === 'end') return has('end') ? 'end' : null;
   if (target === 'main2') return D.phase === 'battle' ? (has('endbp') ? 'endbp' : null) : D.phase === 'main1' && has('bp') ? 'bp' : null;
   if (target === 'battle') return D.phase === 'main1' && has('bp') ? 'bp' : null; return null; }
-function phJump(target) { const k = phStep(target); if (!k) return false; D.phGo = PH_ORDER.indexOf(target) > PH_ORDER.indexOf(D.phase) + 1 ? target : null; send([k]); return true; }
-function phGoOn(pr) { const t = D && D.phGo; if (!t) return false;
+/* a jump belongs to the turn it was made in (a player's report, 2026-12-08: tapping End ended the turn but left the jump set, and with no
+   prompt on the computer's turn it ended the player's next turn right after Main 1). End needs no jump: it is one step */
+function phJump(target) { const k = phStep(target); if (!k) return false; D.phGo = k !== 'end' && PH_ORDER.indexOf(target) > PH_ORDER.indexOf(D.phase) + 1 ? { t: target, turn: D.turn } : null; send([k]); return true; }
+function phGoOn(pr) { const g = D && D.phGo; if (!g) return false; const t = g.t;
+  if (g.turn !== D.turn) { D.phGo = null; return false; }
   if (!pr || pr.type !== 'idle' || D.tp !== 0 || D.phase === t || PH_ORDER.indexOf(D.phase) >= PH_ORDER.indexOf(t)) { if (pr) D.phGo = null; return false; }
   const k = phStep(t); if (!k) { D.phGo = null; return false; } if (D.phase === 'battle' || k === 'end') D.phGo = null;
   setTimeout(() => { if (D && D.prompt === pr) send([k]); }, 120); return true; }

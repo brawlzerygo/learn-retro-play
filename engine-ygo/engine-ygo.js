@@ -728,7 +728,10 @@ function surface(g, m) {
         /* minor (Skip minor chances may pass it): only a window where nothing new happened since your last chance. A chance right after
          your own play is a real one (2026-12-01, players' reports: a second Trap chained to Heavy Storm, Injection Fairy Lily on its
          own attack, Tribe-Infecting Virus's priority after its summon), and a waiting trigger (a second Gladiator Beast tag-out) never is */
-        const why = g.lastEv; if (!g.inDmg) g.lastEv = null;
+        /* the turn player's own chance after its summon, attack or activation (YGOPro asks it first) keeps the event for the opponent's
+         window: the computer's chance with Gorgon's Eye Set used it up, so the player's next window read "Activate a card or effect?" and 1.92's
+         Chain Auto passed it, Negate Attack never asked (a player's report R-1398, 2026-12-08) */
+        const why = g.lastEv; if (!g.inDmg && !(['chain', 'attack', 'summon'].includes(why) && g.lastBy === p && !m.forced)) g.lastEv = null;
         /* quieter phase changes (spec 6b): a phase window is minor too when nothing on the field changed since your last chance, except
          the opponent's End Phase, your last chance before their turn ends (MST on a card they Set), and the opponent's Battle Phase while
          they have a monster in Attack Position, your chance before attacks come (PH3 in tests/edison-reports.mjs). Also the opponent's Standby Phase, your chance after they draw (Trap Dustshoot; a player's Discord report, 2026-12-06: Fewer response prompts passed it; PH4). The pass is saved in the duel's
@@ -1156,7 +1159,7 @@ E.why = function (g, p, u, opts = {}) {
   if (!c || c.ctrl !== p) return null;
   const d = D(c) || {}, k = d.k === 'spell' || d.k === 'trap' ? d.k : 'monster', txt = TXT(c), pr = g.prompt;
   let kinds = c.zone === 'hand' ? WHY_KINDS.hand[k] : (WHY_KINDS[c.zone] || []);
-  if (c.zone === 'hand' && k === 'monster') kinds = kinds.filter(a => a !== 'sp' || /special summon(?:ed)? (?:this card|it)|cannot be normal summoned|can only be special summoned/i.test(txt));   // Goat's 2005 texts say "can only be Special Summoned by ..." (Chaos Emperor Dragon; a player's report R-1376, 2026-12-08)
+  if (c.zone === 'hand' && k === 'monster') kinds = kinds.filter(a => a !== 'sp' || /special summon(?:ed)? (?:this card|it)|cannot be normal summoned|can only be special summoned/i.test(txt) && !/(?:if|while) this card is in (?:the |your )?(?:GY|Graveyard)/i.test(txt));   // Goat's 2005 texts say "can only be Special Summoned by ..." (Chaos Emperor Dragon; a player's report R-1376, 2026-12-08); a Special Summon only from the GY (Twin-Headed Behemoth) is not a hand action (a player's report R-1395, 2026-12-08)
   if (c.zone === 'm') kinds = kinds.filter(a => a !== 'act' || /\byou can\b|once per turn/i.test(txt) && !/^(?:[^.]*\.)?\s*when this card is (?:normal |flip |special )?summoned/i.test(txt));
   if (c.zone === 'gy') kinds = kinds.filter(a => (a === 'sp' && k === 'monster' && /special summon this card from (?:your |the )?(?:graveyard|GY)|from your (?:graveyard|GY).*special summon this card/i.test(txt)) || (a === 'act' && /(?:banish|remove) this card from (?:your |the )?(?:graveyard|GY)/i.test(txt)));
   if ((c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set' && !/\byou can\b|once per turn/i.test(txt)) kinds = [];
