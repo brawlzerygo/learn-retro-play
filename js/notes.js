@@ -21,6 +21,9 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Phones: a new bottom bar with a Duel key in the middle, a new Decks screen, and menus that slide up and swipe away.', shot: '192/phone-bar', has: 'phone' },
     { t: 'Chain key in duels: Auto stops only when you can respond, On stops every time. View field lets you look at the board before you answer.', shot: '192/chain' },
     { t: 'My decks: your decks sit in folders by format, plus No banlist and your own folders.', shot: '192/mydecks', has: 'web' },
+    { t: 'My decks: on the web, each format opens and closes like a dropdown of its folders.', noshot: 'small change to My decks, pictured by the line above', has: 'web' },
+    { t: 'Phones: a My decks key in the Deck Builder tabs, so your saved decks are one tap away.', noshot: 'small change to My decks, pictured by the line above', has: 'phone' },
+    { t: 'Deck descriptions can be up to 500 characters and keep their line breaks.', noshot: 'text limit change, nothing new to picture' },
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
