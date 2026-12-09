@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=779';
-import * as S from './sfx.js?v=779';
-import * as FX from './fx.js?v=779';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=779';
-import { NOTES, N192, verLabel } from './notes.js?v=779&r=3';
-import { BUGFIXES } from './bugfixes.js?v=779';
-import { paintMenuBg } from './menubg.js?v=779';
-import { initAccount, account as ACCT } from './account.js?v=779&r=3';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=779&r=26';
-import { welcome } from './welcome.js?v=779';
+import { Table } from './table.js?v=780';
+import * as S from './sfx.js?v=780';
+import * as FX from './fx.js?v=780';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=780';
+import { NOTES, N192, verLabel } from './notes.js?v=780&r=3';
+import { BUGFIXES } from './bugfixes.js?v=780';
+import { paintMenuBg } from './menubg.js?v=780';
+import { initAccount, account as ACCT } from './account.js?v=780&r=3';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=780&r=26';
+import { welcome } from './welcome.js?v=780';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -442,7 +442,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=779&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=780&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -1928,10 +1928,14 @@ function mdCrumb(s, plain) { if (s === 'all') return 'All decks'; const r = mdRo
 const MDDOT = c => `<span class="mddot" style="background:${c}"></span>`;
 function mdRail(all, s, phone) {
   const fold = '<svg><use href="#i-folder"/></svg>', grip = phone ? '' : '<b class="mdgr" aria-hidden="true"><svg><use href="#i-grip"/></svg></b>', sr = mdRootOf(s);
-  const root = r => { const open = !phone || sr === r, sel = 'fmt:' + r;
+  /* web: each format is a dropdown of its folders (a player's Discord suggestion, Dec 8; Zack's Start building): the picked format opens,
+     the chevron opens or closes any of them (B.md.open, kept for the visit) */
+  const wo = phone ? null : (B.md.open = B.md.open || {});
+  if (wo && sr && wo[sr] == null) wo[sr] = true;
+  const root = r => { const hasK = fKids(r, null).length, open = phone ? sr === r : !!wo[r], sel = 'fmt:' + r;
     const tree = (p, dep) => fKids(r, p).map(n => { const k = `fold:${r}:${n}`, sub = fTree(r, n);
       return `<button class="mdfi mdsub ${s === k ? 'on' : ''}" data-s="${esc(k)}" data-drop="${esc(k)}" data-r="${r}" data-fn="${esc(n)}" style="--dep:${dep}">${grip}${fold}<span class="mdfl">${esc(n)}</span><i>${all.filter(d => d.root === r && sub.includes(d.folder)).length}</i>${s === k ? '<b class="mdfm" data-fmenu title="More for this folder" aria-label="More for this folder"><svg><use href="#i-dots"/></svg></b>' : ''}</button>` + tree(n, dep + 1); }).join('');
-    return `<button class="mdfi mdfmt ${open && phone ? 'open' : phone ? 'shut' : ''} ${s === sel ? 'on' : ''}" data-s="${sel}" data-drop="${sel}" data-root="${r}">${phone ? '' : '<b class="mdgr mdrg" aria-hidden="true"><svg><use href="#i-grip"/></svg></b>'}${MDDOT(MDF[r][1])}<span class="mdfl">${mdName(r)}</span><i>${all.filter(d => d.root === r).length}</i></button>${open ? tree(null, 0) : ''}`; };
+    return `<button class="mdfi mdfmt ${open && phone ? 'open' : phone ? 'shut' : ''} ${s === sel ? 'on' : ''}" data-s="${sel}" data-drop="${sel}" data-root="${r}">${phone ? '' : '<b class="mdgr mdrg" aria-hidden="true"><svg><use href="#i-grip"/></svg></b>'}${MDDOT(MDF[r][1])}<span class="mdfl">${mdName(r)}</span><i>${all.filter(d => d.root === r).length}</i>${!phone && hasK ? `<b class="mdchev${open ? ' open' : ''}" data-tog="${r}" title="${open ? 'Hide' : 'Show'} its folders" aria-label="${open ? 'Hide' : 'Show'} its folders" aria-expanded="${open}"><svg><use href="#i-chev"/></svg></b>` : ''}</button>${open ? tree(null, 0) : ''}`; };
   return `${phone ? '' : '<div class="mdcap">Folders</div>'}<button class="mdfi ${s === 'all' ? 'on' : ''}" data-s="all"><svg><use href="#i-grid"/></svg><span class="mdfl">All decks</span><i>${all.length}</i></button>
     ${MDROOTS().map(root).join('')}<div class="mdsep"></div><button class="mdfi mdnew" data-new><svg><use href="#i-folder-plus"/></svg><span class="mdfl">New folder</span></button>`; }
 function mdTags(d) { const k = d.kind || (d.draft ? 'Draft' : ''); return `<span class="mdtag ${MDF[d.root][2]}">${mdName(d.root)}</span>${d.root === 'nb' ? `<span class="mdtag ${MDF[d.fmt][2]}">${mdName(d.fmt)}</span>` : ''}${k ? `<span class="mdtag">${esc(k)}</span>` : ''}`; }
@@ -1962,7 +1966,9 @@ function renderMyDecks() {
   el.onclick = async e => {
     if (el._noclick) { el._noclick = 0; return; }
     if (e.target.closest('[data-fmenu]')) { e.stopPropagation(); const c = e.target.closest('.mdfi'); return mdFolderMenu(c.dataset.r, c.dataset.fn, e.target.closest('[data-fmenu]'), renderDeckGrid); }
-    const fi = e.target.closest('.mdfi[data-s]'); if (fi) { if (B.md.sel !== fi.dataset.s) { B.md.sel = fi.dataset.s; S.play('click'); renderDeckGrid(); } return; }
+    const tg = e.target.closest('[data-tog]'); if (tg) { const o = B.md.open = B.md.open || {}; o[tg.dataset.tog] = !o[tg.dataset.tog]; S.play('click'); renderDeckGrid(); return; }
+    const fi = e.target.closest('.mdfi[data-s]'); if (fi) { if (fi.dataset.root) { const o = B.md.open = B.md.open || {}; if (B.md.sel === fi.dataset.s) o[fi.dataset.root] = !o[fi.dataset.root]; else o[fi.dataset.root] = true; S.play('click'); if (B.md.sel !== fi.dataset.s) B.md.sel = fi.dataset.s; renderDeckGrid(); return; }
+      if (B.md.sel !== fi.dataset.s) { B.md.sel = fi.dataset.s; S.play('click'); renderDeckGrid(); } return; }
     if (e.target.closest('[data-new]')) return mdNewFolder(e.target.closest('[data-new]'), renderDeckGrid);
     const sb = e.target.closest('[data-sort]'); if (sb) return mdSortPop(sb, !!r1 && r1 !== 'nb', renderDeckGrid);
     if (e.target.closest('[data-grip]')) return;
@@ -2044,6 +2050,7 @@ function mdDrag(pane, redraw) { if (TOUCH) return;
   pane.addEventListener('pointerdown', e => { if (e.button) return; const card = e.target.closest('.mdk'), fo = e.target.closest('.mdfi.mdsub'), ro = !card && !fo ? e.target.closest('.mdfi.mdfmt') : null;
     if (ro) return mdDragRoot(pane, ro, e, redraw);
     if (!(card || fo) || e.target.closest('button:not(.mdfi), input, [data-grip], [data-fmenu]')) return;
+    e.preventDefault();   // a press on a deck or folder starts a drag, never a text selection (a player's video, 2026-12-08)
     const src = card || fo, x0 = e.clientX, y0 = e.clientY; let ghost = null, hov = null, zone = null;
     const r0 = fo ? fo.dataset.r : null, n0 = fo ? fo.dataset.fn : null, sub0 = fo ? fTree(r0, n0) : [];
     const dk = card ? mdDecks().find(x => x.key === card.dataset.k) : null;
@@ -2054,7 +2061,7 @@ function mdDrag(pane, redraw) { if (TOUCH) return;
     const mv = ev => { if (!ghost) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
         ghost = src.cloneNode(true); ghost.className = (card ? 'mdk' : 'mdfi mdsub') + ' mdghost' + (card ? '' : ' mdfghost'); ghost.removeAttribute('style');
         ghost.querySelectorAll('.mdrow,.mdstar,.ggrip,.mddesc,.mdfm,.mdgr').forEach(x => x.remove()); if (card) { const p = ghost.querySelector('.mdtx p'); if (p) p.textContent = 'Drop on a folder to move it'; }
-        stage.appendChild(ghost); src.classList.add('dragsrc'); pane.classList.add('mddragging'); document.body.classList.add('mdgrabbing');
+        stage.appendChild(ghost); src.classList.add('dragsrc'); pane.classList.add('mddragging'); document.body.classList.add('mdgrabbing'); try { getSelection().removeAllRanges(); } catch (x) {}
         for (const t of targets()) if (card ? !okDeck(t) : !okFold(t)) t.classList.add('mdno'); S.play('click'); }
       const r = stage.getBoundingClientRect(); ghost.style.left = ((ev.clientX - r.left) / scale - (card ? 60 : 30)) + 'px'; ghost.style.top = ((ev.clientY - r.top) / scale - (card ? 50 : 20)) + 'px';
       const t = targets().find(x => { const b = x.getBoundingClientRect(); return !x.classList.contains('mdno') && ev.clientX >= b.left && ev.clientX <= b.right && ev.clientY >= b.top && ev.clientY <= b.bottom; }) || null;
@@ -2579,7 +2586,7 @@ function wireGrip(box, sel, idOf, f, paint) {
 function askText(title, value, ph = '', o = {}) {   // o.area: a wrapping box for longer text (the deck description), o.max: its length
   return new Promise(res => {
     const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg'; p.style.zIndex = 70;
-    p.innerHTML = `<h3 class="disp" style="font-size:28px">${esc(title)}</h3>${o.area ? `<textarea class="inp tinp tarea" rows="3" maxlength="${o.max || 140}" placeholder="${esc(ph)}">${esc(value)}</textarea>${o.sub ? `<p class="sub">${esc(o.sub)}</p>` : ''}` : `<input class="inp tinp" maxlength="40" value="${esc(value)}" placeholder="${esc(ph)}">`}<div class="btns"><button class="gb" data-n>Cancel<span class="shine"></span></button><button class="gb pri" data-y>Save<span class="shine"></span></button></div>`;
+    p.innerHTML = `<h3 class="disp" style="font-size:28px">${esc(title)}</h3>${o.area ? `<textarea class="inp tinp tarea" rows="${o.rows || 3}" maxlength="${o.max || 140}" placeholder="${esc(ph)}">${esc(value)}</textarea>${o.sub ? `<p class="sub">${esc(o.sub)}</p>` : ''}` : `<input class="inp tinp" maxlength="40" value="${esc(value)}" placeholder="${esc(ph)}">`}<div class="btns"><button class="gb" data-n>Cancel<span class="shine"></span></button><button class="gb pri" data-y>Save<span class="shine"></span></button></div>`;
     stage.append(v, p); const inp = p.querySelector('input,textarea'); inp.focus(); inp.select();
     const done = r => { v.remove(); p.remove(); res(r); };
     v.onclick = () => done(null); inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); done(inp.value); } if (e.key === 'Escape') done(null); };
@@ -2611,8 +2618,9 @@ function nameDeckDlg(f, value, cur) {
   });
 }
 // a deck's short description (a player's Discord suggestion, Dec 7): to tell versions of a deck apart and note why cards are in it
-async function editDesc(d) { const t = await askText('Deck description', d.desc || '', 'e.g. Plant version with 3 Brionac, sided for Blackwings', { area: true, max: 140, sub: 'A short note to tell your decks apart. It shows under the name in My decks.' });
-  if (t == null) return false; const v = t.trim().replace(/\s+/g, ' ').slice(0, 140); if (v) d.desc = v; else delete d.desc; return true; }
+async function editDesc(d) { const t = await askText('Deck description', d.desc || '', 'e.g. Plant version with 3 Brionac, sided for Blackwings', { area: true, max: 500, rows: 6, sub: 'A note to tell your decks apart: the version, why cards are in it, what it sides. Up to 500 characters.' });
+  // longer descriptions (a player's Discord suggestion, Dec 8; Zack's Start building): 500 characters, line breaks kept (at most one blank line)
+  if (t == null) return false; const v = t.replace(/\r/g, '').split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 500); if (v) d.desc = v; else delete d.desc; return true; }
 function builderDesc() { const d = B.deck; editDesc(d).then(ch => { if (!ch) return; B.dirty = true; S.play('click'); renderDeckSide(); toast(d.desc ? 'Description added. Save to keep it.' : 'Description removed. Save to keep it.'); }); }
 
 /* the first save shows where decks live (Zack, 2026-11-24: "a popup notice... where they have to say 'ok' and a 'do not show me this again' checkbox") */

@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 192, date: 'Dec 8, 2026', items: [
+    { cards: ['Dark Magician of Chaos and 9 more Goat cards'], bug: 'The card text showed today\'s wording instead of the 2005 Goat wording.', fix: 'These cards now show their 2005 text.' },
+    { cards: ['Goat Control, Chaos Control, Thunder Dragon Chaos Control'], bug: 'These prebuilt decks had only one Fusion in their Fusion Deck.', fix: 'They now have full 15-card Fusion Decks from their tournament lists.' },
+    { cards: ['Deck Builder: My decks'], bug: 'The default deck\'s picture showed as a plain orange square, and dragging a deck to a folder highlighted text across the page.', fix: 'The Default tag sits in the corner of the picture again, and dragging no longer selects text.' },
       { cards: ['Bottomless Trap Hole', 'Solemn Judgment'], group: 'Duels', bug: 'After you passed on Solemn Judgment, the game could skip your chance to use Bottomless Trap Hole on the same summon.', fix: 'That chance now always asks, as a response to the summon.' },
       { cards: ['Chaos Sorcerer'], group: 'Duels', bug: 'With Chain set to Auto, the chance to use a monster effect right after your own summon was skipped, so the opponent could respond first.', fix: 'That chance now stays open whenever one of your monsters has an effect you can use there.' },
       { cards: ['Phase bar'], group: 'Duels', bug: 'After you tapped End on the phase bar, your next turn could end by itself right after Main Phase 1.', fix: 'Your turn no longer ends by itself, and only you end your turn or change phases.' },
