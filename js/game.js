@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=768';
-import * as S from './sfx.js?v=768';
-import * as FX from './fx.js?v=768';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=768';
-import { NOTES, N192, verLabel } from './notes.js?v=768&r=3';
-import { BUGFIXES } from './bugfixes.js?v=768';
-import { paintMenuBg } from './menubg.js?v=768';
-import { initAccount, account as ACCT } from './account.js?v=768&r=3';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=768&r=26';
-import { welcome } from './welcome.js?v=768';
+import { Table } from './table.js?v=769';
+import * as S from './sfx.js?v=769';
+import * as FX from './fx.js?v=769';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=769';
+import { NOTES, N192, verLabel } from './notes.js?v=769&r=3';
+import { BUGFIXES } from './bugfixes.js?v=769';
+import { paintMenuBg } from './menubg.js?v=769';
+import { initAccount, account as ACCT } from './account.js?v=769&r=3';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=769&r=26';
+import { welcome } from './welcome.js?v=769';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -442,7 +442,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=768&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=769&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -7372,6 +7372,7 @@ function rollFullyRandom(f) {
 // every 3 minutes and on coming back to the tab; a newer version shows a "New version ready" banner with Restart on the menu screens only
 // (never in a duel, on results or in the Deck Builder). Nothing reloads unless the player taps Restart.
 const MYV = +(new URL(import.meta.url).searchParams.get('v') || 0);
+const MYB = +((document.querySelector('meta[name="lr-build"]') || {}).content || 0);   // this page's push stamp
 var UPD_SAFE = new Set(['title', 'mode', 'format', 'deck', 'stats', 'settings']);
 var UPD_ON = !/localhost|127\.0\.0\.1/.test(location.hostname) || new URLSearchParams(location.search).has('updtest');
 let UPD_NEW = 0, UPD_HIDE = 0;
@@ -7382,8 +7383,14 @@ async function checkUpdate(first) {
   try {
     const t = await (await fetch('index.html?u=' + Date.now(), { cache: 'no-store' })).text();
     let nv = +((t.match(/game\.js\?v=(\d+)/) || [])[1] || 0); const fake = +(new URLSearchParams(location.search).get('updtest') || 0); if (fake) nv = Math.max(nv, fake);
-    if (nv <= MYV) return;
-    if (first === true && cur === 'title' && sessionStorage.getItem('lrplay:upd') !== String(nv)) { sessionStorage.setItem('lrplay:upd', String(nv)); updReload(nv); return; }
+    // every push stamps index.html with its time (build/publish.sh), so a push that keeps the same cache number (the preview, a quick
+    // follow-up) still counts as new (Zack, 2026-12-08: "that needs to show on all devices and preview")
+    const nb = +((t.match(/name="lr-build" content="(\d+)"/) || [])[1] || 0);
+    if (nv <= MYV && !(nb && MYB && nb > MYB)) return;
+    if (nv <= MYV) nv = MYV + 1e-3;
+    // no quiet restart on launch anymore: it made the intro play twice, lost the version pop-up and jumped to Home; the game asks with the
+    // New version ready pop-up instead, on every device (Zack, 2026-12-08: "we used to have a 'restart to get the latest version' popup...
+    // ever since then there have seemed to be problems with launches")
     UPD_NEW = nv; updBanner();
   } catch (e) { /* offline */ }
 }
