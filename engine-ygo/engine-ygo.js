@@ -599,6 +599,10 @@ function apply(g, m) {
       if (c) ev(g, { type: 'summon', cs: [c], how, p }); g.lastEv = 'summon'; g.lastBy = p; g.lastSum = c;
       g.ipOk = p === g.tp && !g.chain.length;   // Edison ignition priority: your own summon that didn't happen inside a chain
       break; }
+    /* the summon went through: its second window (Bottomless Trap Hole, Torrential Tribute) is about the summon too. Passing the first
+       window (Solemn Judgment) used the event up, so this one read "Activate a card or effect?" and 1.92's Chain Auto passed it on the
+       computer's turn (a player's report R-1402, 2026-12-08; guard in tests/edison-reports.mjs) */
+    case 'SUMMONED': case 'SPSUMMONED': case 'FLIPSUMMONED': if (g.lastSum && !g.chain.length) { g.lastEv = 'summon'; g.lastBy = g.lastSum.ctrl != null ? g.lastSum.ctrl : g.tp; } break;
     case 'SET': { const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) c.pos = 'set'; log(g, `${PN(g, p)} Set ${m.location === LOC.MZONE ? 'a monster' : 'a card'}.`); if (c) ev(g, { type: 'set', c }); break; }
     case 'POS_CHANGE': { const c = findAt(g, m); if (!c) break; const was = c.pos; c.pos = posOf(m.position, zoneName(m)); if (was === 'set' && c.pos !== 'set') { log(g, `${E.name(c)} was flipped face-up.`); ev(g, { type: 'flip', c, p: c.ctrl }); } else { if (c.pos === 'set') log(g, `${E.name(c)} was turned face-down.`); else log(g, `${PN(g, c.ctrl)} changed ${E.name(c)} to ${c.pos === 'atk' ? 'Attack' : 'Defense'} Position.`); ev(g, { type: 'pos', c }); } break; }
     case 'CHAINING': { g.ipOk = false; const c = findAt(g, m) || findAt(g, { controller: m.triggering_controller, location: m.triggering_location, sequence: m.triggering_sequence }); const p = seatOf(g, m.controller);
