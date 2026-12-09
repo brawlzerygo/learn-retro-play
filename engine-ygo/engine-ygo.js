@@ -500,6 +500,22 @@ function trigDesc(code) {
     if (!/EFFECT_TYPE_TRIGGER_O/.test(body)) continue; const k = body.match(/SetDescription\(aux\.Stringid\(id,\s*(\d+)\)\)/); if (k) found.push(+k[1]); }
   const out = found.length === 1 ? desc(code, (BigInt(code) << 20n) | BigInt(found[0])) : ''; TRIGDESC.set(code, out); return out;
 }
+/* the descriptions of a card's optional trigger effects, from its own script. A phase trigger (Treeborn Frog and Sinister Serpent in the Standby
+ Phase, Red-Eyes Wyvern in the End Phase, a Gladiator Beast tag-out at the end of the Battle Phase) is offered inside that phase's open window
+ next to any Quick-Play in hand, not in the core's trigger step, so the window read as a quiet "minor" one and the game passed it by itself
+ (players' reports R-1409 to R-1425, 2026-12-09; guard in tests/chain-auto-trig.mjs). */
+const TRIGIDS = new Map();
+function trigIds(code) {
+  if (!code) return null; if (TRIGIDS.has(code)) return TRIGIDS.get(code);
+  const src = scriptReader('c' + code + '.lua') || ''; const ids = new Set(); let any = false;
+  for (const chunk of src.split(/Effect\.CreateEffect\(/).slice(1)) {
+    const body = chunk.split(/\n\s*(?:c:RegisterEffect|Duel\.RegisterEffect)\(/)[0];
+    if (!/EFFECT_TYPE_TRIGGER_O/.test(body)) continue; any = true; const k = body.match(/SetDescription\(aux\.Stringid\(id,\s*(\d+)\)\)/); if (k) ids.add((BigInt(code) << 20n) | BigInt(+k[1])); else ids.add('nodesc'); }
+  const out = any ? ids : null; TRIGIDS.set(code, out); return out;
+}
+// is this chain option a card's optional trigger effect? (by its description; an undescribed trigger counts when the card has one)
+function isTrigSel(l) { const ids = trigIds(l.code); if (!ids) return false; let d = null; try { d = l.description != null ? BigInt(l.description) : null; } catch (e) {}
+  return d != null && d !== 0n ? ids.has(d) : ids.has('nodesc'); }
 function desc(code, d) {   // an effect's description string (str1..str16 of a card), or a system string
   if (d == null) return ''; const n = typeof d === 'bigint' ? d : BigInt(d); const cc = Number(n >> 20n), i = Number(n & 0xfffffn);
   if (cc) { const s = Y().S[cc] || Y().S[ourIdOrCode(cc)]; return (s && s[i] && s[i].replace(/\s{2,}/g, ' ')) || ''; }   /* some strings carry a double space (Swap Frog's "monster  to the GY") */
@@ -742,7 +758,7 @@ function surface(g, m) {
          history like any answer, so replays play the same */
         if (!g.seen) g.seen = [null, null];
         const quiet = !m.forced && (why === 'phase' || why === 'bp' || why === 'turn') && g.seen[p] === (g.evN || 0) && !(p !== g.tp && (g.phase === 'end' || g.phase === 'standby' || g.phase === 'battle' && g.p[g.tp].m.some(c => c && c.pos === 'atk')));
-        const minor = !why ? !(m.spe_count > 0) : quiet && m.spe_count !== 0x7f;   // a quiet phase window passes even with a Quick-Play in hand; a waiting trigger never does
+        const minor = (!why ? !(m.spe_count > 0) : quiet && m.spe_count !== 0x7f) && !m.selects.some(isTrigSel);   // a quiet phase window passes even with a Quick-Play in hand; a waiting trigger never does
         if (!m.forced) g.seen[p] = g.evN || 0;
         const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: m.forced && c ? `${nameFor(c, p)}: ${desc(l.code, l.description) || 'its effect'}` : desc(l.code, l.description) || 'Activate' }; });
         if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
@@ -751,6 +767,7 @@ function surface(g, m) {
          triggers are offered, is marked 0x7f. Only that is "a triggered effect": Book of Moon alone after Des Koala's flip was asked as
          "Use your triggered effect too?" and read as Des Koala not working (a player's report, R-1085, 2026-12-02; also R-1081) */
         const trigStep = m.spe_count === 0x7f;
+        const trigIn = !m.forced && (trigStep || m.selects.some(isTrigSel));   // an optional trigger is waiting (a phase trigger comes in the open window)
         /* both phases named, "from its Battle Phase to Main Phase 2" (Zack, 2026-12-04: "yes add both"); the first phase of a turn has
          no phase before it that turn, so it keeps "to its Draw Phase" */
         /* the opponent's window in its Standby Phase and after it picks its next phase from a Main Phase comes as it leaves that phase,
@@ -770,7 +787,7 @@ function surface(g, m) {
         // chooses that in Settings; the engine never decides it
         /* trig: your own optional trigger, offered by SEGOC after the opponent's (a player's report R-1126, 2026-12-03: Black Luster Soldier's
          "Attack again" came as "Gravekeeper's Spy was activated. Respond?", he passed it as a response and lost the second attack) */
-        return ask(g, p, m.forced ? 'choose' : 'respond', text, out, 1, 1, m.forced ? {} : { minor, trig: trigStep && !!(L && L.p !== p) }); // must activate: a choice of which first, not a response
+        return ask(g, p, m.forced ? 'choose' : 'respond', text, out, 1, 1, m.forced ? {} : { minor, trig: trigStep && !!(L && L.p !== p), tstep: trigIn });   // tstep: an optional trigger is waiting; 1.92's Chain Auto never passes it (R-1423, 2026-12-09) // must activate: a choice of which first, not a response
       }
       if (m.forced) return { type: RT.SELECT_CHAIN, index: 0 };   // an effect that must activate (a mandatory trigger) just does, as in our engine
       // the windows our engine asks in: a summon, an activation, an attack, the start of a phase, the Damage Step; others pass quietly

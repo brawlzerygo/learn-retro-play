@@ -6,6 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 192, date: 'Dec 8, 2026', items: [
+    { cards: ['Treeborn Frog', 'Sinister Serpent', 'Red-Eyes Wyvern', 'Gladiator Beasts', 'Heart of the Underdog'], group: 'Duels', bug: 'With Chain Auto on, effects that activate in a phase (Treeborn Frog and Sinister Serpent in the Standby Phase, Red-Eyes Wyvern in the End Phase, a Gladiator Beast tag-out at the end of the Battle Phase, Heart of the Underdog\'s draw) could be skipped without asking.', fix: 'The duel now always stops and asks you to use them.' },
+    { cards: ['XP screen'], group: 'Screens', bug: 'After a duel with lots of bonuses, the XP screen ran off the top and bottom of a phone.', fix: 'It now scrolls, starts below the notch and keeps Continue at the bottom.' },
+    { cards: ['Duel review'], group: 'Screens', bug: 'The duel review could open partway down the page.', fix: 'It now always opens at the top.' },
+    { cards: ['Main Phase 2'], group: 'Duels', bug: 'Leaving the Battle Phase showed no sign that the duel had moved to Main Phase 2.', fix: 'A Main Phase 2 banner now shows, like the Battle Phase one.' },
     { cards: ['Ranks'], bug: 'This week\'s XP and the leaderboards could show more XP than your Total.', fix: 'They now count each duel once, and the extra XP was taken back off.' },
     { cards: ['Dark Magician of Chaos and 9 more Goat cards'], bug: 'The card text showed today\'s wording instead of the 2005 Goat wording.', fix: 'These cards now show their 2005 text.' },
     { cards: ['Goat Control, Chaos Control, Thunder Dragon Chaos Control'], bug: 'These prebuilt decks had only one Fusion in their Fusion Deck.', fix: 'They now have full 15-card Fusion Decks from their tournament lists.' },

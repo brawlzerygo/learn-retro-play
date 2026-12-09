@@ -4276,3 +4276,52 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg:not(.annup) .btns .gb{height:44px!importan
 .mdfi .mdchev.open svg{transform:none}
 .mdfi .mdchev:hover{background:rgba(255,255,255,.08);color:#f3ead9}
 .mdfi.on .mdchev{color:inherit}
+/* Draft cut screen (I-1298, Dec 9): 45 Main picks shown as a grid; tap a card to cut it until 40 remain. A cut card dims with a red Cut tag. */
+.dtrim{display:flex;flex-direction:column;gap:14px;min-height:0}
+.dtrim .dintro{margin:0}
+.dtgrid{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:10px;overflow:auto;padding:4px 2px 8px}
+.dtc{position:relative;padding:0;border:0;background:none;cursor:pointer;border-radius:6px;transition:transform .12s}
+.dtc .card{display:block;width:100%;aspect-ratio:421/614;background-size:100% 100%;border-radius:5px;box-shadow:0 4px 12px rgba(0,0,0,.45);transition:opacity .15s,filter .15s}
+.dtc .card.r-UR{box-shadow:0 0 0 2px #ffc24a,0 4px 12px rgba(0,0,0,.45)}.dtc .card.r-SR{box-shadow:0 0 0 2px #a27ae8,0 4px 12px rgba(0,0,0,.45)}.dtc .card.r-R{box-shadow:0 0 0 2px #2f6fb0,0 4px 12px rgba(0,0,0,.45)}
+.dtc:hover{transform:translateY(-3px)}
+.dtc.cut .card{opacity:.32;filter:grayscale(1)}
+.dtcx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);padding:3px 9px;border-radius:4px;background:#c9382e;color:#fff;font:700 12px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;pointer-events:none}
+.dtbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dtbar .dtn{margin-right:auto;font-size:17px;color:var(--mute)}.dtbar .dtn b{color:var(--ink);font-size:22px}
+#stage.m .dtgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#stage.m .dtbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#stage.m .dtbar .dtn{grid-column:1/-1;font-size:13px;margin:0}
+#stage.m .dtbar #dTrimGo{grid-column:1/-1;min-height:46px;justify-content:center}
+#stage.m .dtbar .gb{justify-content:center}
+/* Draft complete: "Throw it away" kept its light text on the cream key and read as a blank button (seen Dec 9) */
+html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) .ddone .gb.dtoss{color:#2a1c12!important}
+#stage.m .rtab td.rdt{white-space:nowrap;font-size:12px;opacity:.75}
+#stage.m .dtbar{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(22,17,14,.97);border-top:1px solid #4a3c31}
+#stage.m .dtbar .dtn{color:#cdbfa9}#stage.m .dtbar .dtn b{color:#f6eedd}
+/* Phase change on phones: the cassette label (Zack picked option B, 2026-12-09; mockups/phase-v2/ ?sheet=B), built to the mock-up's sizes */
+#stage.m #layer .phb{position:absolute;left:24px;right:24px;top:calc(var(--midy,380px) - 64px);height:128px;z-index:40;pointer-events:none;--acc:#ff5b1f;--phbd:860ms}
+#stage.m #layer .phb.op{--acc:#3d7bd9}
+#stage.m #layer .phb *{pointer-events:none}
+#stage.m .phbp{position:absolute;inset:0;background:#f3ead9;border-radius:12px;border:1px solid #d9c9ad;box-shadow:0 18px 44px rgba(0,0,0,.7);overflow:hidden;animation:phbPlate var(--phbd) linear both}
+#stage.m .phbs{position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(180deg,#ff5b1f 0 3px,#f59e0b 3px 6px,#f3ead9 6px 8px,transparent 8px 10px)}
+#stage.m .phbk{position:absolute;left:16px;top:30px;width:70px;height:70px;border-radius:12px;background:#17120f;display:grid;place-items:center;color:var(--acc);box-shadow:0 5px 0 #000;animation:phbKey var(--phbd) linear both}
+#stage.m .phbk svg{width:34px;height:34px;display:block}
+#stage.m .phbt{position:absolute;left:102px;right:14px;top:30px}
+#stage.m .phbq{font:700 10.5px 'Space Mono',monospace;letter-spacing:.16em;color:var(--acc);white-space:nowrap}
+#stage.m .phb.you .phbq{color:#d8480f}
+#stage.m .phbn{font:700 33px/1.05 'Space Grotesk',sans-serif;color:#1a130e;margin-top:6px;white-space:nowrap;animation:phbName var(--phbd) linear both}
+#stage.m .phbm{display:flex;gap:4px;margin-top:10px}
+#stage.m .phbm i{flex:1;height:6px;border-radius:2px;background:#d6c6aa}
+#stage.m .phbm i.on{background:var(--acc)}
+#stage.m .phbm i.cur{background:var(--acc);animation:phbBlink var(--phbd) steps(1) both}
+@keyframes phbPlate{0%{opacity:0;transform:scale(1.16)}16%{opacity:1;transform:scale(.985)}22%{transform:scale(1)}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px) scale(.98)}}
+@keyframes phbKey{0%,18%{transform:none}24%{transform:translateY(4px)}32%,100%{transform:translateY(2px)}}
+@keyframes phbName{0%,12%{opacity:0;transform:translateY(10px)}26%,100%{opacity:1;transform:none}}
+@keyframes phbBlink{0%{opacity:1}30%{opacity:.25}40%{opacity:1}50%{opacity:.25}60%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#stage.m #layer .phb,#stage.m #layer .phb *{animation:none!important}}
+#stage:has(#layer .phb) #s-duel .prompt{visibility:hidden}
+/* Deck pictures with no art-only crop (most Spells and Traps): the skin's deck rows set background-size:cover, which showed the whole card and
+   its Spell/Trap border (a player's idea I-1404, 2026-12-09). Draw the art box from --pba on a square as big as the frame's longer side. */
+#s-deck .dk .strip[style*="--pba"]{container-type:size;background-image:none!important;overflow:hidden}
+#stage.m #s-deck .dk .strip[style*="--pba"]{position:relative!important}
+#s-deck .dk .strip[style*="--pba"]::before{content:'';position:absolute;left:50%;top:50%;width:max(100cqw,100cqh);aspect-ratio:1;translate:-50% -50%;background:var(--pba) 50% 38.3%/135.4% auto no-repeat;pointer-events:none}
