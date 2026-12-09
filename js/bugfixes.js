@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 192, date: 'Dec 8, 2026', items: [
+      { cards: ['Screen tours'], group: 'Screens', bug: 'The New to Learn Retro tour could come back every time you opened the game, even after you skipped it.', fix: 'Each screen tour now shows once, whether you skip it or go through it. Settings, Screen tours plays them again.' },
+      { cards: ['Version pop-up'], group: 'Screens', bug: 'Signed in on a phone, the 1.92 pop-up could vanish before you saw it, when the game restarted to load your account.', fix: 'The game now waits until the pop-up is closed before it restarts.' },
       { cards: ['Chaos Emperor Dragon - Envoy of the End'], group: 'Rules check', bug: 'In Goat, the rules check said Chaos Emperor Dragon needed 2 Tributes, even though it can only be Special Summoned, and did not name the card stopping it.', fix: 'It now says it can only be Special Summoned and names the card in the way, like Jowgen the Spiritualist.' },
       { cards: ['Dark Armed Dragon'], group: 'Rules check', bug: 'In Edison, the rules check only said Dark Armed Dragon\'s summon condition wasn\'t met when the Graveyard had more or fewer than 3 DARK monsters.', fix: 'It now says it needs exactly 3 DARK monsters in your Graveyard and how many you have.' },
       { cards: ['Mystery deck'], group: 'Deck screen', bug: 'A Mystery opponent was picked once and then reused for every duel and Rematch, so it felt like the same deck every time.', fix: 'Every new duel and Rematch now rolls a fresh hidden deck. Games 2 and 3 of a match keep theirs.' },

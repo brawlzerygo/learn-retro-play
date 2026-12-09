@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=765';
-import * as S from './sfx.js?v=765';
-import * as FX from './fx.js?v=765';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=765';
-import { NOTES, N192, verLabel } from './notes.js?v=765&r=3';
-import { BUGFIXES } from './bugfixes.js?v=765';
-import { paintMenuBg } from './menubg.js?v=765';
-import { initAccount, account as ACCT } from './account.js?v=765&r=3';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=765&r=26';
-import { welcome } from './welcome.js?v=765';
+import { Table } from './table.js?v=766';
+import * as S from './sfx.js?v=766';
+import * as FX from './fx.js?v=766';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=766';
+import { NOTES, N192, verLabel } from './notes.js?v=766&r=3';
+import { BUGFIXES } from './bugfixes.js?v=766';
+import { paintMenuBg } from './menubg.js?v=766';
+import { initAccount, account as ACCT } from './account.js?v=766&r=3';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=766&r=26';
+import { welcome } from './welcome.js?v=766';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -442,7 +442,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=765&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=766&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -2836,6 +2836,10 @@ function stClear() { $$('#stHole,#stTip,#stVeil').forEach(x => x.remove()); }
 function screenTour(s, i, list) {
   stClear(); if (cur !== s) return;
   if (i == null) { stDone(s); return; }
+  // seen the moment it first shows: Skip, the last step, or anything that closes it early (a pop-up, a tab, a reload) never brings it back
+  // (Zack, 2026-12-08: "tutorial opening every time i open the game even after skipping... if they go thru the tour, should just be once");
+  // Settings > Screen tours replays them
+  stDone(s);
   if (i < 0) {   // the welcome card, home only
     const v = document.createElement('div'); v.id = 'stVeil'; v.className = 'stveil';
     const p = document.createElement('div'); p.id = 'stTip'; p.className = 'tourtip stw'; p.dataset.side = 'n'; const W = stage.offsetWidth, tw = Math.min(520, W - 32);
