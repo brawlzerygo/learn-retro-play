@@ -105,6 +105,17 @@ const PL = {
   tense: ['m3_bgm08boss1', 'm3_bgm08boss2'],
 }, MUS = { win: 'm2_win', lose: 'm2_lose' }, mpos = { menu: 0, duel: 0, tense: 0 }, mbuf = {}, mreq = {}, XF = 3;
 let mvol = 0.5, mOut = null, mWant = null, mCur = null, mLoading = null, mTimer = 0;   // mCur: { name, file, src, g, end, next }
+/* one song at a time, always (Zack, 2026-12-08: "still playing double music PLEASE fix"): LIVE holds every music source this page started.
+   A new song fades out anything still in it; a second open copy of the game (an old page the phone kept alive) goes quiet when this
+   one starts a song; the music pauses while the app is in the background and picks up again when it's back. */
+const LIVE = new Set(), MID = Math.random().toString(36).slice(2);
+function mhush(fade = .4) { clearTimeout(mTimer); for (const x of [...LIVE]) { mstop(x, fade); LIVE.delete(x); } mCur = null; }
+let mbc = null; try { mbc = new BroadcastChannel('lrplay-music'); mbc.onmessage = e => { if (e.data && e.data.id !== MID && (mCur || LIVE.size)) mhush(.2); }; } catch (e) {}
+const mclaim = () => { try { mbc && mbc.postMessage({ id: MID }); } catch (e) {} try { localStorage.setItem('lrplay:musicOwner', MID + ':' + Date.now()); } catch (e) {} };
+addEventListener('storage', e => { if (e.key === 'lrplay:musicOwner' && e.newValue && !e.newValue.startsWith(MID) && (mCur || LIVE.size)) mhush(.2); });
+document.addEventListener('visibilitychange', () => { if (!ctx) return;
+  if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
+  else if (ctx.state !== 'running') ctx.resume().then(() => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); }).catch(() => {}); });
 function mnode() { const c = ac(); if (!mOut) { mOut = c.createGain(); mOut.gain.value = muted ? 0 : mvol * .9; mOut.connect(c.destination); } return c; }
 const mfile = name => PL[name] ? PL[name][mpos[name] % PL[name].length] : MUS[name];
 const mnext = name => PL[name][(mpos[name] + 1) % PL[name].length];
@@ -142,6 +153,7 @@ function mplay(name, file, b, at, fade) {
   const off = !sting && self.__musSkip ? Math.max(0, b.duration - self.__musSkip) : 0;   // test hook: start near the end to hear the joins
   s.start(at, off);
   const x = { name, file, src: s, g, end: at + b.duration - off, next: null };
+  LIVE.add(x); s.addEventListener('ended', () => LIVE.delete(x));
   // a track that ends with nothing after it (a sting, or the next file failed to load): clear it, and a playlist tries its next track
   // the next track is already playing when the hand-over timer runs late (a phone's dimmed screen or background slows timers, the audio
   // clock doesn't): hand over to it here instead of starting a second track on top (Zack, 2026-12-08: "music is playing twice on phones")
@@ -171,7 +183,8 @@ export function music(name, fade = 1) {
   if (!name) return;
   const file = mfile(name), b = mbuf[file];
   if (!b) { mload(file).then(() => { if (mWant === name && !mCur && ctx.state === 'running') music(name, fade); }); return; }
-  const x = mplay(name, file, b, ctx.currentTime, fade); mCur = x; mlog(x); mprune();
+  for (const o of [...LIVE]) { mstop(o, fade); LIVE.delete(o); }   // nothing left over keeps playing under the new song
+  const x = mplay(name, file, b, ctx.currentTime, fade); mCur = x; mlog(x); mprune(); mclaim();
   if (PL[name]) mchain(x);
 }
 export function musicNow() { return mWant; }
