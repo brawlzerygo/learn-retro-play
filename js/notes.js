@@ -5,7 +5,8 @@
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
 /* 1.92, a draft for Zack's OK (game-design, 2026-12-08): game.js puts it first only where 1.92 is switched on (V192: localhost and the preview),
    so a live hotfix that carries this file never shows it. On the 1.92 push, move it into NOTES and delete the V192 line in game.js. */
-const N192 = { v: 192, date: 'Dec 8, 2026', popTitle: 'XP, Ranks and No banlist are here!', pop: [
+const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to everyone (Zack, 2026-12-08: "reshow it to everyone"; a sign-in restart could hide it)
+  popTitle: 'XP, Ranks and No banlist are here!', pop: [
     ['Earn XP every duel.', 'Wins, losses and bonus wins all count. Level up, rank up and collect badges. Your past duels count too.'],
     ['Ranks and leaderboards.', 'See who earned the most XP this week or of all time, in every format and mode.'],
     ['New mode: No banlist.', 'Every card in the format at 3 copies, Forbidden cards included.'],
