@@ -11,6 +11,12 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     ['Ranks and leaderboards.', 'See who earned the most XP this week or of all time, in every format and mode.'],
     ['New mode: No banlist.', 'Every card in the format at 3 copies, Forbidden cards included.'],
   ], items: [
+    { t: 'Ranks > Decks: see which decks players use against the computer and how often each one wins, by format and difficulty.', noshot: 'new tab, built to the approved mock-up' },
+    { t: 'A new deck list: a big deck picture with its keys, the cards in a grid, and on the web the card you are reading beside them.', noshot: 'built to the approved mock-up' },
+    { t: 'In a match, Their deck on the side decking screen shows the list the computer started the match with.', noshot: 'a new key on the siding screen' },
+    { t: 'Click anywhere on a deck in My decks to open it, like Open.', noshot: 'click behavior' },
+    { t: 'Settings > Opening intro: turn off the rewind intro to go straight to the home screen.', noshot: 'a settings switch' },
+    { t: 'Snappier card sounds when you draw and move cards.', noshot: 'sound change' },
     { t: 'XP: every duel earns XP, with bonuses for your first win of the day, win streaks, flawless and quick wins. It pops up right after the duel, and signed-in players get XP for their past duels too.', shot: '192/xp' },
     { t: 'Ranks: a new tab with your level and rank, badges to unlock, and weekly and all-time leaderboards for every format and mode.', shot: '192/ranks' },
     { t: 'No banlist: a new mode where every card is allowed at 3 copies, plus a No banlist option in Draft and Sealed.', shot: '192/nobanlist' },

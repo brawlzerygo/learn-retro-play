@@ -3,8 +3,9 @@
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS } from './xp.js?v=782&r=2';
-import { GI } from './xpicons.js?v=782';
+import { xpFor, xpLevel, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS } from './xp.js?v=783';
+import { GI } from './xpicons.js?v=783';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=783';
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -217,7 +218,7 @@ function xvPlay(o, n) {
 }
 
 /* ---------- the Ranks screen: phones (Ranks, Leaderboards, Badges) and computers (one screen) ---------- */
-let RK = { board: 'total', period: 'week', me: null, data: null, top: null, menu: false, places: {}, view: 'ranks' };
+let RK = { board: 'total', period: 'week', me: null, data: null, top: null, menu: false, places: {}, view: 'ranks', pane: 'lb' };   // pane: the Leaderboard | Decks switch (the meta report, js/meta.js; 2026-12-09)
 const MENU = [['total', 'Total'], ['online', 'Online', 'soon'], 0, 'FORMATS', ['goat', 'Goat'], ['edison', 'Edison'], 0, 'MODES', ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['nobanlist', 'No banlist']];
 const bname = k => (MENU.find(m => m && m[0] === k) || [, 'Total'])[1];
 export async function renderRanks() {
@@ -268,16 +269,17 @@ function rowsH(D, n, nogap) {
 }
 /* a redraw on the same screen (a tab, This week / All time, a board chip, dark mode) keeps the scroll spot; a new screen starts at the top
    (Zack, 2026-12-08: "clicking between challenges next badges recent xp kicks back to the top of the screen, needs to stay in same spot") */
-let lastView = null;
+let lastView = null, lastPane = 'lb';
 function draw(host) {
-  const same = host && lastView === RK.view, keep = same ? [...host.querySelectorAll('.xv-body,[data-hscroll]')].map(e => [e.scrollTop, e.scrollLeft]) : null;
-  const was = lastView; draw0(host); lastView = RK.view;
+  const SC = '.xv-body,[data-hscroll],.mr-rows,.mr-plist', same = host && lastView === RK.view && lastPane === RK.pane, keep = same ? [...host.querySelectorAll(SC)].map(e => [e.scrollTop, e.scrollLeft]) : null;
+  const was = lastView; draw0(host); lastView = RK.view; lastPane = RK.pane;
   /* moving between Ranks, Leaderboard and Badges slides the new page in (Zack, 2026-12-08: "transitions between ranks screens to leaderboard needs
      to be smooth not snappy", an app-wide rule): forward from the right, Back from the left */
   if (host && was && was !== RK.view && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const dir = RK.view === 'ranks' ? 'xv-inl' : 'xv-inr'; host.querySelectorAll(':scope > .xv-phd, :scope > .xv-body').forEach(e => { e.classList.remove('xv-inl', 'xv-inr'); void e.offsetWidth; e.classList.add(dir); }); }
-  if (keep && host) host.querySelectorAll('.xv-body,[data-hscroll]').forEach((e, i) => { if (keep[i]) { e.scrollTop = keep[i][0]; e.scrollLeft = keep[i][1]; } });
+  if (keep && host) host.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) { e.scrollTop = keep[i][0]; e.scrollLeft = keep[i][1]; } });
 }
+const phdR = (t, back) => { const DKon = document.documentElement.classList.contains('skdark'); return `<div class="xv-phd"><button class="xv-back" data-xv="${back}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">${t}</div><button class="xv-back xv-dkk" data-xv="dark" aria-label="${DKon ? 'Light mode' : 'Dark mode'}"><svg viewBox="0 0 24 24">${DKon ? '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>' : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'}</svg></button></div>`; };
 function draw0(host) {
   const signed = signedIn(), M = G.MOBILE, L = loadL(), sec = document.querySelector('#s-ranks');
   const total = RK.me ? RK.me.total : signed ? (srvNow() || 0) : (L.total || 0), lv = xpLevel(total);
@@ -292,6 +294,18 @@ function draw0(host) {
   const guestLine = !signed ? `<div class="xv-mute" style="padding:8px 10px">Only signed-in players earn XP. <button class="xv-lnk" data-xv="signup">Create a profile</button></div>` : '';
   sec && sec.classList.add('xvon');
   host.className = 'xv xv-scr' + (M ? ' xv-m' : '');
+  host.classList.toggle('mr-host', RK.pane === 'decks');
+  if (RK.pane === 'decks') {   // the meta report (Zack picked option A, 2026-12-09): the switch on top, then the report
+    host.innerHTML = M ? `${phdR('Ranks', 'home')}<div class="mr-pwrap">${metaSwitch('decks', 1)}${metaHTML(1)}</div>` : metaSwitch('decks') + metaHTML(0);
+    host.onchange = e => { const t = e.target.closest('select'); if (t && metaChange(t)) { G.S.play && G.S.play('click'); } };
+    host.onclick = e => { const b = e.target.closest('button,[data-mr="pick"]'); if (!b) return;
+      if (b.dataset.rksw) { G.S.play && G.S.play('click'); if (b.dataset.rksw !== RK.pane) { RK.pane = b.dataset.rksw; draw(host); } return; }
+      if (b.dataset.xv === 'home') { G.S.play && G.S.play('click'); return G.show('title'); }
+      if (b.dataset.xv === 'dark') { const on = !document.documentElement.classList.contains('skdark'); document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (e) {} return draw(host); }
+      if (b.dataset.mr) { G.S.play && G.S.play('click'); metaClick(b); } };
+    return;
+  }
+  host.onchange = null;
   /* phones (Zack, 2026-12-08: picked Ranks A + Leaderboard 1, play/mockups/ranks3/): Ranks and the full-page Leaderboard both have Back and the
      dark mode key in the top bar; Ranks shows a Leaderboard row that opens the page */
   const DKon = document.documentElement.classList.contains('skdark');
@@ -314,13 +328,14 @@ function draw0(host) {
     const lbRow = `<div class="xv-pn"><button class="xv-go" data-xv="board"><span class="xv-gi xv-gtro"><svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span><span style="flex:1;min-width:0"><b style="display:block;font-size:18px">Leaderboard</b><span class="xv-mono" style="font-size:12px;color:#7a6250">${wme ? `<span style="white-space:nowrap">You're #${wme.place} this week ·</span> <span style="white-space:nowrap">${num(wme.xp)} XP</span>` : signed ? 'This week · not ranked yet' : 'See who\'s on top this week'}</span></span><span style="display:flex">${T3.map((r, i) => `<span style="margin-left:${i ? -12 : 0}px">${frame(xpRank(r.level), 30, r.pfp || (r.me ? myPfp() : null), 0)}</span>`).join('')}</span><svg class="xv-cv" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>`;
     const shown6 = [...BIDS.filter(id => owned.has(id)).slice(0, 5), ...BIDS.filter(id => !owned.has(id))].slice(0, 6);
     host.innerHTML = `${phd('Ranks', 'home')}<div class="xv-body">
+      ${metaSwitch('lb', 1)}
       ${rankCard(80, lv, total, week, nb, pfp)}
       ${lbRow}
       <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="xv-cap">Badges · ${nb} of ${BIDS.length}</span><button class="xv-lnk" data-xv="badges">See all</button></div>
       <div style="display:flex;gap:8px">${shown6.map(id => badgeK(id, 48, !owned.has(id))).join('')}</div></div></div>
       <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px">${tabPanel(owned, lv)}</div></div></div>`;
   } else {
-    host.innerHTML = `
+    host.innerHTML = `${metaSwitch('lb')}
       <div style="position:absolute;left:40px;top:var(--rkTop,120px);width:620px;bottom:40px;display:flex;flex-direction:column;gap:20px">
         ${rankCard(110, lv, total, week, nb, pfp)}
         <div class="xv-pn" style="flex:1"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:12px 6px">${BORD(owned).map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 50, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BNAME[id])}</span></span>`)).join('')}</div></div></div>
@@ -334,6 +349,7 @@ function draw0(host) {
   host.onclick = async e => {
     const b = e.target.closest('button'); if (!b) { if (RK.menu) { RK.menu = false; draw(host); } return; }
     if (b.dataset.bd) { RK.menu = false; return badgeInfo(b.dataset.bd); }
+    if (b.dataset.rksw) { G.S.play && G.S.play('click'); if (b.dataset.rksw !== RK.pane) { RK.pane = b.dataset.rksw; RK.menu = false; if (RK.pane === 'decks') metaOpen(() => { if (RK.pane === 'decks') draw(host); }); draw(host); } return; }
     G.S.play && G.S.play('click');
     const x = b.dataset.xv;
     if (x === 'menu') { RK.menu = !RK.menu; return draw(host); }
@@ -488,7 +504,8 @@ async function xpWelcome(demo) {
 }
 export function initRanks(g) {
   G = g;
-  addEventListener('lr:show', e => { if (e.detail === 'ranks') { RK.menu = false; RK.view = 'ranks'; renderRanks(); } });
+  metaInit(g);
+  addEventListener('lr:show', e => { if (e.detail === 'ranks') { RK.menu = false; RK.view = 'ranks'; if (RK.pane === 'decks') metaOpen(() => { if (RK.pane === 'decks') draw(document.querySelector('#rkBody')); }); renderRanks(); } });
   setTimeout(() => joinGuest(), 4000);
   G.xpStrip = xpStrip; addEventListener('lr:acct', () => { acctAsked = 0; acctTry = 0; acctLevel(); }); setTimeout(acctLevel, 1500);
   addEventListener('lr:acct', () => xpWelcome()); setTimeout(xpWelcome, 2500);
