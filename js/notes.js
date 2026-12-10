@@ -11,9 +11,10 @@ export const N1921 = { v: 192.1, date: 'Dec 10, 2026',
     ['Duel streaks.', 'Finish a duel each day to grow your streak and unlock streak badges. Your past duels count too.'],
     ['Plus fixes since 1.92.', 'Card and rules fixes, a cleaner Ranks and Profile, and smoother phone menus.'],
   ], items: [
+    { t: "Don't ask again: On my turn is now Smart response, and it asks when your own play would destroy or target a muted card. This turn still asks in your End Phase.", noshot: 'mute menu' },
+    { t: 'Meta report: switch to Me to see the decks you play most and how they do.', noshot: 'meta report' },
     { t: 'Titles: every badge unlocks a title. Pick one in Profile > Rewards and it shows under your name.', shot: '192/titles' },
     { t: 'Duel streak: finish a duel each day to keep your streak going and unlock streak badges. Your past duels count too. See it in Ranks.', shot: '192/duel-streak' },
-    { t: "Don't ask again now has On my turn: the game stops asking about those cards on your turn, but still asks when your opponent plays something and in your End Phase.", noshot: 'a third choice beside This phase and This turn' },
   ] };
 /* 1.92, a draft for Zack's OK (game-design, 2026-12-08): game.js puts it first only where 1.92 is switched on (V192: localhost and the preview),
    so a live hotfix that carries this file never shows it. On the 1.92 push, move it into NOTES and delete the V192 line in game.js. */

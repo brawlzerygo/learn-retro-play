@@ -48,8 +48,22 @@ function xpFor(d, ctx = {}, seed = 0) {
   if (ctx.firstDuel) { const n = roll('welcome'); add('WL', 'Welcome to Learn Retro', n); xp += n; }   // not multiplied: every first duel reaches level 2
   return { xp, lines, mult, base: sum, fair, why: fair ? (mult === XP_BEGINNER_LATE ? 'More than 10 Beginner duels today: x0.25.' : '') : 'Undo or more than 3 Hints: base XP only.' };
 }
-// what going from level n to n+1 costs: 60 + 40(n-1) up to level 30, then 10 more per level up to 50, then 5 more per level. No cap.
-function xpNeed(n) { return n <= 30 ? 60 + 40 * (n - 1) : n <= 50 ? 1220 + 10 * (n - 30) : 1420 + 5 * (n - 50); }
+// what going from level n to n+1 costs (1.93, the squared curve; Zack, 2026-12-10): 60 + 40(n-1) up to level 30 (unchanged from 1.92),
+// then round(1220 * (n/30)^2), so every level from 31 costs more than the one before, faster and faster. No cap.
+// XP_CURVE: 193 (the default, and the Worker's from its 1.93 deploy); the game sets 192 with xpCurve() on the live game until 1.93 ships
+let XP_CURVE = 193; function xpCurve(v) { XP_CURVE = v; }
+function xpNeed(n) { return XP_CURVE === 192 ? xpNeed192(n) : n <= 30 ? 60 + 40 * (n - 1) : Math.round(1220 * (n / 30) ** 2); }
+// the 1.92 curve, kept only to work out each player's offset at the switch
+function xpNeed192(n) { return n <= 30 ? 60 + 40 * (n - 1) : n <= 50 ? 1220 + 10 * (n - 30) : 1420 + 5 * (n - 50); }
+// the level offset at the switch to the 1.93 curve (Zack, 2026-12-10: XP totals and leaderboards stay exactly as they are, and nobody
+// goes back a level): the new-curve XP to reach the player's 1.92 level plus the same share into it, minus their total. Saved once per
+// player (accounts: profiles.xp_off, filled by server/xp-off-193.sql; guests: lrplay:xp .off); their level is xpLevel(total + offset).
+// 0 under level 31 and for new players.
+function xpOffset(total) {
+  const t = Math.max(0, Math.floor(total || 0)); let lv = 1, left = t, start = 0;
+  while (left >= xpNeed192(lv)) { left -= xpNeed192(lv); start += xpNeed(lv); lv++; }
+  return start + Math.floor(left * xpNeed(lv) / xpNeed192(lv)) - t;
+}
 function xpLevel(total) {
   let lv = 1, left = Math.max(0, Math.floor(total || 0));
   while (left >= xpNeed(lv)) { left -= xpNeed(lv); lv++; }
@@ -146,4 +160,4 @@ function xpChView(st, dayKey, wkKey) {
   return { day: P.day.map(c => v(c, dh)), week: v(P.week, wh) };
 }
 // XP:END
-export { XPR, XP_MULT, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, BADGES_192, LOGIN_BADGES, xpFair, xpBsStep, xpLogin, xpRoll, xpFor, xpNeed, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };
+export { XPR, XP_MULT, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, BADGES_192, LOGIN_BADGES, xpFair, xpBsStep, xpLogin, xpRoll, xpFor, xpNeed, xpNeed192, xpOffset, xpCurve, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };
