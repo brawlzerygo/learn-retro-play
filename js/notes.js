@@ -3,6 +3,23 @@
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 // A line can carry an annotated picture: { t: '...', shot: '<version>/<name>', has: 'web'|'phone' } (has: only one exists; left out = both),
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
+/* 1.93, a draft for Zack's OK (duel-simulator, 2026-12-10): game.js puts it first only where 1.93 is on (V193_ON: localhost and the preview).
+   On the 1.93 push, move it into NOTES and delete the N193 line in game.js. */
+export const N193 = { v: 193, date: 'Dec 11, 2026',
+  popTitle: 'Duel your friends online!', pop: [
+    ['Online duel rooms.', 'Make a room, send your friend the code and duel. Best of one or three, with a rematch button.'],
+    ['Friends.', 'Add friends, see who is online and invite them straight into your room.'],
+    ['Ask about a ruling.', 'Tap any play in the duel to see the rulings for that exact play.'],
+    ['Plus more.', 'Player profiles, more badges and titles, and your own decks in the meta report.'],
+  ], items: [
+    { t: 'Online duel rooms: make a room, share its code and duel a friend. Pick the format, Life Points, best of one or three and a clock.', shot: '193/rooms' },
+    { t: 'Friends: add players, see who is online and invite them to your room.', shot: '193/friends' },
+    { t: 'Player profiles: tap any player for their card, record, badges and favorite decks. Make your own card in Profile > Your player card: pick its art, title and up to 4 badges.', shot: '193/profiles' },
+    { t: 'Ask about a ruling: tap any play in a duel to see the rulings for that exact play, with a way to report one that looks wrong.', shot: '193/rules' },
+    { t: 'More badges and titles for levels and leaderboard places.' },
+    { t: 'Meta report: switch to Me to see the decks you play most and how they do.', shot: '193/meta-me' },
+    { t: 'The computer plays cleaner at Advanced and Tournament: no empty Battle Phases, and it Sets after battle.' },
+  ] };
 /* 1.92.1 (Zack, 2026-12-09: "784 will include titles and streaks, would kind of be 1.92.1, could repop the popup with a new line about title
    and streak"): a point version, so the pop-up shows once more. v 192.1 reads as v1.92.1 (verLabel). */
 export const N1921 = { v: 192.1, date: 'Dec 10, 2026',
@@ -11,10 +28,9 @@ export const N1921 = { v: 192.1, date: 'Dec 10, 2026',
     ['Duel streaks.', 'Finish a duel each day to grow your streak and unlock streak badges. Your past duels count too.'],
     ['Plus fixes since 1.92.', 'Card and rules fixes, a cleaner Ranks and Profile, and smoother phone menus.'],
   ], items: [
-    { t: "Don't ask again: On my turn is now Smart response, and it asks when your own play would destroy or target a muted card. This turn still asks in your End Phase.", noshot: 'mute menu' },
-    { t: 'Meta report: switch to Me to see the decks you play most and how they do.', noshot: 'meta report' },
     { t: 'Titles: every badge unlocks a title. Pick one in Profile > Rewards and it shows under your name.', shot: '192/titles' },
     { t: 'Duel streak: finish a duel each day to keep your streak going and unlock streak badges. Your past duels count too. See it in Ranks.', shot: '192/duel-streak' },
+    { t: "Don't ask again: On my turn is now Smart response, and it asks when your own play would destroy or target a muted card. This turn still asks in your End Phase.", noshot: 'mute menu' },
   ] };
 /* 1.92, a draft for Zack's OK (game-design, 2026-12-08): game.js puts it first only where 1.92 is switched on (V192: localhost and the preview),
    so a live hotfix that carries this file never shows it. On the 1.92 push, move it into NOTES and delete the V192 line in game.js. */

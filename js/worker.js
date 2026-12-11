@@ -176,6 +176,7 @@ const hooks = {
     else if (t === 'phase') buf.push({ ...base, ph: ev.ph, tp: ev.tp });
     else if (t === 'set') buf.push({ ...base, u: ev.c && ev.c.u });
     else if (t === 'target') buf.push({ ...base, us: ev.cs.map(c => c.u), p: ev.p, link: ev.link });   // targets picked after the activation (Brain Control)
+    else if (t === 'look') { if (ev.p === 0) buf.push({ ...base, p: 0, ids: ev.cs.map(cid) }); }   // your own look at your hidden cards (Maharaghi's Deck top, R-1559): yours only, never the computer's
     else if (t === 'coin' || t === 'dice') buf.push({ ...base, res: ev.res, p: ev.p });   // R-1111: coin tosses and die rolls show on screen
     else if (t === 'nofind') buf.push({ ...base, p: ev.p, u: ev.u, name: ev.name, from: ev.from, ...(ev.why ? { why: ev.why } : {}) });   // a search that found nothing (2a): the computer's shows a note; never its Deck
   },
@@ -558,7 +559,7 @@ function handle(m) {
       // Special Summon zone pick (Dec 4): the player's seat when Zone selection is on; a saved duel replays with what it was played under
       const ssZone = (m.replay ? m.replay.ssZone : m.ssZone) === 0 ? 0 : undefined;
       // yv: the YGOPro layer's rules revision (game-engine, 2026-12-01): new duels play revision 2; a replayed duel uses the one it was saved with (1 before)
-      const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([1234567])\b/.exec(self.location.search) || [])[1]) || 7);   // 7: dice and coins well mixed from the first roll (R-1372, 2026-12-08); 6: each player's own Deck shuffle (R-1236, 2026-12-05)   // new duels play rules revision 5 (5: Edison trigger and Set Trap windows kept open, 2026-12-02); before: 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
+      const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([12345678])\b/.exec(self.location.search) || [])[1]) || 8);   // 8: a summon by the resolving Chain Link 1 gets ignition priority (R-1543, 2026-12-11)   // 7: dice and coins well mixed from the first roll (R-1372, 2026-12-08); 6: each player's own Deck shuffle (R-1236, 2026-12-05)   // new duels play rules revision 5 (5: Edison trigger and Set Trap windows kept open, 2026-12-02); before: 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
       // an empty search (duel batch 2a, game-engine 2026-12-02): new duels tell the game when a search finds nothing, and pause for your
       // Fail to find; saved duels replay with the setting they were played under (older duels had none)
       const nofind = m.replay ? !!m.replay.nofind : true;
@@ -599,7 +600,9 @@ function handle(m) {
       for (let k = 0; k < hist.length; k++) E.act(g2, hist[k], pz[k] || undefined);
       const keep = g; let v = null; try { g = g2; v = view(); } finally { g = keep; }
       self.postMessage({ type: 'rewindPeek', i, view: v });
-    } else if (m.type === 'rewind') {
+    } else if (m.type === 'rewind' || m.type === 'rewindAt') {
+      // rewindAt (a judge's Go back, automated rulings 1.93): to your last choice before the move at history index m.at
+      if (m.type === 'rewindAt') { let k = -1; marks.forEach((x, j) => { if (x < m.at) k = j; }); m.i = k; }
       const i = m.i | 0; if (!setup || i < 0 || i >= marks.length) return;
       endWin = null;
       const target = marks[i]; marks = marks.slice(0, i); markInfo = markInfo.slice(0, i); tallyBack(markSnap[i]); markSnap = markSnap.slice(0, i);
@@ -664,6 +667,15 @@ function handle(m) {
       // Why can't I do this? (option B, Hotfix v695): the engine's reasons for a card the player tapped (E.why, game-engine Dec 5). Never changes the duel
       let res = null; try { if (g && !rp) { const last0 = g.told && g.told[g.told.length - 1]; res = E.why(g, 0, m.u, { record: !!m.record }); if (m.record && g.told && g.told.length && g.told[g.told.length - 1] !== last0) { told.push(g.told[g.told.length - 1]); if (told.length > 50) told.shift(); } } } catch (e) { console.error(e); res = null; }
       postMessage({ type: 'why', id: m.id, res });
+    } else if (m.type === 'ruling') {
+      /* Request a ruling (1.93): "Why did that happen?" for a play that resolved. game-engine's E.plays lists the resolved plays (newest
+         first) and E.happened explains one in fixed sentences; both only read the duel. An engine without them answers [] and null. Each
+         play also carries line, the last duel log line of its resolution (and lines, its last few), so the game can put its Why? key there. */
+      let res = m.q === 'plays' ? [] : null;
+      try { if (g && !rp && typeof E.plays === 'function' && typeof E.happened === 'function') {
+        if (m.q === 'plays') res = E.plays(g, 0).map(x => { let h = null; try { h = E.happened(g, x.id, 0); } catch (e) { h = null; } const L = (h && h.lines) || []; return { ...x, line: L.length ? L[L.length - 1] : null, lines: L.slice(-6) }; });
+        else if (m.q === 'happened') res = E.happened(g, m.pid, 0) || null; } } catch (e) { console.error(e); res = m.q === 'plays' ? [] : null; }
+      postMessage({ type: 'ruling', id: m.id, q: m.q, res });
     } else if (m.type === 'costpeek') {
       // Pay the cost first, then pick the zone (a player's ask, Dec 3): does this play ask you to pick a card (a cost) before it lands?
       let cost = false; try { if (g && g.prompt && g.prompt.p === 0) { const h = E.clone(g); h.hooks = null; E.act(h, m.keys); cost = !!(h.prompt && h.prompt.p === 0 && h.prompt.type === 'pick'); } } catch (e) { cost = false; }
@@ -703,6 +715,10 @@ function handle(m) {
     }
   } catch (e) {
     console.error(e);
-    self.postMessage({ type: 'error', message: String(e && e.message || e), stack: String(e && e.stack || '') });
+    /* a YGOPro core failure is a WebAssembly.Exception with no message, so the player saw "[object WebAssembly.Exception]" and the report
+       carried nothing to replay (R-1549, Dec 11): name it, say which step failed, and send the duel's setup so the crash note can be replayed */
+    const wasm = typeof WebAssembly !== 'undefined' && WebAssembly.Exception && e instanceof WebAssembly.Exception;
+    let su = null; try { if (setup) su = { format: setup.format, level: setup.level, seed: setup.seed, first: setup.first, decks: (setup.decks || []).map(d => ({ name: d.name, main: d.main, extra: d.extra })), moves: g && g.history ? g.history.length : 0 }; } catch (x) {}
+    self.postMessage({ type: 'error', message: wasm ? 'the rules core stopped (' + m.type + ')' : String(e && e.message || e), stack: String(e && e.stack || ''), step: m.type, setup: su });
   }
 }

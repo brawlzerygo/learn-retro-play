@@ -474,7 +474,7 @@ function renderProfile() {
     const nav = `<div class="xv pfxl"><div class="xv-pn"><div class="xv-pb" style="padding:20px">
       ${G.pfWho ? G.pfWho(name, guest ? 'Saved in this browser only' : sinceS) : esc(name)}
       <div class="pfxnav">${navItems.map(([k, i, l]) => `<button class="pfxr${pfTab === k ? ' on' : ''}" data-t="${k}" type="button">${l}${k === 'reports' && RP.unread ? `<em class="mrcnt">${RP.unread} new</em>` : ''}</button>`).join('')}</div>
-      ${guest ? `<div class="pfxb">${key('Create account', { pri: 1, d: 'signup', cls: 'wide pedit' })}${key('Sign in', { d: 'signin', cls: 'wide' })}</div>` : `<div class="pfxb"><button class="xv-k" data-a="rename" type="button">Edit name</button></div>`}</div></div></div>`;
+      ${guest ? `<div class="pfxb">${key('Create account', { pri: 1, d: 'signup', cls: 'wide pedit' })}${key('Sign in', { d: 'signin', cls: 'wide' })}</div>` : `<div class="pfxb"><button class="xv-k" data-a="rename" type="button">Edit name</button><button class="xv-k" data-a="pcard" type="button">Your player card</button></div>`}</div></div></div>`;
     const main = pfTab === 'stats' || pfTab === 'settings' ? ''   /* 1.92: the real Stats and Settings screens sit over this pane (game.js pf192) */
       : pfTab === 'rewards' && G.rewardsHTML ? G.rewardsHTML(false)
       : pfTab === 'reports' ? box('My reports', rpBody(false), '', 'pfull mrbox')
@@ -504,6 +504,7 @@ function pfClick(e, host) { const M = G.MOBILE; if (pfTab === 'rewards' && G.rew
     if (b.dataset.a === 'pfp') return pfpPicker();
     if (b.dataset.a === 'mrsend') { const side = b.closest('.mrside'); return rpSend(side, b.dataset.id, () => { renderProfile(); }); }
     if (b.dataset.a === 'watch') return G.watchReplay ? G.watchReplay(b.dataset.m) : G.toast('Replays are on the way.');
+    if (b.dataset.a === 'pcard') { G.S && G.S.play && G.S.play('click'); return G.player && G.player.mine(); }   // your player card (js/player.js)
     if (b.dataset.a === 'rename') { if (renameNote().startsWith('Next')) return G.toast(renameNote()); return nameStep(true); }
     if (b.dataset.a === 'ranks') return G.show('ranks'); if (b.dataset.a === 'settings') return G.show('settings'); if (b.dataset.a === 'stats') return G.show('stats'); if (b.dataset.a === 'signup') return signInDlg('up'); if (b.dataset.a === 'signin') return signInDlg('in');
     if (b.dataset.a === 'mrnew' || b.dataset.a === 'rpidea') { G.show('title'); return setTimeout(() => b.dataset.a === 'rpidea' ? G.ideaForm() : G.reportForm(), 350); }
@@ -686,10 +687,10 @@ function rpOpen() { pfTab = 'reports'; RP.kind = 'all'; RP.sel = null; if (G.cur
 const PFP_POP = ['Blue-Eyes White Dragon', 'Dark Magician', 'Black Luster Soldier - Envoy of the Beginning', 'Breaker the Magical Warrior', 'Sangan', 'Jinzo', 'Tsukuyomi', 'Dark Armed Dragon',
   'Black Rose Dragon', 'Stardust Dragon', 'Goyo Guardian', 'Blackwing - Shura the Blue Flame', 'Chaos Sorcerer', 'Airknight Parshath', 'Red-Eyes B. Dragon', 'Cyber Dragon', 'Judgment Dragon',
   'Elemental HERO Stratos', 'Gorz the Emissary of Darkness', 'Thought Ruler Archfiend', 'Brionac, Dragon of the Ice Barrier', 'Exodia the Forbidden One', 'Summoned Skull', 'Dandylion'];
-function pfpPicker() {
+function pfpPicker(O = {}) {   // O (the player card's art, 2026-12-10): { title, sub, cur, use, clear, clearLabel, onUse(id), onClear() }
   if (!G.pfp || document.querySelector('.pfpdlg')) return;
   const M = G.MOBILE, all = G.pfp.monsters(), byId = new Map(all.map(c => [String(c.id), c])), byName = new Map(all.map(c => [c.n, c]));
-  let tab = 'pop', q = '', pick = pfpGet(), more = 0;
+  let tab = 'pop', q = '', pick = O.onUse ? (O.cur || null) : pfpGet(), more = 0;
   const name = (profile && profile.username) || st().name || 'You';
   const mine = () => { const ids = new Set(); try { for (const d of JSON.parse(localStorage.getItem('lrplay:decks') || '[]')) for (const k of ['main', 'extra', 'side']) for (const id of d[k] || []) if (byId.has(String(id))) ids.add(String(id)); } catch (e) {} return [...ids].map(id => byId.get(id)); };
   const list = () => {
@@ -705,10 +706,10 @@ function pfpPicker() {
     return L.length ? L.slice(0, cap).map(tile).join('') + (L.length > cap ? `<button class="pfmore" data-a="pfmore" type="button">Show more (${L.length - cap})</button>` : '') : `<p class="amute pfnone">${empty}</p>`; };
   const side = () => { const c = pick && byId.get(pick); const kind = c ? [c.k === 'normal' ? 'Normal' : c.k[0].toUpperCase() + c.k.slice(1), c.f.length > 1 ? 'Goat and Edison' : c.f[0] === 'goat' ? 'Goat' : 'Edison'].join(' · ') : '';
     return M ? (c ? `<div class="pfbar"><i style="${G.pfp.style(c.id)}"></i><b>${esc(c.n)}</b>${key('Use this', { pri: 1, d: 'pfuse' })}</div>` : `<div class="pfbar"><span class="amute">Tap a monster to pick it.</span></div>`)
-      : `<div class="pfside">${c ? `<i class="pfbig" style="${G.pfp.style(c.id)}"></i><h3>${esc(c.n)}</h3><p class="pfk">${esc(kind)}</p><div class="pfhow">${`<span class="abadge pfimg" style="${G.pfp.style(c.id)}"></span>`}<b>${esc(name)}</b></div><p class="pfk">How others see you</p>` : `<i class="pfbig none">${esc(initials(name))}</i><p class="pfk">Pick a monster on the left.</p>`}
-        <div class="pfkeys">${key('Use this picture', { pri: 1, d: 'pfuse', cls: 'wide' + (c ? '' : ' dis') })}${pfpGet() ? key('Remove picture', { d: 'pfclear', cls: 'wide' }) : ''}${key('Cancel', { d: 'pfx', cls: 'wide' })}</div></div>`; };
+      : `<div class="pfside">${c ? `<i class="pfbig" style="${G.pfp.style(c.id)}"></i><h3>${esc(c.n)}</h3><p class="pfk">${esc(kind)}</p>${O.onUse ? '' : `<div class="pfhow">${`<span class="abadge pfimg" style="${G.pfp.style(c.id)}"></span>`}<b>${esc(name)}</b></div><p class="pfk">How others see you</p>`}` : `${O.onUse ? '' : `<i class="pfbig none">${esc(initials(name))}</i>`}<p class="pfk">Pick a monster on the left.</p>`}
+        <div class="pfkeys">${key(O.use || 'Use this picture', { pri: 1, d: 'pfuse', cls: 'wide' + (c ? '' : ' dis') })}${(O.onUse ? O.cur : pfpGet()) ? key(O.clearLabel || 'Remove picture', { d: 'pfclear', cls: 'wide' }) : ''}${key('Cancel', { d: 'pfx', cls: 'wide' })}</div></div>`; };
   const chips = () => [['pop', 'Popular'], ['goat', 'Goat'], ['edison', 'Edison'], ['mine', 'My decks']].map(([k, l]) => `<button class="${tab === k && !q ? 'on' : ''}" data-pt="${k}" type="button">${l}</button>`).join('');
-  d.innerHTML = `${M ? '' : `<button class="wx" type="button" data-a="pfx" aria-label="Close">${ic('x')}</button>`}<div class="pfmain"><h3 class="disp">Profile picture</h3><p class="pfsub">Any monster's art. Search or pick one below.</p>
+  d.innerHTML = `${M ? '' : `<button class="wx" type="button" data-a="pfx" aria-label="Close">${ic('x')}</button>`}<div class="pfmain"><h3 class="disp">${esc(O.title || 'Profile picture')}</h3><p class="pfsub">${esc(O.sub || "Any monster's art. Search or pick one below.")}</p>
     <div class="pfsrch"><label class="pfq">${ic('search')}<input type="search" placeholder="Search monsters" aria-label="Search monsters" autocomplete="off"></label><div class="pseg pfchips">${chips()}</div></div>
     <div class="pfgrid">${grid()}</div></div>${M ? `<div class="pfside-m">${side()}</div>` : side()}`;
   const redraw = (g = 1) => { if (g) d.querySelector('.pfgrid').innerHTML = grid(); d.querySelector('.pfchips').innerHTML = chips(); const s0 = d.querySelector(M ? '.pfside-m' : '.pfside'); if (M) s0.innerHTML = side(); else s0.outerHTML = side(); };
@@ -723,8 +724,8 @@ function pfpPicker() {
     const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
     if (b.dataset.a === 'pfmore') { more++; return redraw(); }
     if (b.dataset.a === 'pfx') return close();
-    if (b.dataset.a === 'pfclear') { pfpSet(null); close(); return pfpDone('Picture removed.'); }
-    if (b.dataset.a === 'pfuse' && pick) { pfpSet(pick); close(); return pfpDone('Profile picture saved.'); }
+    if (b.dataset.a === 'pfclear') { close(); if (O.onClear) return O.onClear(); pfpSet(null); return pfpDone('Picture removed.'); }
+    if (b.dataset.a === 'pfuse' && pick) { close(); if (O.onUse) return O.onUse(pick); pfpSet(pick); return pfpDone('Profile picture saved.'); }
   };
   if (!M) setTimeout(() => inp.focus(), 60);
 }
@@ -735,10 +736,12 @@ let watching = false;
 function watch() { if (watching) return; watching = true; A.onChange(u => { if (!u && st().uid && !TEST) { /* signed out somewhere else: keep the copy, show signed out */ setSt({ ...st(), uid: null }); profile = null; paint(); } }); }
 export async function initAccount(g) {
   G = g;
+  G.pickArt = o => pfpPicker(o || {});   // the player card's own art (js/player.js)
   G.profileTab = (t, from) => { pfTab = t; G.show('profile'); self.__pfFrom = from || null; };   // open Profile on one tab (Ranks > Badges and titles)
   // replays of past duels (1.89, duel-simulator): the game reads the player's own saved duels from this Worker, signed in or not
   G.signIn = () => signInDlg('in'); G.signUp = () => signInDlg('up'); G.signedIn = () => !!st().uid; G.userIc = ic('user');
   G.uid = () => st().uid || null; G.userName = () => (profile && profile.username) || st().name || '';   // the Ranks tab (js/ranks.js)   // the 1.89 pop-up's Create a profile key (js/game.js)
+  if (MYREP) self.lrRep = { n: () => RP.unread, open: rpOpen };   // the phone home's bell (game-design, 2026-12-10)
   if (MYREP) G.reports = { load: rpLoad, pending: rpPending, read: rpRead, open: rpOpen, chip: rpChip };   // My reports: the Home pop-up and the forms (js/game.js)
   G.acct = { API, uid: () => (auth && auth.currentUser ? auth.currentUser.uid : ""), token: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } } };
   paint();

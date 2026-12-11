@@ -3,7 +3,7 @@
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=785';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=786';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -13,8 +13,8 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=785';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=785';
+import { GI } from './xpicons.js?v=786';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=786';
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -88,6 +88,8 @@ async function joinGuest() {
 
 /* ---------- after a duel ---------- */
 // d: the duel's facts (js/game.js xpFacts). Returns a handle the game gives the saved duel's id to (claim) once the save answers.
+// online games (1.93): the room server counts the XP and each seat gets its share with the result; the top bar and Profile catch up
+self.lrXpGot = r => { if (!r || r.total == null) return; setSrv(r.total, r.off); const c0 = (r.claimed || [])[0]; if (c0 && c0.login) streakStep(c0.login, !!c0.loginStep, c0.loginBadges); };
 export function xpAfterDuel(d, host) {
   if (!host) return { claim() {} };
   const ctx = localCtx(d), est = xpFor(d, ctx), L = loadL(), signed = signedIn();
@@ -118,7 +120,9 @@ const chev = '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
 const RANKV = { 'Player 1': ['r1', 'p1', '#a8957a'], 'Player 2': ['r2', 'p2', '#2f8a80'], 'Bonus Round': ['r3', 'bonus', '#7046b8'], 'High Score': ['r4', 'high', '#e0901a'], 'Boss Level': ['r5', 'boss', '#b8241a'], 'Hall of Fame': ['r6', 'hof', '#e8501a'] };
 // each badge: icon, colour (by rarity) and how you earn it (1.93 titles: notes/sessions/game-design/specs/titles-and-login-streak.md; ids in js/xp.js BADGES)
 const RCOL = { c: '#d9cbb4', r: '#5fc4b8', e: '#b28ae8', l: '#ffcf3f', m: '#ff7a90' }, RNAME = { c: 'Common', r: 'Rare', e: 'Epic', l: 'Legendary', m: 'Mythic' };
-const BHOW = { lv500: ['hof', 'Reach level 500'], streak50: ['streak', 'Win 50 in a row against Tournament'], grand_champion: ['high', 'Finish #1 all time on Total'], perfect10: ['flawless', 'Win 10 in a row against Tournament without losing any LP'],
+const BHOW = { lv400: ['crown', 'Reach level 400'], lv300: ['winged', 'Reach level 300'], lv250: ['laurel', 'Reach level 250'], lv150: ['shark', 'Reach level 150'],
+  week_top5: ['starmedal', 'Finish a week in the top 5 on Total'], week_top10: ['medal', 'Finish a week in the top 10 on Total'],
+  all_top3: ['podium', 'Reach the top 3 all time on Total'], all_top5: ['trophy', 'Reach the top 5 all time on Total'], all_top10: ['ribbon', 'Reach the top 10 all time on Total'], streak50: ['streak', 'Win 50 in a row against Tournament'], grand_champion: ['high', 'Finish #1 all time on Total'], perfect10: ['flawless', 'Win 10 in a row against Tournament without losing any LP'],
   lv100: ['hof', 'Reach level 100'], lv200: ['boss', 'Reach level 200'], tour250: ['high', 'Win 250 duels against Tournament'], streak25: ['streak', 'Win 25 in a row against Advanced or Tournament'], number_one: ['first', 'Finish a week #1 on any leaderboard'], login365: ['hundred', '365-day duel streak'],
   lv50: ['high', 'Reach level 50'], giant_slayer: ['slayer', 'Win 25 duels against Tournament'], streak10: ['streak', 'Win 10 in a row'], iron_wall: ['flawless', 'Win against Tournament without losing any LP (no Undo, 3 Hints at most)'], every_format: ['formats', 'Win 25 duels in every format'], login100: ['spark', '100-day duel streak'],
   lv25: ['bonus', 'Reach level 25'], comeback: ['comeback', 'Win from 1000 LP or less (no Undo, 3 Hints at most)'], flawless: ['flawless', 'Win without losing any LP (no Undo, 3 Hints at most)'], duels100: ['hundred', 'Finish 100 duels'], special_win: ['special', 'Win with Exodia, Destiny Board...'], login30: ['crystal', '30-day duel streak'],
@@ -231,7 +235,7 @@ function badgeInfo(id) {
   document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) { G.S.play && G.S.play('back'); done(); } };
   stage.append(v, p);
 }
-const rowH = (r, me) => `<div class="xv-row${me ? ' xv-me' : ''}"><span class="xv-pl">${r.place || '—'}</span>${frame(xpRank(r.level), 36, r.pfp || (me ? myPfp() : null), 0)}<span class="xv-nm">${esc(me ? 'You' : r.username)}<small>Lv ${r.level} · ${xpRank(r.level)}</small></span><span class="xv-xp">${num(r.xp)}</span></div>`;
+const rowH = (r, me) => `<div class="xv-row${me ? ' xv-me' : ''}"${(r.username || (me && G.userName && G.userName())) ? ` data-pn="${esc(r.username || G.userName())}" role="button" tabindex="0"` : ''}><span class="xv-pl">${r.place || '—'}</span>${frame(xpRank(r.level), 36, r.pfp || (me ? myPfp() : null), 0)}<span class="xv-nm">${esc(me ? 'You' : r.username)}<small>Lv ${r.level} · ${xpRank(r.level)}</small></span><span class="xv-xp">${num(r.xp)}</span></div>`;
 // the rank card: frame, rank, level, bar, then This week / Total / Badges
 function rankCard(s, lv, total, week, nb, pfp) {
   const next = RANKS.find(([, from]) => from > lv.level), nx = next ? `Next rank: Lv ${next[1]}` : `Next star: Lv ${lv.level - lv.level % 10 + 10}`;
@@ -564,6 +568,8 @@ function bProg(id, lv) {
     case 'every_format': { const k = XP_FORMATS.filter(x => (fw[x] || 0) >= 25).length; return [`${k} / ${XP_FORMATS.length} formats`, XP_FORMATS.reduce((a, x) => a + Math.min(1, (fw[x] || 0) / 25), 0) / XP_FORMATS.length * 100]; }
     case 'number_one': return sp.best ? [`Best #${sp.best}`, 100 / sp.best] : ['Not ranked yet', 0];
     case 'grand_champion': return sp.bestAll ? [`Best #${sp.bestAll}`, 100 / sp.bestAll] : ['Not ranked yet', 0];
+    case 'week_top5': case 'week_top10': { const N = id === 'week_top5' ? 5 : 10; return sp.best ? [`Best #${sp.best}`, Math.min(100, N / sp.best * 100)] : ['Not ranked yet', 0]; }
+    case 'all_top3': case 'all_top5': case 'all_top10': { const N = +id.slice(7); return sp.bestAll ? [`Best #${sp.bestAll}`, Math.min(100, N / sp.bestAll * 100)] : ['Not ranked yet', 0]; }
   }
   return ['0 / 1', 0];
 }
@@ -647,7 +653,7 @@ function pfWho(name, pk) {
 // the phone Profile's player card (play/mockups/profile-titles ?s=rewards&o=4, .pc): rank frame 72, name, title, "Lv N · Rank", the edit key
 function pfCard(name) {
   const t = srvNow(), lv = t == null ? null : xpLevel(t), pfp = myPfp() || (RK.me && RK.me.pfp);
-  return `<div class="xv pfxc"><div class="pfpc"><div class="pfin"><button class="pfwfr" data-a="pfp" type="button" aria-label="Change profile picture">${frame(lv ? lv.rank : 'Player 1', 72, pfp)}</button><div style="min-width:0;flex:1"><div class="pfnm" style="font-size:22px">${esc(name)}</div><div class="pttl ttd" style="display:block;margin-top:2px">${ttl(myTitle(), 17)}</div><div class="pfsub">${lv ? `Lv ${lv.level} · ${esc(lv.rank)}` : ''}</div></div><button class="pfed" data-a="rename" type="button" aria-label="Change username"><svg viewBox="0 0 24 24"><path d="M21.17 6.81a2.83 2.83 0 0 0-4-4L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div></div></div>`;
+  return `<div class="xv pfxc"><div class="pfpc"><div class="pfin"><button class="pfwfr" data-a="pfp" type="button" aria-label="Change profile picture">${frame(lv ? lv.rank : 'Player 1', 72, pfp)}</button><div style="min-width:0;flex:1"><div class="pfnm" style="font-size:22px">${esc(name)}</div><div class="pttl ttd" style="display:block;margin-top:2px">${ttl(myTitle(), 17)}</div><div class="pfsub">${lv ? `Lv ${lv.level} · ${esc(lv.rank)}` : ''}</div></div><button class="pfed" data-a="rename" type="button" aria-label="Change username"><svg viewBox="0 0 24 24"><path d="M21.17 6.81a2.83 2.83 0 0 0-4-4L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button></div><button class="pfpck" data-a="pcard" type="button"><svg viewBox="0 0 24 24"><path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/></svg>Your player card<svg class="pfpch" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div></div>`;
 }
 function xpStrip() {
   if (!signedIn()) return ''; const t = srvNow();
@@ -705,11 +711,20 @@ export function initRanks(g) {
   metaInit(g);
   addEventListener('lr:show', e => { if (e.detail === 'ranks') { RK.menu = false; RK.view = 'ranks'; if (RK.pane === 'decks') metaOpen(() => { if (RK.pane === 'decks') draw(document.querySelector('#rkBody')); }); renderRanks(); } });
   setTimeout(() => joinGuest(), 4000);
+  // the phone home's top bar (game-design, 2026-12-10; play/mockups/topnav option C): name, level, XP into the level, picture
+  self.lrMe = () => { const sg = signedIn(), L = loadL(), total = RK.me ? RK.me.total : sg ? (srvNow() || 0) : (L.total || 0), lv = xpLevel(total), p = myPfp();
+    return { s: sg, name: sg && G.userName ? G.userName() : '', level: lv.level, into: lv.into, need: lv.need, pic: p && G.pfp ? G.pfp.style(p) : '' }; };
+  G.badgeIcon = id => (BHOW[id] || [''])[0]; G.badgeHow = id => (BHOW[id] || ['', ''])[1]; G.titleSet = t => { if (RK.me) RK.me.title = t; titleKeep(t); };   // js/player.js
   G.titleLine = titleLine; G.pfWho = pfWho; G.pfCard = pfCard; G.rewardsHTML = rewardsHTML; G.rewardsClick = rewardsClick;
   // one request at a time; a failure waits 30 s before the tab asks again (it used to ask on every redraw)
   G.rewardsLoad = async redraw => { if (!signedIn() || RK.me || rwBusy || Date.now() - rwFail < 30000) return; rwBusy = 1; const me = await call(ME); rwBusy = 0;
     if (me && me.status === 200) { RK.me = me; setSrv(me.total, me.off); rwFail = 0; if (me.title) titleKeep(me.title); tutSync(); } else rwFail = Date.now(); redraw(); };
   setTimeout(owedPop, 3000);
+  // the player as Ranks and Profile show them, for the online lobby and room (1.93; Zack, 2026-12-10: "it says im level 1 with no prof pic - should be the same profile")
+  G.userLv = () => { const t = signedIn() ? srvNow() : null; return t == null ? null : xpLevel(t); };
+  G.userLevel = () => { const l = G.userLv(); return l ? l.level : 1; };
+  G.userTitle = () => signedIn() ? (BNAME[myTitle()] || 'Rookie') : ''; G.userTc = () => signedIn() ? BRAR(myTitle()) : '';
+  G.userPfp = () => myPfp() || (RK.me && RK.me.pfp) || null;
   G.xpStrip = xpStrip; addEventListener('lr:acct', () => { acctAsked = 0; acctTry = 0; acctLevel(); }); setTimeout(acctLevel, 1500);
   addEventListener('lr:acct', () => xpWelcome()); setTimeout(xpWelcome, 2500);
 }

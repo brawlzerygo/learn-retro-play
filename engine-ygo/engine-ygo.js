@@ -192,7 +192,8 @@ E.newDuel = function (cfg) {
   /* yv: the stand-in's rules revision a duel was played under, saved with it (like standbyWin), so a saved duel replays with the same
    questions in the same order. 1 = 1.84 as released. 2 (2026-12-01): the Damage Step window for the attacker too (Honest), trigger
    windows always offered (a second waiting trigger), and the extra Normal Summon used first (Swap Frog, Brain Research Lab).
-   3 (2026-12-01): Edison ignition priority after your own summon (see the mode below). */
+   3 (2026-12-01): Edison ignition priority after your own summon (see the mode below).
+   8 (2026-12-11): Edison ignition priority also after your own summon made by the resolving Chain Link 1 (a Ritual Summon of Demise, R-1543). */
   const g = { cfg, yv: cfg.yv || E.defaultYv || 1, swap: cfg.first === 1 ? 1 : 0, nextU: 1, p: [emptyP(cfg.names ? cfg.names[0] : 'You', cfg.decks[0].name), emptyP(cfg.names ? cfg.names[1] : 'Computer', cfg.decks[1].name)],
     turnNo: 0, tp: 0, phase: 'draw', chain: [], history: [], pzs: [], log: [], winner: null, why: '', prompt: null, hooks: null, mem: null, dirty: true, sel: null, lastEv: null, ns: [0, 0], aw: null, ctrHint: null, plays: [], playN: 0, mvN: 0, mv: {} };
   const board = cfg.board || null;
@@ -510,7 +511,7 @@ function playCtx(g, c, size, wasSet) {
 }
 function keepPlay(g, L, link) {
   if (L.kept || !g.plays) return; L.kept = true;
-  g.plays.push({ id: L.id, c: pref(L.c, L.p), p: L.p, link, turn: L.turn, phase: L.phase, ctx: L.ctx || null, t: L.tref || (L.t || []).map(x => pref(x)),
+  g.plays.push({ id: L.id, at: L.at, c: pref(L.c, L.p), p: L.p, link, turn: L.turn, phase: L.phase, ctx: L.ctx || null, t: L.tref || (L.t || []).map(x => pref(x)),
     neg: !!L.negated, negKind: L.negKind || null, negBy: L.negBy || null, snap: L.snap || null, fx: L.fx || [], log: g.log.slice(L.log0 != null ? L.log0 : g.log.length, g.log.length) });
   if (g.plays.length > 40) g.plays.splice(0, g.plays.length - 40);
 }
@@ -643,7 +644,11 @@ function apply(g, m) {
       const how = t === 'SUMMONING' ? 'normal' : t === 'FLIPSUMMONING' ? 'flip' : 'special'; if (how === 'normal') g.ns[p]++; g.lastSumHow = how; if (c) fx(g, { k: 'summon', c: pref(c), how });
       log(g, `${PN(g, p)} ${how === 'normal' ? 'Normal Summoned' : how === 'flip' ? 'Flip Summoned' : 'Special Summoned'} ${c ? E.name(c) : 'a monster'}.`);
       if (c) ev(g, { type: 'summon', cs: [c], how, p }); g.lastEv = 'summon'; g.lastBy = p; g.lastSum = c;
-      g.ipOk = p === g.tp && !g.chain.length;   // Edison ignition priority: your own summon that didn't happen inside a chain
+      g.ipOk = p === g.tp && (!g.chain.length
+        /* revision 8 (2026-12-11, a player's report R-1543): a summon made by the resolving Chain Link 1, the last thing that happens before the chain
+           ends, keeps it too. edisonformat.com's priority page: after Player A Ritual Summons Demise, King of Armageddon (nothing triggered),
+           A keeps priority and Ignition Effect Priority, before the opponent's Torrential Tribute. A chain that resolves without a summon still gives none */
+        || (g.yv >= 8 && !GOATLIKE() && !!g.solving && g.solving.L === g.chain[0]));   // Edison ignition priority: your own summon outside a chain, or by Chain Link 1 as it resolves
       break; }
     /* the summon went through: its second window (Bottomless Trap Hole, Torrential Tribute) is about the summon too. Passing the first
        window (Solemn Judgment) used the event up, so this one read "Activate a card or effect?" and 1.92's Chain Auto passed it on the
@@ -654,7 +659,7 @@ function apply(g, m) {
       if (was === 'set' && c.pos !== 'set') { log(g, `${E.name(c)} was flipped face-up.`); ev(g, { type: 'flip', c, p: c.ctrl }); } else { if (c.pos === 'set') log(g, `${E.name(c)} was turned face-down.`); else log(g, `${PN(g, c.ctrl)} changed ${E.name(c)} to ${c.pos === 'atk' ? 'Attack' : 'Defense'} Position.`); ev(g, { type: 'pos', c }); } break; }
     case 'CHAINING': { g.ipOk = false; const c = findAt(g, m) || findAt(g, { controller: m.triggering_controller, location: m.triggering_location, sequence: m.triggering_sequence }); const p = seatOf(g, m.controller);
       const wasSet = !!c && c.pos === 'set'; if (c && c.pos === 'set') c.pos = c.zone === 'm' ? 'atk' : 'up';
-      const L = { c: c || newCard(g, m.code, p), p, t: [], negated: false }; L.id = g.playN = (g.playN || 0) + 1; L.ctx = playCtx(g, L.c, m.chain_size, wasSet); L.turn = g.turnNo; L.phase = g.phase; L.log0 = g.log.length; g.chain.push(L);
+      const L = { c: c || newCard(g, m.code, p), p, t: [], negated: false }; L.id = g.playN = (g.playN || 0) + 1; L.at = g.history.length; /* the move that led to it: a judge's Go back rewinds to before it */ L.ctx = playCtx(g, L.c, m.chain_size, wasSet); L.turn = g.turnNo; L.phase = g.phase; L.log0 = g.log.length; g.chain.push(L);
       if (g.lastAct && c && g.lastAct.u === c.u && g.lastAct.p !== p) L.p = g.lastAct.p;   // the opponent used this player's card (Royal Oppression)
       g.lastAct = null;
       log(g, `${PN(g, L.p)} activated ${L.p !== p && c ? `${PN(g, p) === 'You' ? 'your' : PN(g, p) + "'s"} ` : ''}${E.name(L.c)}${D(L.c) && D(L.c).k !== 'spell' && D(L.c).k !== 'trap' ? "'s effect" : ''}${m.chain_size > 1 ? ` (Chain Link ${m.chain_size})` : ''}.`);
@@ -669,6 +674,9 @@ function apply(g, m) {
       log(g, d ? `${E.name(a)} attacks ${d.pos === 'set' ? 'a face-down monster' : E.name(d)}.` : `${E.name(a)} attacks directly.`);
       ev(g, { type: 'attack', a, t: d, p: a.ctrl }); g.lastEv = 'attack'; g.lastBy = a.ctrl; g.lastAtk = a; break; }
     case 'BATTLE': g.inBattle = true; g.lastEv = 'battle'; break;
+    // an attack stopped by a card (Necro Gardna banished earlier in the turn, Negate Attack, Sakuretsu's chain...): the core sends ATTACK_DISABLED and
+    // the log used to say nothing, so the attack just looked swallowed (a player's report R-1546, 2026-12-11: Garoth's attack "did nothing")
+    case 'ATTACK_DISABLED': if (g.aw && g.aw.a) log(g, `${E.name(g.aw.a)}'s attack was negated.`); break;
     // the Damage Step is its own window for both players, the attacker included (Honest on your own attack: a player's report behind
     // guard ATK1; the "your own attack" skip below had swallowed it, 2026-12-01)
     // the cards meet only once the Battle Step's window has closed (a player's idea I-1369, Hotfix v763: Mirror Force resolved after the hit
@@ -689,7 +697,10 @@ function apply(g, m) {
     case 'CONFIRM_CARDS': { const p = seatOf(g, m.player); const cs = m.cards.map(l => findAt(g, l)).filter(Boolean); g.revealed = new Set(cs);
       /* m.player is who gets to see the cards; the one revealing them is the cards' holder (a reported duel logged "Computer revealed"
        for the player's own Deck shown by Toon Table of Contents, 2026-12-01). Looking at your own hidden cards is not a reveal */
-      if (cs.length) { const by = cs[0].ctrl != null ? cs[0].ctrl : cs[0].owner; log(g, by === p ? `${PN(g, p)} looked at ${cs.length} of ${PN(g, p) === 'You' ? 'your' : 'their'} own cards.` : `${PN(g, by)} revealed ${cs.map(c => E.name(c)).join(', ')}.`); } break; }
+      if (cs.length) { const by = cs[0].ctrl != null ? cs[0].ctrl : cs[0].owner; log(g, by === p ? `${PN(g, p)} looked at ${cs.length} of ${PN(g, p) === 'You' ? 'your' : 'their'} own cards.` : `${PN(g, by)} revealed ${cs.map(c => E.name(c)).join(', ')}.`);
+        /* the log can't name them (online, both players read it), so the cards go to the looking player alone as a 'look' event: Maharaghi's
+           Draw Phase look asked Top or Bottom without ever showing the card (R-1559, Dec 11) */
+        if (by === p) ev(g, { type: 'look', p, cs }); } break; }
     /* the top cards of a Deck shown to both players (Cyber Jar, Morphing Jar #2...): the core sends CONFIRM_DECKTOP with the Deck's owner as
      player; it used to log nothing, so Cyber Jar's 5 cards each were never shown (game-design, 2026-12-04) */
     case 'CONFIRM_DECKTOP': { const cs = (m.cards || []).filter(c => c && c.code); if (cs.length) { const by = seatOf(g, cs[0].controller != null ? cs[0].controller : m.player);
@@ -1256,7 +1267,9 @@ E.why = function (g, p, u, opts = {}) {
       if (!freeM) { add('zones_full', null, { zone: 'monster' }); return R; }
       if (a === 'syn') { const tun = mine.filter(x => /tuner/i.test((D(x) || {}).ty || '') && x.pos !== 'set'), non = mine.filter(x => !/tuner/i.test((D(x) || {}).ty || '') && x.pos !== 'set');
         add('synchro_materials', null, { level: lv, tuners: tun.length, nonTuners: non.length, levels: [...tun, ...non].map(x => E.lv(x)) }); return R; }
-      if (/banish|remov(?:e|ing) from play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) for (const w of lock('no_banish')) add('no_banish', w.by);
+      // Goat-era text puts words between: "by removing 1 LIGHT and 1 DARK monster in your Graveyard from play" (Chaos Emperor Dragon), so
+      // Kycoo's lock was missed and the count was blamed (a player's report R-1528, 2026-12-10)
+      if (/banish|remov(?:e|ing)\b[^.]{0,80}?\bfrom play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) for (const w of lock('no_banish')) add('no_banish', w.by);
       if (R.length) return R;
       const L = gyMon.filter(x => x.a === 'LIGHT').length, Dk = gyMon.filter(x => x.a === 'DARK').length;
       if (/only your opponent controls a monster|you control no monsters/i.test(txt)) add('summon_condition', null, { rule: /only your opponent/i.test(txt) ? 'opp_only' : 'no_monsters', mine: mine.length, theirs: g.p[1 - p].m.filter(Boolean).length });
@@ -1308,7 +1321,7 @@ E.why = function (g, p, u, opts = {}) {
     if (R.length) return R;
     // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
     // Book of Life under Kycoo listed the opponent's field monsters as 'not the right kind')
-    if (/banish|remov(?:e|ing) from play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) { for (const w of lock('no_banish')) add('no_banish', w.by); if (R.length) return R; }
+    if (/banish|remov(?:e|ing)\b[^.]{0,80}?\bfrom play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) { for (const w of lock('no_banish')) add('no_banish', w.by); if (R.length) return R; }
     // a card that Special Summons from the Extra Deck when nothing there can come out that way (a player's report, R-1281, 2026-12-06:
     // Cyber-Stein with only Dark Paladin, which must be Fusion Summoned, gave no reason at all)
     { const xm = txt.match(/Special Summon[^.;]*?\b(Fusion|Synchro)? ?Monster[^.;]*from your Extra Deck/i);
@@ -1346,7 +1359,10 @@ E.why = function (g, p, u, opts = {}) {
  one as numbered steps, each a fixed sentence filled with card names, from what keepPlay recorded: what let it activate, what its text
  says, what it hit and what it didn't, and why. me = the asking seat ("you"). Never free text, never a guess: a case these sentences
  don't cover comes back with covered: false, no steps, the card text and the duel log lines only. Read-only. Guard tests/happened.mjs. */
-const HP_LIST = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+// hidden cards are counted, not listed: "a card and a card" reads "2 cards"
+const HP_HID = { 'a card': 'cards', 'a Set card': 'Set cards', 'a face-down monster': 'face-down monsters' };
+const HP_LIST = a => { const k = {}; for (const x of a) if (HP_HID[x]) k[x] = (k[x] || 0) + 1; a = a.filter((x, i) => !HP_HID[x] || k[x] < 2 || a.indexOf(x) === i).map(x => HP_HID[x] && k[x] > 1 ? k[x] + ' ' + HP_HID[x] : x); return HP_LIST1(a); };
+const HP_LIST1 = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const HP_MOVE = { gy: 'sent to the GY', ban: 'banished', hand: 'returned to the hand', deck: 'returned to the Deck', extra: 'returned to the Extra Deck' };
 function hpQuote(txt, re, names = []) {
   const parts = String(txt || '').replace(/\.\s+(?=[A-Z"])/g, '.\u0000').split('\u0000').filter(x => re.test(x));
@@ -1359,21 +1375,21 @@ function hpQuote(txt, re, names = []) {
 function hpWords(g, me) {
   const nm = p => p === me ? 'you' : PN(g, p) === 'Computer' ? 'the computer' : PN(g, p);
   const own = p => p === me ? 'your' : PN(g, p) === 'Computer' ? "the computer's" : PN(g, p) + "'s";
-  const cn = r => !r ? 'a card' : (!r.up && r.p !== me && (r.zone === 'm' || r.zone === 'st' || r.zone === 'fz' || r.zone === 'hand' || r.zone === 'deck')) ? (r.zone === 'm' ? 'a face-down monster' : 'a Set card') : r.n;
+  const cn = r => !r ? 'a card' : (!r.up && r.p !== me && (r.zone === 'm' || r.zone === 'st' || r.zone === 'fz' || r.zone === 'hand' || r.zone === 'deck')) ? (r.zone === 'm' ? 'a face-down monster' : r.zone === 'hand' || r.zone === 'deck' ? 'a card' : 'a Set card') : r.n; // a hidden card in the hand or Deck isn't Set (Thunder Dragon read "a Set card and a Set card", 2026-12-10)
   return { nm, own, cn, cap: x => x.charAt(0).toUpperCase() + x.slice(1) };
 }
 const HP_VERB = { destroy: /\bdestroy/i, ban: /\bbanish|remove[^.]*from play/i, hand: /\b(?:return|add)[^.]*hand/i, deck: /\b(?:return|shuffle)[^.]*Deck/i, gy: /\bsend[^.]*(?:GY|Graveyard)/i,
   summon: /\bspecial summon/i, control: /\bcontrol\b/i, damage: /\bdamage/i, recover: /\bgain[^.]*(?:LP|Life Points)/i, draw: /\bdraw/i, pos: /\bposition|face-down/i };
 E.plays = function (g, me = 0) {
   const W = hpWords(g, me);
-  return (g.plays || []).slice().reverse().map(r => { const h = E.happened(g, r.id, me); return { id: r.id, u: r.c.u, n: r.c.n, p: r.p, who: W.nm(r.p), turn: r.turn, phase: r.phase, link: r.link, title: h ? h.title : `What did ${r.c.n} do?`, covered: !!(h && h.covered) }; });
+  return (g.plays || []).slice().reverse().map(r => { const h = E.happened(g, r.id, me); return { id: r.id, at: r.at, u: r.c.u, n: r.c.n, p: r.p, who: W.nm(r.p), turn: r.turn, phase: r.phase, link: r.link, title: h ? h.title : `What did ${r.c.n} do?`, covered: !!(h && h.covered) }; });
 };
 E.happened = function (g, id, me = 0) {
   const r = (g.plays || []).find(x => x.id === id); if (!r) return null;
   const W = hpWords(g, me), C = r.c.n;
   const card = findU(g, r.c.u), text = card ? TXT(card) : '', sub = card ? (D(card) || {}).sub || '' : '';
   const steps = [], add = (code, s, us) => steps.push({ code, s, cards: (us || []).filter(u => u != null) });
-  const res = { id, u: r.c.u, n: C, p: r.p, turn: r.turn, link: r.link, title: `What did ${C} do?`, steps, after: null, text, lines: r.log.slice(), hit: [], missed: [], covered: false };
+  const res = { id, at: r.at, u: r.c.u, n: C, p: r.p, turn: r.turn, link: r.link, title: `What did ${C} do?`, steps, after: null, text, lines: r.log.slice(), hit: [], missed: [], covered: false };
   // 1. what let it activate
   const x = r.ctx || {}, P = W.nm(r.p);
   if (x.kind === 'chain' && x.by) add('in_response', `${W.cap(P)} activated ${C} in response to ${W.cn(x.by)}${x.by.k && x.by.k !== 'spell' && x.by.k !== 'trap' ? "'s effect" : ''} (Chain Link ${r.link}).`, [r.c.u, x.by.u]);
@@ -1420,7 +1436,7 @@ E.happened = function (g, id, me = 0) {
   const byTo = {}; for (const f of other) { const key = (['m', 'st', 'fz'].includes(f.from) ? 'field' : f.from) + '>' + f.to; (byTo[key] = byTo[key] || []).push(f); }
   for (const [key, l] of Object.entries(byTo)) { const [from, to] = key.split('>'), names = l.map(f => W.cn(was(f.c.u) || f.c)), n = l.length, us = l.map(f => f.c.u);
     const s = from === 'field' ? `${HP_LIST(names)} ${n === 1 ? 'was' : 'were'} ${HP_MOVE[to] || 'moved'}.`
-      : to === 'hand' ? `${W.cap(W.nm(l[0].c.p))} added ${HP_LIST(names)} to the hand from the ${from === 'deck' ? 'Deck' : from === 'gy' ? 'GY' : 'banished cards'}.`
+      : to === 'hand' ? `${W.cap(W.nm(l[0].c.p))} added ${HP_LIST(names)} to ${l[0].c.p === me ? 'your' : W.nm(l[0].c.p) === 'the computer' ? 'its' : 'their'} hand from the ${from === 'deck' ? 'Deck' : from === 'gy' ? 'GY' : 'banished cards'}.`
       : from === 'hand' && to === 'gy' ? `${W.cap(W.nm(l[0].c.p))} sent ${HP_LIST(names)} from the hand to the GY.`
       : from === 'deck' && to === 'gy' ? `${HP_LIST(names)} ${n === 1 ? 'was' : 'were'} sent from the Deck to the GY.`
       : `${HP_LIST(names)} ${n === 1 ? 'was' : 'were'} ${HP_MOVE[to] || 'moved'}${from === 'gy' ? ' from the GY' : from === 'hand' ? ' from the hand' : from === 'deck' ? ' from the Deck' : ''}.`;

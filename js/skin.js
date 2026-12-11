@@ -6,6 +6,8 @@ window.skC = window.skC || ((e, c, on = true) => { if (e && e.classList.contains
 // screen never shows a frame of the game's own Back key or a missing tab bar; in a duel (where nothing of ours shows) a slow throttle keeps phones cool
 window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) return; on = 1; const run = () => { on = 0; fn(); };
   if (document.querySelector('#s-duel.on')) setTimeout(run, 250); else requestAnimationFrame(run); }; });
+// the Friends key, right beside the profile key on web headers (Zack, 2026-12-10: "lets get friends tab right next to profile tab on web"); js/friends.js draws it
+window.skFr = ph => (self.lrFriends && self.lrFriends.keyHtml && (ph || !document.documentElement.classList.contains('m')) ? self.lrFriends.keyHtml() : '');   // ph: the phone home's header draws it too (Zack, 2026-12-10: "Yes, add on phone")
 // the account key on every screen: signed in, a cream key with the player's picture and username (Zack, 2026-12-07); signed out, the orange Sign in key
 window.skAk = name => { const f = document.querySelector('.acctk.in .abadge.xvring'), n = f && document.querySelector('.acctk.in .anm'); if (f && n) return { c: 'k ak akx', h: f.outerHTML + n.outerHTML };   // rank frame + level (Zack, Dec 7)
   const b = document.querySelector('.acctk.in .abadge'); return b ? { c: 'k ak', h: b.outerHTML + '<span>' + name + '</span>' } : { c: 'k o', h: name }; };
@@ -48,6 +50,24 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   const DK = () => document.documentElement.classList.contains('skdark');
   const setDK = on => { document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (e) {} draw(); };
   const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
+  // the phone home's top bar, option C (Zack, 2026-12-10: "yes love it, build it"; play/mockups/topnav, shots c2-*): logo, Welcome back and the
+  // name, the level chip (tap: a menu with your XP, Profile, Settings and a Dark mode switch), Friends (signed in), the bell (My reports replies), an XP bar
+  const TN = { open: false };
+  const tnMe = () => { try { return self.lrMe ? self.lrMe() : null; } catch (e) { return null; } };
+  const tnFr = () => { const h = skFr(1); if (!h) return null; const n = +((h.match(/<b>(\d+)<\/b>/) || [])[1] || 0), r = +((h.match(/class="frrq"[^>]*>(\d*)</) || [])[1] || 0); return { n, r }; };
+  const tnRep = () => { try { return self.lrRep ? self.lrRep.n() : 0; } catch (e) { return 0; } };
+  const tnState = () => JSON.stringify([TN.open, tnMe(), tnFr(), tnRep(), DK()]);
+  function tnBar() {
+    const me = tnMe() || { s: false, level: 1, into: 0, need: 1, name: '', pic: '' }, fr = tnFr(), rep = tnRep(), pct = Math.max(0, Math.min(100, Math.round(100 * me.into / (me.need || 1))));
+    const e = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])), num = n => Number(n).toLocaleString('en-US');
+    const ring = `<span class="tnpf" style="--p:${pct}%"><i${me.pic ? ` class="pic" style="${me.pic}"` : ''}>${me.pic ? '' : ic('user')}</i></span>`;
+    const pic = `<span class="tnme" style="--p:${pct}%"><i${me.pic ? ` class="pic" style="${me.pic}"` : ''}>${me.pic ? '' : ic('user')}</i></span>`;
+    const menu = !TN.open ? '' : `<div class="tnscrim" data-tnx></div><div class="tnmn"><div class="tnmh">${pic}<div style="min-width:0"><b>${me.s ? e(me.name || 'You') : 'Guest'}</b><small>Level ${me.level} · ${num(me.into)} / ${num(me.need)} XP</small><span class="tnmx"><i style="width:${pct}%"></i></span></div></div>
+      <a data-tnm="profile">${ic('user')}<span>${me.s ? 'Profile' : 'Sign in'}</span>${ic('chev')}</a>${self.lrRep ? `<a data-bell>${ic('bell')}<span>My reports</span>${rep ? `<span class="tnmd">${rep}</span>` : ''}${ic('chev')}</a>` : ''}<a data-tnm="settings">${ic('cog')}<span>Settings</span>${ic('chev')}</a><a data-mode>${ic('moon')}<span>Dark mode</span><span class="tnsw${DK() ? ' on' : ''}"><i></i></span></a></div>`;
+    return `<div class="mhd tnc"><div class="tnrow"><span class="tnlogo" data-c="#s-title .ttl-logo"><img src="assets/logo-t4.png"></span><div class="tnhi"><div class="s">${me.s ? 'Welcome back' : 'Welcome'}</div><div class="n">${me.s ? e(me.name || 'Duelist') : 'Guest'}</div></div>
+      ${fr ? `<span class="tnchip ic2" data-frk role="button" aria-label="Friends">${ic('users')}${fr.r ? `<span class="tndot">${fr.r}</span>` : fr.n ? `<span class="tndot gr">${fr.n}</span>` : ''}</span>` : ''}
+      <span class="tnchip pf${TN.open ? ' on' : ''}" data-lvm role="button" aria-label="Your profile, level and menu">${ring}<b>Lv ${me.level}</b>${rep ? `<span class="tndot">${rep}</span>` : ''}</span></div><div class="tnxp"><i style="width:${pct}%"></i></div>${menu}</div>`;
+  }
   // the game's Continue card (last match-up, one tap to play it again) as its own key beside PLAY NOW (Zack, 2026-12-07: it was lying over the TV)
   const contOf = () => { const c = document.querySelector('#mCont'); return c && !c.hidden ? (c.querySelector('b')?.textContent || '').replace(/^Continue:\s*/, '').trim() + '|' + (c.querySelector('i')?.textContent || '').trim() : ''; };
   // a saved duel (a player's report R-1319, 2026-12-07): the game's hidden home hero turns into Duel in progress with Resume, New duel and
@@ -72,38 +92,40 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   const RNEW = '<div class="rnew sm"><b>NEW</b></div>';
   // 1.92 web header keys, left to right: Full screen, Install app, Dark, profile (Full screen first, so nothing leaves a gap when it hides)
   function webKeys(q, acct) {
-    return `${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Download</div>` : ''}<div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`;
+    return `${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Download</div>` : ''}<div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div>${skFr()}<div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`;
   }
   function draw() {
     const s = document.querySelector('#s-title'); if (!s) return;
     const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
-    const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs')), contOf(), resOf()].join('|');
+    const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs')), contOf(), resOf(), !!skFr(1), M() ? tnState() : ''].join('|');
     let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
-    if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; } const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); }); }
+    if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; }
+      if (e.target.closest('[data-lvm]')) { TN.open = !TN.open; draw(); return; } if (e.target.closest('[data-tnx]')) { TN.open = false; draw(); return; }
+      const tm = e.target.closest('[data-tnm]'); if (tm) { TN.open = false; draw(); const k = tm.dataset.tnm; if (k === 'settings') document.querySelector('#s-title .mgear')?.click(); else document.querySelector('#mTabs [data-tab=profile]')?.click(); return; }
+      if (e.target.closest('[data-bell]')) { TN.open = false; draw(); if (self.lrRep) self.lrRep.open(); else document.querySelector('#mTabs [data-tab=profile]')?.click(); return; } const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state;
     const links = [['book', 'learnretro.com'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['tt', 'TikTok'], ['fb', 'Facebook'], ['xlogo', 'X'], ['dc', 'Discord']];
-    const legal = `Fan-made and free. Yu-Gi-Oh! is a trademark of Shueisha and Konami; card names, text and art are Konami's. Not affiliated with Konami or 4K Media. <u data-c="#cfLegal">Full legal</u> · <u data-c="#s-title .cf-fine a.cf-l">Privacy</u><br>Your decks, stats and settings are saved in this browser; clearing site data deletes them.`;
-    if (M()) d.innerHTML = `<div class="mhd"><div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:16px;top:16px;padding:6px 14px 11px"><img src="assets/logo-t4.png" style="width:30px;height:30px"><b style="font-size:25px">LEARN<i>RETRO</i></b></div>
-      <div class="k ic" data-mode title="${DK() ? 'Light mode' : 'Dark mode'}" style="position:absolute;right:72px;top:20px">${ic(DK() ? 'sun' : 'moon')}</div><div class="k ic" data-c="#s-title .mgear" title="Settings" style="position:absolute;right:16px;top:20px">${ic('cog')}</div></div>
-      ${tvHero(14, 84, 362, 286, .5)}
-      ${N() ? caseEl(16, 392, 172, 118, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, leaderboards', '#s-title .hk[data-go=ranks]', RNEW) : caseEl(16, 392, 172, 118, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons, guides', '#s-title .wtile[data-href]')}
-      ${caseEl(202, 392, 172, 118, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse', '#s-title .wtile[data-go=build]')}
-      ${caseEl(16, 528, 172, 118, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : MNEW)}
-      ${caseEl(202, 528, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape" style="top:18px;right:-62px;font-size:10px">COMING SOON</div>', 'soon')}
-      <div class="shelf" style="top:650px;height:14px"></div>
-      <div style="position:absolute;left:16px;right:16px;top:684px;display:flex;flex-direction:column;gap:14px;padding-bottom:20px">
-        ${state.endsWith('true') ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
+    const legal = `Fan-made and free. Yu-Gi-Oh! is a trademark of Shueisha and Konami; card names, text and art are Konami's. Not affiliated with Konami or 4K Media. <u data-c="#cfLegal">Full legal</u> · <u data-c="#s-title .cf-fine a.cf-l">Privacy</u>`;
+    if (M()) d.innerHTML = `${tnBar()}
+      ${tvHero(14, 71, 362, 286, .5)}
+      ${N() ? caseEl(16, 379, 172, 118, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, leaderboards', '#s-title .hk[data-go=ranks]', RNEW) : caseEl(16, 379, 172, 118, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons, guides', '#s-title .wtile[data-href]')}
+      ${caseEl(202, 379, 172, 118, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse', '#s-title .wtile[data-go=build]')}
+      ${caseEl(16, 515, 172, 118, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : MNEW)}
+      ${window.__lrOnline ? caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '<div class="rnew sm live"><b>LIVE<br>NOW!</b></div>') : caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape" style="top:18px;right:-62px;font-size:10px">COMING SOON</div>', 'soon')}
+      <div class="shelf" style="top:637px;height:14px"></div>
+      <div style="position:absolute;left:16px;right:16px;top:671px;display:flex;flex-direction:column;gap:14px;padding-bottom:20px">
+        ${shown(q('#a2hs')) ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
         <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div></div>
         <div style="display:flex;gap:8px;justify-content:space-between">${links.map(([i], n) => `<div class="k sm d ic" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}</div>`).join('')}</div>
         <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `<div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:40px;top:26px"><img src="assets/logo-t4.png"><b>LEARN<i>RETRO</i></b><span class="mono" style="font-size:11px;letter-spacing:.2em;opacity:.7;align-self:flex-end;margin-bottom:6px">PLAY</span></div>
-      <div class="gx" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${N() ? webKeys(q, acct) : `${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Download</div>` : ''}${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`}</div>
+      <div class="gx" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${N() ? webKeys(q, acct) : `${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Download</div>` : ''}${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div>${skFr()}<div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`}</div>
       ${tvHero(40, 128, 1190, 760, 1)}
       ${caseEl(1270, 128, 296, 362, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse, favorite', '#s-title .wtile[data-go=build]', '', 'gx')}
       ${N() ? caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, badges, leaderboards', '#s-title .hk[data-go=ranks]', '<div class="rnew"><b>NEW</b></div>', 'gx') : caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons and deck guides', '#s-title .wtile[data-href]', '', 'gx')}
       ${caseEl(1270, 512, 296, 362, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : '<div class="stk">NEW</div>', 'gx')}
-      ${caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape">COMING SOON</div>', 'soon gx')}
+      ${window.__lrOnline ? caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '<div class="rnew live"><b>LIVE<br>NOW!</b></div>', 'gx') : caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape">COMING SOON</div>', 'soon gx')}
       <div class="shelf gx" style="top:884px;left:1250px;right:20px"></div>
       ${'' /* web footer, option B (Zack, 2026-12-06; mock-up mockups/footer-web/?opt=b): a dark console with a wood edge, the label over six equal link keys
            (learnretro.com dropped, Zack: "thats already on the home screen twice"), Report / Suggest at 58 px, one legal line with the version along the bottom */}
@@ -181,7 +203,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     /* Random & Jank: its intro and Play as keys sit on a dark panel above the tiles, like Draft and Sealed (skin audit r3, 2026-12-06) */
     const rin = id === 's-random' ? s.querySelector('#rndBody > .dintro') : null, rpa = id === 's-random' ? s.querySelector('#rndBody > .r2row') : null;
     const intro = rin || rpa ? `<div class="skintro">${rin ? `<p class="dintro">${esc(rin.textContent.trim())}</p>` : ''}${rpa ? rpa.outerHTML.replace(/data-pa="(\d+)"/g, `data-c='#rndBody .r2k[data-pa="$1"]'`) : ''}</div>` : '';
-    const state = JSON.stringify([m, m ? H : 0, acct, fs, title, list, intro]);
+    const state = JSON.stringify([m, m ? H : 0, acct, fs, title, list, intro, !!skFr()]);
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state; skC(s, 'skd'); skC(d, 'm', m);
@@ -191,7 +213,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
     d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><div class="col">${intro}${cases}</div>`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>
+        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>
         <div class="body" style="top:170px">${intro}<div class="srow" style="justify-content:center">${cases}</div></div>`;
   }
   // v1.91 Pick a mode and Pick your match, from the approved round 3 mock-up (mockups/ui-revamp ?s=mode91, match91): art fills each tape, big text over it
@@ -208,7 +230,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (id === 's-mode' && cr[0] !== 'HOME') cr.unshift('HOME');
     const title = id === 's-mode' ? 'Pick a mode' : 'Pick your match', chipEl = s.querySelector('#modeChip');
-    const state = JSON.stringify([m, m ? H : 0, acct, fs, alt.innerHTML.length, alt.textContent, chipEl ? chipEl.textContent + chipEl.className : '']);
+    const state = JSON.stringify([m, m ? H : 0, acct, fs, !!skFr(), alt.innerHTML.length, alt.textContent, chipEl ? chipEl.textContent + chipEl.className : '']);
     if (d.dataset.state === state) return;
     d.dataset.state = state; skC(s, 'skd'); skC(d, 'm', m);
     let body = '', right = '';
@@ -235,7 +257,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     }
     d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${body}`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${right}${self.skNav(fs)}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>${body}`;
+        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${right}${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>${body}`;
   }
   const go = () => { for (const id in SCREENS) try { draw(id); } catch (e) { console.warn('skin tiles', id, e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
@@ -252,13 +274,13 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const s = document.querySelector('#s-practice'); if (!s) return;
     const m = document.documentElement.classList.contains('m'), acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const home = !s.classList.contains('pedit'); skC(s, 'skd', home);
-    let d = s.querySelector(':scope > .skhd'); const state = [m, acct, fs].join('|');
+    let d = s.querySelector(':scope > .skhd'); const state = [m, acct, fs, !!skFr()].join('|');
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp skhd'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); const r = k && document.querySelector(k.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state; skC(d, 'm', m);
     d.innerHTML = m ? `<div class="mh">Practice</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">HOME · PRACTICE</div><div class="ttl">Practice</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? `<div class="${skAk(acct.replace(/[&<>]/g, '')).c}" data-c=".acctk.cnr">${skAk(acct.replace(/[&<>]/g, '')).h}</div>` : ''}</div>`;
+        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(acct.replace(/[&<>]/g, '')).c}" data-c=".acctk.cnr">${skAk(acct.replace(/[&<>]/g, '')).h}</div>` : ''}</div>`;
   }
   const go = () => { try { draw(); } catch (e) { console.warn('skin practice', e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();

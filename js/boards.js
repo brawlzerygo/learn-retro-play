@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=785';
+import { ICONS } from './icons.js?v=786';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -275,7 +275,7 @@ const t0 = k => k * 0.2;
 for (const [id, t] of Object.entries(THEMES)) MATS[id] = { name: t.name, desc: t.desc, layout: 'hex', bg: t.bg, light: t.light, under: t.under, theme: t, glow: t.glow, hot: t.hot };
 export const THEME_IDS = Object.keys(THEMES);
 
-/* ---------------------------------------------------------------- the paper playmat (mock-up, 2026-12-10; only through ?mat=paper)
+/* ---------------------------------------------------------------- the paper playmat (2026-12-10; Zack approved it for 1.93: "yes looks great. we'll ship this in 1.93")
    Zack: "let me see a mockup of this old paper playmat as a board in game". The fold-out paper mat from early starter decks, drawn in code as
    our own: a sheet folded 2 x 7 with creases, a parchment frame per panel and a card-sized tile in the zone's color with its name in small caps.
    No Konami art: the tiles get a soft ripple, not the card-back swirl, and the Learn Retro mark sits where the maker's mark was. Banished, which
@@ -465,7 +465,7 @@ export class Board {
       } else L.innerHTML = `<i class="tws" style="top:${(lane - 8).toFixed(0)}px;left:0;width:${lx.toFixed(0)}px"></i><i class="tws" style="top:${(lane - 8).toFixed(0)}px;left:${rx.toFixed(0)}px;right:0"></i>`
         + `<i class="twr" style="left:${(lx / 2 - 70).toFixed(0)}px;top:${(lane - 230).toFixed(0)}px"></i><i class="twr" style="left:${(rx + (W - rx) / 2 - 70).toFixed(0)}px;top:${(lane + 90).toFixed(0)}px"></i>`
         + `<div class="twl me" style="left:${Math.max(24, lx / 2 - 75).toFixed(0)}px;top:${(lane + 96).toFixed(0)}px"><b>Side A</b><span>You</span></div>`
-        + `<div class="twl op" style="right:${Math.max(24, (W - rx) / 2 - 75).toFixed(0)}px;top:${(lane - 150).toFixed(0)}px"><b>Side B</b><span>Computer</span></div>`;
+        + `<div class="twl op" style="right:${Math.max(24, (W - rx) / 2 - 75).toFixed(0)}px;top:${(lane - 150).toFixed(0)}px"><b>Side B</b><span>${self.__lrOpp || 'Computer'}</span></div>`;
     };
     this.twLay = lay; lay(); [150, 600, 1500].forEach(t => setTimeout(lay, t));
     Board.cur = this; if (!Board.twBound) { Board.twBound = true; window.addEventListener('resize', () => setTimeout(() => { const b = Board.cur; if (b && b.twLay) b.twLay(); }, 80)); }

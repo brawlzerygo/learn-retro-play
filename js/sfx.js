@@ -13,7 +13,8 @@ export function testSilent(loc = globalThis.location, nav = globalThis.navigator
 export const TEST_SILENT = testSilent();
 let ctx = null, vol = 0.7, muted = TEST_SILENT; const buf = {}, last = {};
 let out = null;   // every sound goes through one limiter, so sounds that land together (attack, clash, shatter, LP) never clip (Zack, 2026-11-30: "the battle sounds peaked")
-function ac() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; } if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+function ac() { if (ctx && ctx.state === 'closed') { ctx = null; mOut = null; }   // closed by silence(): start a fresh one
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; } if (ctx.state === 'suspended') ctx.resume(); return ctx; }
 export function setVolume(v) { vol = v; }
 // Per-type volumes (a player's ask, Dec 4): each sound belongs to one group; played volume = master x group
 const GROUP_OF = { click: 'menu', nav: 'menu', hover: 'menu', error: 'menu', dice: 'menu', wheel: 'menu', pack: 'menu', select: 'menu', open: 'menu', toggle: 'menu', back: 'menu', confirm: 'menu', levelup: 'menu',
@@ -127,12 +128,13 @@ export function silence() {
   clearTimeout(mTimer); mWant = null;
   for (const x of [...LIVE]) { try { x.src.onended = null; x.src.stop(); } catch (e) {} LIVE.delete(x); } mCur = null;
   try { if (mOut) mOut.gain.value = 0; } catch (e) {}
-  try { if (ctx) { const c = ctx; c.suspend().catch(() => {}).then(() => c.close()).catch(() => {}); } } catch (e) {}
+  // let go of the context at once (a second call, pagehide after beforeunload, found it mid-close and Chrome logged "AudioContext is closed")
+  try { if (ctx) { const c = ctx; ctx = null; mOut = null; if (c.state !== 'closed') c.suspend().then(() => c.close(), () => {}).then(null, () => {}); } } catch (e) {}
 }
 for (const ev of ['pagehide', 'beforeunload']) addEventListener(ev, () => silence());
 // a page the phone brings back from memory gets a fresh audio setup (the old one was closed above); sound starts again on the next tap
 addEventListener('pageshow', e => { if (e.persisted && ctx && ctx.state === 'closed') { ctx = null; mOut = null; } });
-document.addEventListener('visibilitychange', () => { if (!ctx) return;
+document.addEventListener('visibilitychange', () => { if (!ctx || ctx.state === 'closed') return;
   if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
   else if (tapped && ctx.state !== 'running') ctx.resume().then(() => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); }).catch(() => {}); });
 function mnode() { const c = ac(); if (!mOut) { mOut = c.createGain(); mOut.gain.value = muted ? 0 : mvol * .9; mOut.connect(c.destination); } return c; }
