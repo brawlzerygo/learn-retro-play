@@ -7687,10 +7687,10 @@ const MYV = +(new URL(import.meta.url).searchParams.get('v') || 0);
 const MYB = +((document.querySelector('meta[name="lr-build"]') || {}).content || 0);   // this page's push stamp
 var UPD_SAFE = new Set(['title', 'mode', 'format', 'deck', 'stats', 'settings']);
 var UPD_ON = !/localhost|127\.0\.0\.1/.test(location.hostname) || new URLSearchParams(location.search).has('updtest');
-let UPD_NEW = 0, UPD_HIDE = 0;
+let UPD_NEW = 0, UPD_HIDE = 0, UPD_B = 0;
 /* the launch update reload lands while the welcome is still rewinding (a player's Discord report, 2026-12-08: from the iPhone home screen the intro
    played twice): the reloaded page skips the rewind it already showed and goes straight to the room */
-const updReload = nv => { S.silence(); const u = new URL(location.href); u.searchParams.set('r', nv); try { if (document.getElementById('welcome')) sessionStorage.setItem('lrplay:wquick', '1'); } catch (e) {} location.replace(u.href); };
+const updReload = nv => { S.silence(); const u = new URL(location.href); u.searchParams.set('r', UPD_B || nv); try { if (document.getElementById('welcome')) sessionStorage.setItem('lrplay:wquick', '1'); } catch (e) {} location.replace(u.href); };
 async function checkUpdate(first) {
   try {
     const t = await (await fetch('index.html?u=' + Date.now(), { cache: 'no-store' })).text();
@@ -7699,7 +7699,7 @@ async function checkUpdate(first) {
     // follow-up) still counts as new (Zack, 2026-12-08: "that needs to show on all devices and preview")
     const nb = +((t.match(/name="lr-build" content="(\d+)"/) || [])[1] || 0);
     if (nv <= MYV && !(nb && MYB && nb > MYB)) return;
-    if (nv <= MYV) nv = MYV + 1e-3;
+    if (nv <= MYV) nv = MYV + 1e-3; UPD_B = nb;
     // no quiet restart on launch anymore: it made the intro play twice, lost the version pop-up and jumped to Home; the game asks with the
     // New version ready pop-up instead, on every device (Zack, 2026-12-08: "we used to have a 'restart to get the latest version' popup...
     // ever since then there have seemed to be problems with launches")
