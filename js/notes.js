@@ -13,6 +13,7 @@ export const N193 = { v: 193, date: 'Dec 11, 2026',
     ['Plus more.', 'Player profiles, more badges and titles, and your own decks in the meta report.'],
   ], items: [
     { t: 'Online duel rooms: make a room, share its code and duel a friend. Pick the format, Life Points, best of one or three and a clock.', shot: '193/rooms' },
+    { t: 'Online best of three: you keep your deck all match and side with your Side Deck between games.' },
     { t: 'Friends: add players, see who is online and invite them to your room.', shot: '193/friends' },
     { t: 'Player profiles: tap any player for their card, record, badges and favorite decks. Make your own card in Profile > Your player card: pick its art, title and up to 4 badges.', shot: '193/profiles' },
     { t: 'Ask about a ruling: tap any play in a duel to see the rulings for that exact play, with a way to report one that looks wrong.', shot: '193/rules' },
