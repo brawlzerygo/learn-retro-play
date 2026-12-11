@@ -279,7 +279,7 @@ export const THEME_IDS = Object.keys(THEMES);
    Zack: "let me see a mockup of this old paper playmat as a board in game". The fold-out paper mat from early starter decks, drawn in code as
    our own: a sheet folded 2 x 7 with creases, a parchment frame per panel and a card-sized tile in the zone's color with its name in small caps.
    No Konami art: the tiles get a soft ripple, not the card-back swirl, and the Learn Retro mark sits where the maker's mark was. Banished, which
-   the old mat lacks, is a matching panel beside the Graveyard. The opponent's sheet is the same sheet turned round. Not in Settings. */
+   the old mat lacks, is a matching panel beside the Graveyard. The opponent's sheet is the same sheet turned round. In Settings > Table as Paper mat. */
 // its own layout: Rewind's rows, but Banished beside the Field Zone, so the sheet's right end stays clear of the duel's tools and phase key
 LAYOUTS.paper = grid(0.32, { fz: [-3, 'M'], extra: [-3, 'S'], gy: [3, 'M'], deck: [3, 'S'], ban: [-4, 'M'] });
 const PAPER_ZONE = {
@@ -401,6 +401,9 @@ const PAPER = {
   // Phones show Banished as a tag on the Graveyard: it sits just past the Graveyard's tag, on the face-down Deck's top edge
   tagAt(b, s, k, phone) {
     const pk = phone && k === 'ban' ? 'gy' : k, z = b.zones.find(q => q.side === s && q.zone === pk); if (!z) return null;
+    // phones: the duel prompt and the chain strip sit right over the computer's back row, so its Deck and Extra tags move from the far edge
+    // to the middle of the face-down pile (2026-12-10), where nothing covers them and they stay clear of its Graveyard's tag
+    if (phone && s === -1 && (k === 'deck' || k === 'extra')) return B(z.x, z.y, 0.02);
     const y = z.y - s * (CH / 2 + (phone && k === 'ban' ? 0.3 : 0));
     return B(z.x, y, 0.02);
   },
@@ -431,7 +434,7 @@ MATS.paper = { name: PAPER.name, desc: PAPER.desc, layout: 'paper', bg: PAPER.bg
 /* ---------------------------------------------------------------- the board */
 export class Board {
   constructor(T, id, o = {}) {
-    this.T = T; this.id = id; this.M = MATS[id]; this.L = LAYOUTS[this.M.layout]; this.phone = !!o.phone; this.rec = o.rec || (() => null);
+    this.T = T; this.id = id; this.M = MATS[id]; this.L = LAYOUTS[this.M.layout]; this.phone = !!o.phone; this.rec = o.rec || (() => null); this.fmtOf = o.fmt || null;   // the duel's format (game.js), for the paper mat's Extra/Fusion Deck label
     this.zones = zonesOf(this.L); this.wfx = []; this.events = []; this.lpv = { 1: 8000, '-1': 8000 }; this.tp = 0; this.ph = -1;
     this.root = new THREE.Group(); T.scene.add(this.root);
     this.lights(); this.world(); this.reactLayer(); this.underlights(); this.turnRims(); this.props(); this.hookTable();
@@ -744,7 +747,8 @@ export class Board {
     if (this.dial) { const r0 = this.dial.rotation.z, r1 = this.dialBase - k * Math.PI / 3; this.T.tween(420, e => { this.dial.rotation.z = r0 + (r1 - r0) * e; }); }
     if (this.glyphs) this.glyphs.forEach((m, j) => { m.material.color.setHex(col); this.fade(m, j === k ? 0.95 : 0.12, 300); });
   }
-  reset() { this.lpv = { 1: 8000, '-1': 8000 }; this.ph = -1; this.rimColor(); this.events.forEach(e => (e.done = true)); this.sync(); this.refresh(); if (this.twLay) [0, 400].forEach(t => setTimeout(this.twLay, t)); }
+  reset() { if (this._pf && paperFmt(this) !== this._pf) this.paintMat();   // a new duel in the other format: the paper mat repaints Extra Deck / Fusion Deck
+    this.lpv = { 1: 8000, '-1': 8000 }; this.ph = -1; this.rimColor(); this.events.forEach(e => (e.done = true)); this.sync(); this.refresh(); if (this.twLay) [0, 400].forEach(t => setTimeout(this.twLay, t)); }
 
   /* ----- lasting state: a glow under each occupied zone, the turn player's half, low LP */
   underlights() {

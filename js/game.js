@@ -4,7 +4,7 @@
 import { Table } from './table.js?v=785';
 import * as S from './sfx.js?v=785';
 import * as FX from './fx.js?v=785';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=785';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=785&r=1';
 import { NOTES, N192, N1921, verLabel } from './notes.js?v=785';
 import { BUGFIXES } from './bugfixes.js?v=785';
 import { paintMenuBg } from './menubg.js?v=785';
@@ -255,7 +255,7 @@ const SETROWS = [
   ...(TOUCH ? [] : [{ k: 'readKeys', name: 'Card view arrow keys', short: 'The left and right arrow keys read the next card in the card view.', vals: [true, false], lab: v => v ? 'on' : 'off', desc: 'On: while a card is open in the card view, the left and right arrow keys read the card before or after it. A key you set yourself in Duel keys always comes first.\nOff: the arrow keys never move the card view. Its arrow buttons still work.' }]),
   ...(TOUCH ? [] : [{ k: 'keys', name: 'Duel keys', open: () => keysPicker(), vals: [{}], lab: v => v && Object.keys(v).length ? 'custom' : 'default', desc: 'Pick your own keys for actions, the phases, your hand cards (1 to 9) and your zones (Q W E R T, A S D F G).' }]),
   { k: 'tours', name: 'Screen tours', open: () => tourReplay(), vals: [0], lab: () => 'Show again', desc: 'The quick guided tour of each screen shows the first time you open it. Show them all again from here.' },
-  { k: 'table', name: 'Table', open: () => boardPicker(), vals: ['rewind', 'rune', 'dragon', 'caster', 'fiend', 'light', 'dark'], lab: v => ({ rewind: 'Rewind', rune: 'Runestone', dragon: 'Dragon', caster: 'Spellcaster', fiend: 'Fiend', light: 'Light', dark: 'Dark' })[v] || 'Rewind', desc: 'The world your duels are played in. Every board reacts to each play.' },   // boards.js (Zack, 2026-11-26: picked Rewind and Runestone, then the themed boards but Toon; Card Shop retired, Rewind the default)
+  { k: 'table', name: 'Table', open: () => boardPicker(), vals: ['rewind', 'rune', 'dragon', 'caster', 'fiend', 'light', 'dark', 'paper'], lab: v => ({ rewind: 'Rewind', rune: 'Runestone', dragon: 'Dragon', caster: 'Spellcaster', fiend: 'Fiend', light: 'Light', dark: 'Dark', paper: 'Paper\u00a0mat' })[v] || 'Rewind', desc: 'The world your duels are played in. Every board reacts to each play.' },   // boards.js (Zack, 2026-11-26: picked Rewind and Runestone, then the themed boards but Toon; Card Shop retired, Rewind the default)
 ];
 if (!SETROWS.find(r => r.k === 'table').vals.includes(SET.table)) SET.table = 'rewind';   // Card Shop retired (2026-11-26): its players move to Rewind
 let setRow = 0, tipOpen = -1;   // tipOpen: the row whose info tooltip is open (opens on click only; Zack, 2026-11-29)
@@ -292,6 +292,7 @@ const BOARD_INFO = {
   fiend: 'A dark altar of skulls and thorns. It burns red as Life Points drop.',
   light: 'Bright marble and sunbursts. Sparkles answer every summon.',
   dark: 'Moonlit black stone and ink swirls that ripple on every attack.',
+  paper: 'The old fold-out paper playmat from the starter decks, creases and all.',
 };
 function keysPicker() {
   if ($('#kpick')) return;
@@ -345,9 +346,9 @@ function keysPicker() {
     if (e.target.closest('[data-reset]')) { delete SET.keys; delete SET.kgOff; delete SET.spaceDo; SET.spaceAll = false; saveSet(); wait = null; msg = 'Back to the default keys.'; S.play('click'); draw(); return; } if (e.target.closest('[data-x]')) close(); };
   v.onclick = close; draw(); document.addEventListener('keydown', key, true); stage.append(v, d); S.play('select');
 }
-function boardPicker() {
+function boardPicker(start) {
   if ($('#bpick')) return;
-  const r = SETROWS.find(x => x.k === 'table'), ids = r.vals; let f = matChoice(SET.table);
+  const r = SETROWS.find(x => x.k === 'table'), ids = r.vals; let f = start && ids.includes(start) ? start : matChoice(SET.table);   // start: open on that board (the new-board pop-up)
   const d = document.createElement('div'); d.id = 'bpick'; d.className = 'bpick';
   const tick = '<span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
   const draw = () => {
@@ -3332,7 +3333,7 @@ async function makeTable() {
   table = new Table($('#gl'), camData, { tokenArt: TOKEN_ART, tokenTile, phone: MOBILE, lite: GL_LITE, view: MOBILE ? mview() : undefined, layout: MAT ? layoutOf(MAT) : null, defS: WIDE ? 1 : 0 });
   $('#scene').classList.toggle('mat', !!MAT);
   if (MAT) $('#stage').dataset.mat = MAT; else delete $('#stage').dataset.mat;   // the duel screen's plates and keys match the board (css/boards-ui.css)
-  if (MAT) new Board(table, MAT, { phone: MOBILE, rec: id => rec(D ? D.fmt : SEL.fmt, id) });
+  if (MAT) new Board(table, MAT, { phone: MOBILE, rec: id => rec(D ? D.fmt : SEL.fmt, id), fmt: () => D ? D.fmt : SEL.fmt });   // fmt: the paper mat names the Extra pile by format (Fusion Deck in Goat)
   table.speed = SPEED[SET.speed]; if (!MOBILE && HAND_SMALL()) table.zoomView(WEB_ZOOM);
   table.bindPointer($('#gl'), toStage);
   table.onHover = h => { $('#gl').classList.toggle('point', !!(h && (h.u != null || h.pile || h.zone))); if (!D) return; if (h && h.u != null) { inspectU(h.u); hoverAct(h.u); } else { hoverLeave(); if (h && h.pile) hoverPile(h.pile); else unhover(); } };
@@ -7862,6 +7863,35 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
       u.addEventListener('click', () => { close(); setTimeout(() => ACCTG.signUp(), 200); }); }
   };
   readyP.then(() => setTimeout(tryShow, 900));
+})();
+
+/* New board pop-up (Zack, 2026-12-10: "a popup for it after the new version popup that shows it to them as a new item unlocked, and to go
+   see/equip it which takes them to table select page"; picked option A, the big preview; mock-up play/mockups/board-unlock/). Once per board
+   per browser, on the home screen, only after the version pop-up has been seen and closed. See it and equip opens the board picker on that
+   board; a player already using it, or one who has never played, doesn't get it. A later board: set NEWBOARD to its id. */
+(() => {
+  const NEWBOARD = 'paper', K = 'lrplay:newboard';
+  try { const q = new URLSearchParams(location.search); if (q.has('annreset') || q.has('nbreset')) localStorage.removeItem(K);
+    if (localStorage.getItem(K) === NEWBOARD) return;
+    const played = localStorage.getItem('lrplay:matches') || localStorage.getItem('lrplay:sel') || localStorage.getItem('lrplay:ann');
+    if ((!played && !q.has('nbreset')) || matChoice(SET.table) === NEWBOARD) { localStorage.setItem(K, NEWBOARD); return; } } catch (e) { return; }
+  const r = SETROWS.find(x => x.k === 'table'); if (!r || !r.vals.includes(NEWBOARD)) return;
+  const verSeen = () => { try { const N = NOTES[0], w = localStorage.getItem('lrplay:seenv') || ''; return !N || parseFloat(w) >= N.v; } catch (e) { return true; } };
+  let calm = 0;   // the home screen quiet for two checks in a row, so it never lands on top of the version pop-up as that one closes
+  const tryShow = () => {
+    if (cur !== 'title' || D || document.querySelector('.cfdlg, #bpick') || !verSeen()) { calm = 0; return setTimeout(tryShow, 1000); }
+    if (++calm < 2) return setTimeout(tryShow, 700);
+    try { localStorage.setItem(K, NEWBOARD); } catch (e) {}
+    const name = r.lab(NEWBOARD).replace(/\u00a0/g, ' ');
+    infoPanel(name, `<div class="nbpic"><div class="nbimg" style="background-image:url(${prevImg(NEWBOARD)})"></div><div class="nbstk"><b>NEW</b></div></div><p class="dcp nbds">${esc(BOARD_INFO[NEWBOARD] || '')}</p><p class="annfoot">You can change boards any time in Settings, Table.</p>`,
+      `<button class="gb pri" data-nbgo><svg><use href="#i-eye"/></svg>See it and equip<span class="shine"></span></button>`);
+    const d = [...document.querySelectorAll('.cfdlg')].pop(); if (!d) return;
+    d.classList.add('dcdlg', 'anndlg', 'nbdlg');
+    const c = d.querySelector('button.pri[data-y]'); if (c) c.classList.remove('pri');
+    const h = d.querySelector('h3'); if (h) h.insertAdjacentHTML('beforebegin', '<div class="annkick">New board unlocked</div>');
+    const go = d.querySelector('[data-nbgo]'); if (go) go.addEventListener('click', () => { const y = d.querySelector('[data-y]'); if (y) y.click(); setTimeout(() => boardPicker(NEWBOARD), 200); });
+  };
+  readyP.then(() => setTimeout(tryShow, 1500));
 })();
 
 /* Profiles (js/account.js): sign in, the profile page and the account's saved copy of decks, settings and duels */
