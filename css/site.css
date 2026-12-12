@@ -331,14 +331,14 @@
 /* phones: the Back key sits with equal space above (under the stripes) and below it (Zack, 2026-11-29) */
 #stage.m:not(.ml) .gback{top:calc(var(--sat) + 16px)!important}
 #stage.m:not(.ml) #s-deck .htitle{padding-top:calc(var(--sat) + 17px)!important;min-height:calc(var(--sat) + 68px)}
-#stage.m:not(.ml) #s-mode .htitle,#stage.m:not(.ml) #s-format .htitle{padding-top:calc(var(--sat) + 68px)!important}
+#stage.m:not(.ml) #s-mode .htitle,#stage.m:not(.ml) #s-pick .htitle,#stage.m:not(.ml) #s-format .htitle{padding-top:calc(var(--sat) + 68px)!important}
 #stage.m:not(.ml) #s-deck .htitle{min-height:calc(var(--sat) + 56px)!important;padding-bottom:0!important}#stage.m:not(.ml) #s-deck .mbtabs,#stage.m:not(.ml) #s-deck #mdTabs{margin-top:0!important}
 #stage.m:not(.ml) #s-deck .htitle{min-height:calc(var(--sat) + 69px)!important}
 #stage .pickpop.cleared .ck{background:#4a3c31}#stage .pickpop.cleared i{color:#a89c8d}#stage .pickpop.cleared b{color:#a89c8d;text-decoration:line-through;text-decoration-thickness:2px}
 /* phones: the desktop key-hint bar draws no shade (on scrolling screens it rode up into the mode tiles and darkened half of one:
    Zack, 2026-11-29, "the mokey mokey image is half dark half light") */
 #stage.m .keybar{background:none!important;box-shadow:none!important}
-#stage.m #s-mode .keybar,#stage.m #s-format .keybar{display:none!important}
+#stage.m #s-mode .keybar,#stage.m #s-pick .keybar,#stage.m #s-format .keybar{display:none!important}
 /* phones: headings on the screens below Back start clear of it, with the same gap as the deck screen (Draft, Sealed, Random, ...) */
 #stage.m:not(.ml):has(#gBack.on) .screen.on:not(#s-deck) > .htitle{padding-top:calc(var(--sat) + 68px)!important}
 #stage,#stage.m .screen{background-color:#100c0a!important}   /* the page below the first screen matches the menus background, so no line where it ends */
@@ -1642,7 +1642,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-title .wtiles > .wtile:nth-child(3) .art{background-image:var(--t3)}
 #stage:not(.m) #s-title .wtiles > .wtile:nth-child(4) .art{background-image:var(--t4)}
 /* Goat/Edison switch at the right of the card list's title (Zack, 2026-12-02) */
-#stage:not(.m) #s-build #bFmtD.pfmt{position:absolute;left:364px;top:160px;width:132px;height:38px;z-index:4;margin:0}
+#stage:not(.m) #s-build #bFmtD.pfmt{position:absolute;left:314px;top:160px;width:182px;height:38px;z-index:4;margin:0}
 #stage:not(.m) #s-build.listview #bFmtD.pfmt{display:none}
 /* card list filters (Zack, 2026-12-02): a Filters key beside the search, a panel over the list */
 #stage:not(.m) #s-build #bBar .fltk{flex:none;height:42px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:8px;background:#100c0a;border:1px solid #4a3c31;color:#f3ead9;font:700 15px 'Space Grotesk';cursor:pointer}
@@ -3746,7 +3746,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .hm-with .lpi{width:16px;height:16px;color:#a89c8d}
 .hm-with i{width:1px;height:16px;background:#4a3c31;margin:0 8px}
 /* G: a tile per format, two keys inside */
-.gg{display:grid;height:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.gg{display:grid;height:100%;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:36px}   /* one column per format (3 since Perfect Circle, v1.95) */
 .gg-t{position:relative;isolation:isolate;overflow:hidden;border-radius:10px;background:#0b0c0e;border-top:7px solid var(--fc)}
 .gg-t .art{opacity:.78;-webkit-mask:linear-gradient(180deg,#000 25%,transparent 80%);mask:linear-gradient(180deg,#000 25%,transparent 80%)}
 .gg-t::after{content:"";position:absolute;inset:0;border-radius:0 0 10px 10px;box-shadow:inset 0 0 0 2px #4a3c31;pointer-events:none}
@@ -3940,6 +3940,10 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!impor
 #stage .nbmode .nbl{font:700 11px 'Space Mono',monospace;letter-spacing:.14em;color:#b9a68c;text-transform:uppercase;flex:none}
 #stage .nbmode.w{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px}
 #stage .nbmode.w .sl{flex:none}
+/* four options since Perfect Circle (v1.95): the label on its own line above them, the options across the full width */
+#stage .nbmode.w.stk{flex-direction:column;align-items:stretch;gap:8px}
+#stage .nbmode.w.stk .sl{display:flex}
+#stage .nbmode.w.stk .sl button{flex:1;justify-content:center}
 #stage .nbmode.w .sl button{display:inline-flex;align-items:center;gap:6px}
 #stage.m .nbmode.m{display:flex;align-items:center;gap:10px;background:#211a15;border:1px solid #4a3c31;border-radius:10px;padding:8px 10px;margin:0 0 10px}
 #stage.m .nbmode.m .nbk{flex:1;display:flex;gap:6px}
@@ -4118,7 +4122,7 @@ body.mdgrabbing,body.mdgrabbing *{-webkit-user-select:none!important;user-select
 .mdtx{min-width:0;flex:1;padding-right:34px}
 .mdtags{display:flex;gap:6px;flex-wrap:wrap}
 .mdtag{font:700 10px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;background:#2e241d;color:#bfae98}
-.mdtag.g{background:#15803d33;color:#7fd39a}.mdtag.e{background:#c2410c33;color:#ff9a6b}.mdtag.n{background:#ffb21f33;color:#ffcf6b}
+.mdtag.g{background:#15803d33;color:#7fd39a}.mdtag.e{background:#c2410c33;color:#ff9a6b}.mdtag.n{background:#ffb21f33;color:#ffcf6b}.mdtag.p{background:#1d4ed833;color:#9db8ff}
 .mdk h3{font:700 19px 'Space Grotesk',sans-serif;text-transform:uppercase;margin:6px 0 2px;color:#f3ead9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mdk p{font:13px 'Space Grotesk',sans-serif;color:#a8987f;margin:0}
 .mdk p.mddesc{margin-top:3px;color:#8c7b66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4354,6 +4358,7 @@ html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) .ddone .gb.dtoss{
 #dlist.dl2 .drow b{color:#ffb27a}
 #dlist.dl2 .dfmt{display:inline-flex;align-items:center;flex:none;height:19px;padding:0 7px;border-radius:10px;background:#7fd39a;color:#10200f;font:700 10px 'Space Mono',monospace;letter-spacing:.08em}
 #dlist.dl2 .dfmt.edison{background:#ffb27a;color:#2a1405}
+#dlist.dl2 .dfmt.pc{background:#1d4ed8;color:#fff}
 #dlist.dl2 .dtier{display:inline-flex;align-items:center;flex:none;height:19px;padding:0 7px;border-radius:5px;border:1.5px solid #cdbb98;background:rgba(22,17,14,.55);color:#e9d9bf;font:700 10px 'Space Mono',monospace;letter-spacing:.1em}
 #dlist.dl2 .dtier.hot{border-color:#ff5b1f;color:#fff7ec}
 #dlist.dl2 .dseg{display:flex;gap:4px;padding:4px;border-radius:12px;background:#1b1410;border:2px solid #4a3c31;box-shadow:inset 0 2px 0 #0d0805}
@@ -4563,3 +4568,35 @@ html[data-lrcalm] #stage .fx-amb b,html[data-lrcalm] #stage .fx-amb .lampglow,ht
 /* Deck Builder: the page buttons above the card list too (Zack, 2026-12-10, in-game idea I-1486): same buttons, a line under them instead of over */
 #stage #bPool .ppager.top{border-top:0!important;border-bottom:1px solid #2e2620!important;margin:0 0 6px!important;padding:4px 0 12px!important}
 #stage.m #bPool .ppager.top{padding:2px 0 10px!important}
+
+/* which copy is activating (Zack's queue card, 2026-12-11): the copy whose effect is on the chain, in pile views and pick screens */
+#stage .dl.acting .card,#stage .dlg .pk.acting .card{outline:3px solid #ff5b1f;outline-offset:2px;box-shadow:0 0 22px rgba(255,91,31,.75)}
+#stage .dl.acting,#stage .dlg .pk.acting{color:var(--ink)}
+#stage .acttag{display:block;margin:6px auto 2px;width:max-content;max-width:100%;font:800 12px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#16110e;background:#ff5b1f;padding:2px 7px;border-radius:2px}
+#stage .ct.chn::after,#stage .banb.chn::after{content:'';position:absolute;inset:-5px;border-radius:inherit;border:2px solid #ff5b1f;pointer-events:none;animation:actPulse 1.1s ease-out infinite}
+#stage .banb.chn{position:relative}
+@keyframes actPulse{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.45);opacity:0}}
+@media (prefers-reduced-motion:reduce){#stage .ct.chn::after,#stage .banb.chn::after{animation:none;opacity:.9}}
+#stage.m .dl .acttag{font-size:9px;letter-spacing:0;padding:2px 3px;margin-top:5px}
+
+/* side plans on the siding screen (Zack's queue card, 2026-12-11): Plans and Save plan beside Reset deck and Clear, and the plans list */
+#stage .sidescr .swbar .spb .spn{font:700 13px 'Space Mono',monospace;color:#16110e;background:#ff8a52;border-radius:9px;padding:0 6px;margin-left:6px}
+#stage.m .sidescr .swbar .spb{order:2;flex:1 1 calc(50% - 4px)}
+#stage.m .sidescr .swbar .gb:not(.spb){order:3}
+#stage .dlg.spmenu{min-width:0;width:520px;max-width:calc(100% - 32px)}
+#stage .dlg.spmenu .spl{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .dlg.spmenu .spr{display:flex;align-items:stretch;gap:8px}
+#stage .dlg.spmenu .spgo{flex:1;min-width:0;min-height:56px;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;padding:8px 14px;border:2px solid currentColor;border-radius:10px;background:rgba(127,110,90,.14);color:inherit;cursor:pointer;font-family:'Space Grotesk',sans-serif}
+#stage .dlg.spmenu .spgo:hover,#stage .dlg.spmenu .spgo:focus-visible{border-color:#ff5b1f;background:rgba(255,91,31,.14);outline:none}
+#stage .dlg.spmenu .spgo b{font:700 17px 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .dlg.spmenu .spgo b{color:inherit}
+#stage .dlg.spmenu .spgo span{font:400 13px 'Space Grotesk',sans-serif;color:inherit;opacity:.72}
+#stage .dlg.spmenu .spdel{flex:0 0 auto;width:48px;min-height:56px;height:auto;justify-content:center;padding:0}
+#stage.m .dlg.spmenu{width:calc(100% - 24px);padding:18px 16px}
+#stage.m .dlg.spmenu .spl{max-height:46vh}
+
+/* show password button in password boxes (account.js PEEK) */
+#stage .fld .in .apeek{flex:none;display:grid;place-items:center;width:36px;height:36px;margin-right:-6px;padding:0;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer;opacity:.75}
+#stage .fld .in .apeek:hover,#stage .fld .in .apeek[aria-pressed="true"]{opacity:1}
+#stage .fld .in .apeek svg{width:18px;height:18px}
+#stage.m .fld .in .apeek{width:44px;height:44px;margin-right:-10px}

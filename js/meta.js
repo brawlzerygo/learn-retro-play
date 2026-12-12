@@ -4,6 +4,7 @@
    cached for an hour. Each saved duel carries dg, its deck group (metaGroup below): the prebuilt deck's name, or for a custom deck the
    prebuilt it shares the most Main Deck cards with when that's 60% or more, else "Other". Practice and tutorial duels are never counted. */
 
+import { PC_ON } from './formats.js?v=789&b=1797096250';   // Perfect Circle's deck reports open with 1.94
 let G = null;
 const MS = { f: null, days: 30, level: 'all', sort: 'share', all: false, pick: null, data: new Map(), busy: new Set(), redraw: null,
   who: 'me', mine: new Map(), mbusy: new Set() };   // who: 'me' (the default, Zack 2026-12-10) or 'all'; mine: the signed-in player's own duels per format
@@ -11,7 +12,7 @@ const ME_MIN = 5;   // under Me a win rate needs 5 duels, and the list needs 5 d
 const LVN = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced'], ['tournament', 'Tournament']];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pct = n => n.toFixed(1) + '%', num = n => Number(n || 0).toLocaleString('en-US');
-const FMTN = { goat: 'Goat', edison: 'Edison' };
+const FMTN = { goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison' }, FMTS = PC_ON ? ['goat', 'pc', 'edison'] : ['goat', 'edison'];   /* Perfect Circle with 1.94 (formats.js PC_ON) */   // the game's order (js/formats.js)
 
 /* ---------- the deck group a saved duel is counted under (game.js saveDuel sends it as dg, dgc) ---------- */
 export function metaGroup(f, d) {
@@ -133,7 +134,7 @@ function labels(V) {
 const wrBar = w => { const d = Math.min(14, Math.abs(w - 50)) / 14 * 50; return `<div class="mr-wr"><i class="${w >= 50 ? 'mr-up' : 'mr-dn'}" style="width:${d}%"></i></div>`; };
 const groupNote = `Custom decks count too: each one is grouped with the prebuilt deck it shares the most cards with. Builds that match none closely go in <b>Other</b>.`;
 function sliders(mob) {
-  const f = `<div class="mr-sl${mob ? ' mr-full' : ''}"><button class="${MS.f === 'goat' ? 'mr-on' : ''}" data-mr="f" data-v="goat">Goat</button><button class="${MS.f === 'edison' ? 'mr-on' : ''}" data-mr="f" data-v="edison">Edison</button></div>`;
+  const f = `<div class="mr-sl${mob ? ' mr-full' : ''}">${FMTS.map(k => `<button class="${MS.f === k ? 'mr-on' : ''}" data-mr="f" data-v="${k}"${mob ? ' style="padding:0 6px"' : ''}>${FMTN[k]}</button>`).join('')}</div>`;
   const t = `<div class="mr-sl${mob ? ' mr-full' : ''}"><button class="mr-on" data-mr="t" data-v="cpu">vs Computer</button><button data-mr="t" data-v="pvp" aria-disabled="true">vs Players <span class="mr-soon">Soon</span></button></div>`;
   const r = `<div class="mr-sl${mob ? ' mr-full' : ''}"><button class="${MS.days === 7 ? 'mr-on' : ''}" data-mr="r" data-v="7">${mob ? '7 days' : 'Last 7 days'}</button><button class="${MS.days === 30 ? 'mr-on' : ''}" data-mr="r" data-v="30">${mob ? '30 days' : 'Last 30 days'}</button></div>`;
   const w = `<div class="mr-sl${mob ? ' mr-full' : ''}"><button class="${MS.who === 'me' ? 'mr-on' : ''}" data-mr="w" data-v="me">Me</button><button class="${MS.who === 'me' ? '' : 'mr-on'}" data-mr="w" data-v="all">All players</button></div>`;
