@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 193.1, date: 'Dec 12, 2026', items: [
+      { cards: ['Red-Eyes Wyvern', 'Online'], group: 'Online', bug: 'In online duels the game passed the End Phase chance to use an optional effect like Red-Eyes Wyvern\'s, so it was never offered.', fix: 'Online duels now stop and ask, like duels against the computer.', dc: 'Red-Eyes Wyvern and other End Phase effects are offered online again' },
+      { cards: ['Tutorial', 'Coach'], bug: 'On phones the tutorial coach covered the Tribute picker and a field card\'s Attack button, so new players got stuck.', fix: 'The coach now moves out of the way of what it asks you to tap, and names the phase keys as they show on phones (BP, M2, EP).' },
       { cards: ['Stats', 'Back key'], bug: 'On computers, opening Stats from Ranks or the account menu showed no Back key, so the only way out was a reload.', fix: 'Stats now always opens inside your Profile, with its Back key.' },
       { cards: ['Online', 'Home'], group: 'Online', bug: 'Home in the top trail of the Online and Friends screens did nothing.', fix: 'It now takes you to the home screen.', dc: 'Home in the Online trail works again' },
       { cards: ['Online', 'Search bar'], group: 'Online', bug: 'On phones the Finding a match bar covered the Single duel and Best of three buttons.', fix: 'The screen now makes room above the bar.', dc: 'the Finding a match bar no longer covers the duel buttons on phones' },

@@ -1,27 +1,27 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=790&b=1797133442';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=790&b=1797133442';
-import * as S from './sfx.js?v=790&b=1797133442';
-import * as FX from './fx.js?v=790&b=1797133442';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=790&b=1797133442';
-import { NOTES, N192, N1921, N193, N1931, verLabel } from './notes.js?v=790&b=1797133442';
+import { Table } from './table.js?v=792&b=1797133442';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=792&b=1797133442';
+import * as S from './sfx.js?v=792&b=1797133442';
+import * as FX from './fx.js?v=792&b=1797133442';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=792&b=1797133442';
+import { NOTES, N192, N1921, N193, N1931, verLabel } from './notes.js?v=792&b=1797133442';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
 const V1931_ON = true;
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=790&b=1797133442';
-import { paintMenuBg } from './menubg.js?v=790&b=1797133442';
-import { initAccount, account as ACCT } from './account.js?v=790&b=1797133442';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=790&b=1797133442';
-import { initFriends } from './friends.js?v=790&b=1797133442';
-import { initPlayer } from './player.js?v=790&b=1797133442';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=790&b=1797133442';
-import { initOnline } from './online.js?v=790&b=1797133442';
-import { metaGroup } from './meta.js?v=790&b=1797133442';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=790&b=1797133442';
+import { BUGFIXES } from './bugfixes.js?v=792&b=1797133442';
+import { paintMenuBg } from './menubg.js?v=792&b=1797133442';
+import { initAccount, account as ACCT } from './account.js?v=792&b=1797133442';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=792&b=1797133442';
+import { initFriends } from './friends.js?v=792&b=1797133442';
+import { initPlayer } from './player.js?v=792&b=1797133442';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=792&b=1797133442';
+import { initOnline } from './online.js?v=792&b=1797133442';
+import { metaGroup } from './meta.js?v=792&b=1797133442';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=792&b=1797133442';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -482,7 +482,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=790&b=1797133442' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=792&b=1797133442' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -3095,50 +3095,50 @@ const TUT_COACH = {
       { at: 'phase', t: 'Every turn has phases', l: 'Draw, Standby, Main 1, Battle, Main 2, End.', w: 'You play cards in your Main Phase and attack in the Battle Phase. Whoever goes first skips the first draw and can\'t attack on turn 1.' }],
     t: 'Summon your first monster', l: () => `Pick ${TC('Celtic Guardian')}, then a Monster Zone.`, w: 'It\'s Level 4, so it needs no Tribute. You get one Normal Summon a turn. Dark Magician is Level 7 and needs 2 Tributes, so it waits.', n: () => `Summon ${TC('Celtic Guardian')} first.` },
   1: { t: 'Set a Trap', l: () => `Pick ${TC('Trap Hole')}, then Set it in a Spell & Trap Zone.`, w: 'A Set Trap waits face-down for your opponent\'s turn. Trap Hole destroys a monster with 1000 or more ATK the moment it\'s Normal Summoned.', n: () => `Set ${TC('Trap Hole')} first.` },
-  2: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'You can\'t attack on turn 1, so you\'re done. Big Brother plays next.', n: 'End your turn first.' },
+  2: { t: 'End your turn', l: () => `${TAP2()} ${MOBILE ? 'EP' : 'End'}.`, w: 'You can\'t attack on turn 1, so you\'re done. Big Brother plays next.', n: 'End your turn first.' },
   3: { after: { t: 'Big Brother plays a Spell', l: 'Ookazi deals 800 damage to you. You\'re at 3200.', w: 'A Spell like this works right away, then goes to the Graveyard.' } },
   4: { after: { t: 'Big Brother Sets a monster', l: 'He put a monster face-down in Defense Position.', w: 'A face-down monster hides what it is. You find out when you attack it.' } },
   5: { after: { t: 'Big Brother Sets a card', l: 'He put a Spell or Trap face-down too.', w: 'Keep an eye on it: a Set card can be a Trap that springs when you least expect it.' } },
   7: { t: 'Tribute Summon', l: () => `You drew ${TC('Summoned Skull')}. Pick it and Normal Summon it.`, w: 'It\'s Level 6, so it needs 1 Tribute: one of your monsters goes to the Graveyard to make room. Level 5 or 6 needs 1 Tribute, Level 7 or more needs 2.', n: () => `Summon ${TC('Summoned Skull')} first.` },
   8: { t: 'Pick the Tribute', l: () => `Choose ${TC('Celtic Guardian')}.`, w: 'Celtic Guardian goes to your Graveyard, and Summoned Skull takes the field with 2500 ATK.', n: () => `Tribute ${TC('Celtic Guardian')} first.` },
-  9: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'Monsters attack in the Battle Phase, once each per turn.', n: 'Start the Battle Phase first.' },
+  9: { t: 'Go to battle', l: () => `${TAP2()} ${MOBILE ? 'BP' : 'Battle'}.`, w: 'Monsters attack in the Battle Phase, once each per turn.', n: 'Start the Battle Phase first.' },
   10: { t: 'Attack the Set monster', l: () => `Pick ${TC('Summoned Skull')} and attack Big Brother's face-down monster.`, w: 'An attacked face-down monster flips face-up. If your ATK beats its DEF, it\'s destroyed.', n: () => `Attack with ${TC('Summoned Skull')} first.`,
     after: { t: 'It was Mystic Horseman', l: 'Its 1550 DEF was lower than Skull\'s 2500 ATK, so it was destroyed.', w: 'Big Brother took no damage: a monster in Defense Position keeps its owner\'s Life Points safe.' } },
-  11: { t: 'Leave the Battle Phase', l: () => `${TAP2()} Main 2.`, w: 'Skull has attacked, so the battle is over for this turn.', n: 'Leave the Battle Phase first.' },
-  12: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Your Set Trap Hole is still waiting for Big Brother\'s turn.', n: 'End your turn first.' },
+  11: { t: 'Leave the Battle Phase', l: () => `${TAP2()} ${MOBILE ? 'M2' : 'Main 2'}.`, w: 'Skull has attacked, so the battle is over for this turn.', n: 'Leave the Battle Phase first.' },
+  12: { t: 'End your turn', l: () => `${TAP2()} ${MOBILE ? 'EP' : 'End'}.`, w: 'Your Set Trap Hole is still waiting for Big Brother\'s turn.', n: 'End your turn first.' },
   13: { after: { at: 'gy', t: 'Big Brother plays Dark Hole', l: 'It destroys every monster on the field, so Summoned Skull is gone.', w: () => `Destroyed cards go to the Graveyard, the pile beside your Deck. ${TAP2()} it any time to see what's in it.` } },
   15: { t: 'Spring your Trap', l: () => `Big Brother Normal Summoned ${TC('La Jinn the Mystical Genie of the Lamp')}, 1800 ATK. Activate ${TC('Trap Hole')}.`, w: 'This is what Trap Hole waits for: a monster with 1000 or more ATK was just Normal Summoned. Traps can be used on your opponent\'s turn.', n: () => `Activate ${TC('Trap Hole')} first.`,
     after: { t: 'La Jinn is destroyed', l: 'Trap Hole destroyed it, and both went to the Graveyard.', w: 'Big Brother already used his Normal Summon this turn, so his field stays empty.' } },
   17: { t: 'Summon Neo', l: () => `You drew ${TC('Neo the Magic Swordsman')}. Normal Summon it.`, w: 'It\'s Level 4, so no Tribute. Big Brother\'s field is empty.', n: () => `Summon ${TC('Neo the Magic Swordsman')} first.` },
-  18: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'With no monsters in the way, you can attack Big Brother directly.', n: 'Start the Battle Phase first.' },
+  18: { t: 'Go to battle', l: () => `${TAP2()} ${MOBILE ? 'BP' : 'Battle'}.`, w: 'With no monsters in the way, you can attack Big Brother directly.', n: 'Start the Battle Phase first.' },
   19: { t: 'Attack directly', l: () => `Pick ${TC('Neo the Magic Swordsman')} and attack Big Brother directly.`, w: 'A direct attack takes its full ATK off your opponent\'s Life Points.', n: () => `Attack with ${TC('Neo the Magic Swordsman')} first.`,
     after: { t: 'Direct hit', l: 'Neo dealt 1700 damage. Big Brother is at 2300.', w: 'Big Brother had no monster to block the attack.' } },
-  20: { t: 'Leave the Battle Phase', l: () => `${TAP2()} Main 2.`, w: 'Neo has attacked, so the battle is over for this turn.', n: 'Leave the Battle Phase first.' },
-  21: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Neo stays on the field in Attack Position.', n: 'End your turn first.' },
+  20: { t: 'Leave the Battle Phase', l: () => `${TAP2()} ${MOBILE ? 'M2' : 'Main 2'}.`, w: 'Neo has attacked, so the battle is over for this turn.', n: 'Leave the Battle Phase first.' },
+  21: { t: 'End your turn', l: () => `${TAP2()} ${MOBILE ? 'EP' : 'End'}.`, w: 'Neo stays on the field in Attack Position.', n: 'End your turn first.' },
   22: { after: { t: 'Big Brother summons Rogue Doll', l: 'Rogue Doll has 1600 ATK, less than Neo\'s 1700.', w: 'So why summon it? Big Brother still has that Set card from his first turn.' } },
   26: { after: { t: 'Big Brother\'s Trap: Reinforcements', l: 'Rogue Doll attacked Neo, and Reinforcements gave it 500 ATK: 2100 against 1700.', w: 'Neo was destroyed and you took the 400 difference. That\'s why he Set it: battle damage is the gap between the two monsters\' ATK.' } },
   29: { t: 'Set a monster', l: () => `You drew ${TC('Mystical Elf')}. Set it face-down.`, w: 'Elf has only 800 ATK, but 2000 DEF. Set face-down in Defense Position, it can stop Rogue Doll\'s attack.', n: () => `Set ${TC('Mystical Elf')} first.` },
-  30: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Mystical Elf guards your Life Points.', n: 'End your turn first.' },
+  30: { t: 'End your turn', l: () => `${TAP2()} ${MOBILE ? 'EP' : 'End'}.`, w: 'Mystical Elf guards your Life Points.', n: 'End your turn first.' },
   31: { after: { t: 'Big Brother summons Battle Ox', l: 'Battle Ox has 1700 ATK.', w: 'He doesn\'t know what your face-down monster is.' } },
   33: { after: { t: 'Your Set monster held', l: 'Battle Ox attacked your face-down Mystical Elf. It flipped face-up, and its 2000 DEF beat 1700 ATK.', w: 'Elf survived, and Big Brother took the 300 difference: hitting a higher DEF costs the attacker. Rogue Doll didn\'t dare attack.' } },
   36: { t: 'Bring back Summoned Skull', l: () => `You drew ${TC('Monster Reborn')}. Activate it.`, w: 'You play Spells from your hand in your Main Phase. Monster Reborn Special Summons a monster from either Graveyard.', n: () => `Activate ${TC('Monster Reborn')} first.` },
   37: { t: 'Pick from the Graveyard', l: () => `Choose ${TC('Summoned Skull')}.`, w: 'It\'s the strongest monster in either Graveyard, with 2500 ATK.', n: () => `Choose ${TC('Summoned Skull')} first.` },
   38: { t: 'Attack Position', l: 'Pick Attack Position.', w: 'Only monsters in Attack Position can attack. In Defense Position they guard.', n: 'Pick Attack Position first.' },
-  39: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'You can attack Big Brother\'s monsters with Summoned Skull.', n: 'Start the Battle Phase first.' },
+  39: { t: 'Go to battle', l: () => `${TAP2()} ${MOBILE ? 'BP' : 'Battle'}.`, w: 'You can attack Big Brother\'s monsters with Summoned Skull.', n: 'Start the Battle Phase first.' },
   40: { t: 'Attack Battle Ox', l: () => `Pick ${TC('Summoned Skull')} and attack ${TC('Battle Ox')}.`, w: '2500 ATK against 1700 ATK: Battle Ox is destroyed and Big Brother takes the 800 difference.', n: () => `Attack with ${TC('Summoned Skull')} first.` },
-  41: { t: 'Leave the Battle Phase', l: () => `${TAP2()} Main 2.`, w: 'Mystical Elf has only 800 ATK, so it stays back.', n: 'Leave the Battle Phase first.' },
-  42: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Big Brother is down to 1200 Life Points.', n: 'End your turn first.' },
+  41: { t: 'Leave the Battle Phase', l: () => `${TAP2()} ${MOBILE ? 'M2' : 'Main 2'}.`, w: 'Mystical Elf has only 800 ATK, so it stays back.', n: 'Leave the Battle Phase first.' },
+  42: { t: 'End your turn', l: () => `${TAP2()} ${MOBILE ? 'EP' : 'End'}.`, w: 'Big Brother is down to 1200 Life Points.', n: 'End your turn first.' },
   43: { after: { t: 'Big Brother switches to Defense', l: 'He changed Rogue Doll to Defense Position.', w: 'In Defense, battle damage can\'t reach his Life Points. A monster can change position once a turn, in the Main Phase.' } },
   44: { after: { t: 'Big Brother Sets a card', l: 'Another face-down card in his Spell & Trap Zone.', w: 'It stays there until he uses it.' } },
   46: { t: 'Clear the way', l: () => `You drew ${TC('Fissure')}. Activate it.`, w: 'Fissure destroys your opponent\'s face-up monster with the lowest ATK. Rogue Doll is his only one.', n: () => `Activate ${TC('Fissure')} first.` },
-  47: { t: 'Go for the win', l: () => `${TAP2()} Battle.`, w: 'Big Brother has 1200 Life Points and nothing left to block.', n: 'Start the Battle Phase first.' },
+  47: { t: 'Go for the win', l: () => `${TAP2()} ${MOBILE ? 'BP' : 'Battle'}.`, w: 'Big Brother has 1200 Life Points and nothing left to block.', n: 'Start the Battle Phase first.' },
   48: { t: 'Finish it', l: () => `Pick ${TC('Summoned Skull')} and attack directly.`, w: '2500 damage is more than his 1200 Life Points.', n: () => `Attack with ${TC('Summoned Skull')} first.` } };
 // why a dimmed card can't be used right now
 const TUT_NOT = { 'Dark Magician': 7, 'Gaia The Fierce Knight': 7, 'Dian Keto the Cure Master': 'It gives you 1000 Life Points. Save it for when you need them.', 'Remove Trap': 'It destroys a face-up Trap, and there isn\'t one to hit.',
   'Summoned Skull': 6, 'Mystical Elf': 'It\'s better saved for later.', 'Neo the Magic Swordsman': 'It\'s better saved for later.', 'Monster Reborn': 'It\'s better saved for later.', 'Fissure': 'It\'s better saved for later.', 'Trap Hole': 'It\'s better saved for later.' };
 const TUT_HOW = { ns: n => `${TAP2()} ${n} in your hand, then Normal Summon, then a lit Monster Zone.`, set: n => `${TAP2()} ${n} in your hand, then Set, then a lit Monster Zone.`, setst: n => `${TAP2()} ${n} in your hand, then Set, then a lit Spell & Trap Zone.`,
   a: n => `${TAP2()} ${n}, then Activate.`, pick: n => `${TAP2()} ${n} to choose it.`, choose: () => `${TAP2()} Attack Position.`, atk: (n, t) => t === 'direct' ? `${TAP2()} ${n}, then Direct attack.` : `${TAP2()} ${n}, then Attack, then ${t}.`,
-  bp: () => `${TAP2()} Battle on the phase bar${MOBILE ? ', or the phase key above your hand' : ''}.`, endbp: () => `${TAP2()} Main 2 on the phase bar.`, end: () => `${TAP2()} End on the phase bar.` };
+  bp: () => `${TAP2()} ${MOBILE ? 'BP' : 'Battle'} on the phase bar${MOBILE ? ', or the phase key above your hand' : ''}.`, endbp: () => `${TAP2()} ${MOBILE ? 'M2' : 'Main 2'} on the phase bar.`, end: () => `${TAP2()} ${MOBILE ? 'EP' : 'End'} on the phase bar.` };
 const tutV = v => typeof v === 'function' ? v() : v || '';
 const TI = { redo: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>', skip: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/>',
   bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>', check: '<path d="M20 6 9 17l-5-5"/>',
@@ -3209,7 +3209,9 @@ function tutTarget(pr, at) {
 // draw the coach: veil with a hole round the target, the bubble, its tail and the coach's mark
 function tutDraw(o) {
   const L = tutL(); L.innerHTML = ''; const W = stage.offsetWidth, H = stage.offsetHeight, M = MOBILE;
-  const busy = !!($('#amenu') || (D && D.zoneMode) || (D && D.atkMode)); const tg = busy ? null : o.tg; const tgB = tg && tutBox(tg.poly);
+  /* a field pick's bar (Tributes, targets: confirmBar, '.amenu.respond') counts as busy too, so the bubble moves up off its Confirm key
+     (a player's report, R-1667, 2026-12-13: on phones the bubble covered the Tribute bar and the tutorial couldn't go on) */
+  const busy = !!($('#amenu') || $('#layer .amenu.respond') || (D && D.zoneMode) || (D && D.atkMode)); const tg = busy ? null : o.tg; const tgB = tg && tutBox(tg.poly);
   if (tg && !tg.dlg) { const P = tg.poly, cx = (tgB.l + tgB.r) / 2, cy = (tgB.t + tgB.b) / 2, g = P.map(([x, y]) => [cx + (x - cx) * 1.06, cy + (y - cy) * 1.045].join(',')).join(' ');
     L.insertAdjacentHTML('beforeend', `<svg class="tveilsvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><filter id="tglo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${M ? 5 : 9}"/></filter></defs>
       <path fill="rgba(10,7,5,.66)" fill-rule="evenodd" d="M0 0H${W}V${H}H0Z M${P.map(p => p.join(' ')).join(' L')}Z"/>${`<polygon points="${g}" fill="none" stroke="#ff5b1f" stroke-width="${M ? 6 : 10}" filter="url(#tglo)" opacity=".95"/>
@@ -3228,7 +3230,12 @@ function tutDraw(o) {
   const BH = b.offsetHeight; let left, top, tx = null, ty = null, below = false;
   const pt = muteB || (tgB && { cx: (tgB.l + tgB.r) / 2, top: tgB.t, bottom: tgB.b });
   if (M) { left = 10;
-    if (busy) top = 8;
+    /* busy: the bubble sits clear of the open card menu or pick bar (R-1667: on a field card the menu opens upward and the bubble
+       at the top hid its Attack key), and at the bottom while you pick an attack target, so the opponent's monsters stay in view */
+    if (busy) { const sr = stage.getBoundingClientRect(), sc = sr.height / H || 1;
+      const avoid = [...document.querySelectorAll('#amenu, #layer .amenu.respond')].map(e => e.getBoundingClientRect()).map(r => ({ t: (r.top - sr.top) / sc, b: (r.bottom - sr.top) / sc }));
+      const hits = y => avoid.some(r => r.t < y + BH && r.b > y), low = H - BH - 8;
+      top = !(D && D.atkMode) && !hits(8) ? 8 : !hits(low) ? low : 8; }
     else if (pt && !(tg && tg.dlg)) { tx = pt.cx + (muteB ? 0 : 8); if (pt.top - 100 - BH > 8) { top = pt.top - 100 - BH; ty = pt.top - 2; } else { top = Math.min(H - BH - 8, (pt.bottom || pt.top) + 60); ty = (pt.bottom || pt.top) + 2; below = true; } }
     else if (tg && tg.dlg) top = 8; else top = o.low ? H - BH - 96 : Math.max(8, H * .4 - BH / 2); }
   else { if (busy || (tg && tg.dlg)) { left = 40; top = 110; }
