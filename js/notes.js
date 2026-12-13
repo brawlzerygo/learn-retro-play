@@ -3,6 +3,25 @@
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 // A line can carry an annotated picture: { t: '...', shot: '<version>/<name>', has: 'web'|'phone' } (has: only one exists; left out = both),
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
+/* 1.94, a draft for Zack's OK (duel-simulator, 2026-12-12; Zack: "lets get prepped for 1.94, perfect circle and all its features on preview,
+   and other language support"). game.js puts it first (V194_ON); on the 1.94 push this stays the newest entry. */
+export const N194 = { v: 195, date: 'Dec 13, 2026',   // shown as 1.95 (Zack, 2026-12-12: "1.95... going out with Perfect Circle and other languages")
+  popTitle: 'Perfect Circle is here!', pop: [
+    ['Perfect Circle.', 'A third format: September 2007 cards and banlist. Duel the computer, build decks, draft and climb its own boards.'],
+    ['Card text in your language.', 'Settings, Language: Spanish, French, German, Italian or Portuguese. Tap EN on any card to see the English.'],
+    ['Your Collection.', 'Everything you earn on its own shelves: sleeves, titles, badges and rewards. Equip them right there.'],
+    ['Invite a friend.', 'Share the game from Home or after a win. Friends moved to Online and your Profile.'],
+  ], items: [
+    { t: 'Perfect Circle, a third format: September 2007 cards and banlist, with Fusions in the Fusion Deck. Duel the computer, build and buy decks, draft and sealed, and its own leaderboards and deck reports.', shot: '195/perfect-circle' },
+    { t: 'Card text in your language: Settings, Language picks Spanish, French, German, Italian or Portuguese. Card pictures stay in English, and EN on a card shows the English. Deck Builder search finds cards by either name.', shot: '195/language' },
+    { t: 'Collection: a new home tile with everything you have earned. Sleeves, Titles, Badges and Rewards each have their own shelf, where you see what you own, how to earn the rest, and equip it. Binders and Challenges are coming soon.', shot: '195/collection' },
+    { t: 'Card sleeves: pick Blue-Eyes, Dark Magician or Red-Eyes in Collection, Sleeves, and your face-down cards and Deck wear it in duels.', shot: '195/sleeves' },
+    { t: 'Friends moved: open it from the Online screen or your Profile.' },
+    { t: 'Invite a friend: share Learn Retro Play from Home, the footer on a computer, or the results screen after a win.', shot: '195/invite' },
+    { t: 'You pick the Spell & Trap zone for a monster equipped by Relinquished or Thousand-Eyes Restrict.' },
+    { t: 'A negated equip Spell, like Snatch Steal, no longer takes control or equips.' },
+    { t: "Online: when your opponent reconnects, the Duel paused banner goes away and you can keep playing." },
+  ] };
 /* 1.93.1, a draft for Zack's OK (duel-simulator, 2026-12-12; Zack: "the 1.93.1 card will have all online new features on so duel rooms and
    matchmaking", "repop the popup"). A point version, so the pop-up shows once more to everyone. Perfect Circle is not in it (1.94). */
 export const N1931 = { v: 193.1, date: 'Dec 12, 2026',

@@ -4,7 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=792&b=1797139332';
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=793';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=793';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -17,6 +18,7 @@ const API = TEST ? 'http://localhost:8802' : 'https://accounts.learnretro.com';
 const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3', 'lrplay:pfp'];   // lrplay:pfp: the profile picture's card id (1.89 hotfix)
 const LOCAL_ONLY_SET = ['vol', 'muted', 'handSize'];   // per device: a phone's hand size isn't a computer's
 const REDIR = 'lrplay:acct-redirect', ST = 'lrplay:acct', BACKUP = 'lrplay:acct-local', ASKED = 'lrplay:acct-asked';
+const OWNED = 'lrplay:owned', OWN_BACKUP = 'lrplay:acct-owned';   // owned items (1.95): their own row on the account, and this browser's copy from before sign-in
 
 let G = null, auth = null, FB = null, redirectUser = null, redirectErr = null, user = null, profile = null, rev = 0, pushT = 0, applying = false;
 const $ = s => document.querySelector(s);
@@ -27,6 +29,7 @@ const put = (k, v) => { applying = true; try { if (v == null) localStorage.remov
 
 /* ---------- icons (Lucide, ISC; the G is Google's sign-in mark) ---------- */
 const P = { list: '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>', google: '<path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4" stroke="none"/><path d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853" stroke="none"/><path d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9z" fill="#FBBC05" stroke="none"/><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.8 9.4 6 12 6z" fill="#EA4335" stroke="none"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',   // Lucide users (ISC): Friends on Profile (1.95)
   trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
   mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', check: '<path d="M20 6 9 17l-5-5"/>', alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
@@ -154,6 +157,31 @@ async function push(tries = 0, leaving) {
 addEventListener('pagehide', () => { if (st().dirty) push(0, true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && st().dirty) push(0, true); });
 
+/* ---------- owned items (Collection, 1.95; js/owned.js) ----------
+   Their own row on the account (GET/PUT /owned), apart from the save above. Signed in: on sign-in and on load the account's copy is merged
+   with this browser's (mergeOwned: every item from both, the earlier date, the latest worn picks), kept here, and written back if the
+   account's copy was missing something; then every change is written 3 s later. Nothing waits on it and a failure is silent: the next
+   change tries again (a full load and merge if the first load never landed, so a write never drops items only the account has). */
+let ownT = 0, ownReady = false, ownApplying = false;
+async function ownedSync() {
+  if (!st().uid || !profile || !auth || !auth.currentUser) return;
+  try {
+    const g = await api('/owned'); if (g.status !== 200) return;
+    const local = ownedCopy(), merged = mergeOwned(local, g.data);
+    if (!sameOwned(merged, local)) { ownApplying = true; try { replaceOwned(merged); } finally { ownApplying = false; } }
+    ownReady = true;
+    if (!g.data || !sameOwned(merged, g.data)) await ownedPush();
+  } catch (e) { /* offline or the server is down: tried again on the next change */ }
+}
+async function ownedPush() {
+  if (!st().uid || !profile || !auth || !auth.currentUser) return;
+  clearTimeout(ownT);
+  try { await api('/owned', 'PUT', { data: cleanOwned(ownedCopy()) }); } catch (e) { /* next change tries again */ }
+}
+addEventListener('lr:owned', () => { if (ownApplying || !st().uid || !profile) return; clearTimeout(ownT); ownT = setTimeout(() => (ownReady ? ownedPush() : ownedSync()), 3000); });
+// on sign-out and account delete this browser goes back to the items it had before the first sign-in here, like the decks (no copy kept: leave them)
+const ownedRestore = () => { const b = raw(OWN_BACKUP); if (b != null) put(OWNED, b === 'none' ? null : b); put(OWN_BACKUP, null); ownReady = false; };
+
 /* ---------- signing in, start to finish ---------- */
 // after Firebase says who it is: the profile, the username step, the one-time import, then this browser shows the account's data
 async function afterSignIn(u) {
@@ -163,7 +191,7 @@ async function afterSignIn(u) {
     return nameStep();
   }
   if (me.status !== 200) throw new Error(me.error || 'Couldn\'t reach your account.');
-  profile = me.profile; rpLoad(true); return loadSave(true);
+  profile = me.profile; rpLoad(true); const r = await loadSave(true); ownedSync(); return r;
 }
 async function loadSave(first) {
   const s = st(), g = await api('/save'); if (g.status !== 200) throw new Error(g.error || 'Couldn\'t load your account.');
@@ -171,6 +199,7 @@ async function loadSave(first) {
   const local = collect(), asked = parse(raw(ASKED), {}), uid = user.uid, ak = uid + ':' + (profile.created || '');
   const newHere = s.uid !== uid;
   if (newHere && !raw(BACKUP)) put(BACKUP, JSON.stringify(snapshot()));   // what this browser had before any account, put back on sign out
+  if (newHere && raw(OWN_BACKUP) == null) put(OWN_BACKUP, raw(OWNED) ?? 'none');   // the owned items too (1.95)
   rev = g.rev || 0; let data = g.data, changed = false;
   if (newHere && !asked[ak] && !isEmpty(local)) {
     asked[ak] = 1; put(ASKED, JSON.stringify(asked));
@@ -197,8 +226,9 @@ function reloadSoon(msg) {
 async function signOut() {
   if (!(await G.ask('Sign out? Your decks and stats stay on your account. This browser goes back to what it had saved before.', 'Sign out'))) return;
   clearTimeout(pushT); if (st().dirty) await push();
+  if (ownT) { clearTimeout(ownT); await (ownReady ? ownedPush() : ownedSync()); }   // an owned item from the last few seconds reaches the account first
   try { await A.signOut(); } catch (e) {}
-  restore(parse(raw(BACKUP), null)); put(BACKUP, null); setSt(null); user = profile = null;
+  restore(parse(raw(BACKUP), null)); put(BACKUP, null); ownedRestore(); setSt(null); user = profile = null;
   sessionStorage.setItem('acct:toast', 'Signed out'); location.reload();
 }
 async function deleteAccount() {
@@ -208,7 +238,7 @@ async function deleteAccount() {
   // and the email stayed taken with no profile (a player's report, 2026-12-03). A refusal now leaves everything in place.
   const tok = await auth.currentUser.getIdToken().catch(() => null);
   if (!tok) return G.toast('Couldn\'t delete it. Try again.');
-  const local = msg => { restore(parse(raw(BACKUP), null)); put(BACKUP, null); setSt(null); user = profile = null; sessionStorage.setItem('acct:toast', msg); location.reload(); };
+  const local = msg => { restore(parse(raw(BACKUP), null)); put(BACKUP, null); ownedRestore(); setSt(null); user = profile = null; sessionStorage.setItem('acct:toast', msg); location.reload(); };
   try { await A.remove(); } catch (x) {
     if (x && x.code === 'auth/requires-recent-login') { try { await A.signOut(); } catch (e) {} return local('For safety, sign in again, then delete your account from Account'); }
     return G.toast(errText(x));
@@ -380,9 +410,10 @@ function paint() {
   const s = st(), name = profile ? profile.username : s.name, on = !!(s.uid && name);
   const html = on ? `${avatar('abadge', name)}<span class="anm">${esc(name)}</span>` : `<span class="abadge anon">${ic('user')}</span><span class="anm">Sign in</span>`;
   for (const b of document.querySelectorAll('.acctk')) { b.innerHTML = html; b.classList.toggle('in', on); b.title = on ? 'Your profile (' + name + ')' : 'Sign in or create an account'; b.setAttribute('aria-label', b.title); }
+  document.documentElement.classList.toggle('lrin', !!s.uid);   // signed in: the "Create a profile to save your decks" lines (.savecta) hide
   dispatchEvent(new Event('lr:acct'));   // ranks.js puts the rank frame and level on the key
   if (G && G.cur && G.cur() === 'profile') renderProfile();
-  const row = $('#setAcct'); if (row) row.innerHTML = `<div class="sah">Account</div><div class="sar"><div><b>${on ? esc(name) : 'Signed out'}</b><small>${on ? 'Signed in · saved to your account' : 'Decks and stats are saved in this browser only'}</small></div>${key(on ? 'Profile' : 'Sign in', { pri: !on, d: on ? 'profile' : 'signin' })}</div>`;
+  const row = $('#setAcct'); if (row) row.innerHTML = `<div class="sah">Account</div><div class="sar"><div><b>${on ? esc(name) : 'Signed out'}</b><small${on ? '' : ' class="savecta" role="button" tabindex="0"'}>${on ? 'Signed in · saved to your account' : 'Create a profile to save your decks on every device.'}</small></div>${key(on ? 'Profile' : 'Sign in', { pri: !on, d: on ? 'profile' : 'signin' })}</div>`;
 }
 let pfFmt = 'all', pfTab = 'overview';
 /* the profile page (Zack, 2026-12-03, picked from three each; play/mockups/profiles/profile-v3.html ?v=final and ?v=wc).
@@ -460,13 +491,13 @@ function renderProfile() {
   const last10 = F.last.length ? `<div class="plast">${F.last.map(w => `<i class="${w ? 'w' : 'l'}"></i>`).join('')}</div>` : '';
   let html;
   if (M) {
-    const card = guest ? `<div class="pcard pguest"><div class="pgrow"><span class="pbadge anon">${ic('user')}</span><div><h2>Playing as a guest</h2><p class="pmeta">Saved in this browser only</p></div></div>
+    const card = guest ? `<div class="pcard pguest"><div class="pgrow"><span class="pbadge anon">${ic('user')}</span><div><h2>Playing as a guest</h2><p class="pmeta savecta" role="button" tabindex="0">Create a profile to save your decks on every device.</p></div></div>
       <p class="pgtx">Make a free account to keep your decks and stats on every device and pick a username.</p>
       <div class="pgkeys">${key('Create account', { pri: 1, d: 'signup' })}${key('Sign in', { d: 'signin' })}</div></div>`
       : G.H192 && G.pfCard ? G.pfCard(name) : `<div class="pplayer"><button class="ppen" data-a="rename" type="button" aria-label="Change username">${ic('pencil')}</button>
       <div class="pwho"><button class="pfpk" data-a="pfp" type="button" aria-label="Change profile picture">${avatar('pbadge', name)}<i class="pfpen">${ic('pencil')}</i></button><div><h2>${esc(name)}</h2>${G.titleLine ? G.titleLine(1) : ''}<p class="pmeta">${sinceS}${fmts ? (sinceS ? ' · ' : '') + fmts : ''}</p></div></div>
       ${G.xpStrip ? G.xpStrip() : ''}<div class="prec"><div><small>Record</small><b>${A0.wins}<span>-</span>${A0.losses}</b><p>${A0.n} duel${A0.n === 1 ? '' : 's'} · best streak ${A0.best}</p></div>${ring(pct(A0.wins, A0.rec), A0.rec)}</div></div>`;
-    let tabs = (G.H192 ? ((l) => seg(l, pfTab, 'data-t').replace('class="pseg"', `class="pseg ptabs p5${l.length !== 5 ? ' p' + l.length : ''}"`))([['overview', 'Overview'], ['stats', 'Stats'], ['duels', 'Duels'], ['rewards', 'Rewards'], ['reports', 'Reports'], ['account', 'Account']].filter(x => (MYREP || x[0] !== 'reports') && !(guest && (x[0] === 'account' || x[0] === 'rewards'))))   /* phones: Settings is its own page again (gear, top right), so Account takes its tab (Zack, 2026-12-08) */
+    let tabs = (G.H192 ? ((l) => seg(l, pfTab, 'data-t').replace('class="pseg"', `class="pseg ptabs p5${l.length !== 5 ? ' p' + l.length : ''}"`))([['overview', 'Overview'], ['stats', 'Stats'], ['duels', 'Duels'], ['rewards', 'Rewards'], ...(self.__lrColl ? [['friends', 'Friends']] : []), ['reports', 'Reports'], ['account', 'Account']].filter(x => (MYREP || x[0] !== 'reports') && !(guest && (x[0] === 'account' || x[0] === 'rewards' || x[0] === 'friends'))))   /* phones: Settings is its own page again (gear, top right), so Account takes its tab (Zack, 2026-12-08) */
       : seg((guest ? [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports']] : [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']]).filter(x => MYREP || x[0] !== 'reports'), pfTab, 'data-t')
       .replace('class="pseg"', `class="pseg ptabs${guest || !MYREP ? '' : ' p4'}"`)).replace(/(data-t="reports"[^>]*>Reports)/, `$1${RP.unread ? '<i class="mrnd"></i>' : ''}`);
     const body = pfTab === 'stats' && G.H192 ? `<div class="pseg pstseg">${[['all', 'All'], ...FMTS.map(f => [f, fmtName(f)])].map(([k, l]) => `<button data-sf="${k}" class="${G.stFmt() === k ? 'on' : ''}" type="button"${G.MOBILE ? ' style="flex:1 1 auto;padding:0 7px;font-size:13px"' : ''}>${l}</button>`).join('')}<button data-sbx type="button" aria-label="Choose the stat boxes"><svg><use href="#i-filter"/></svg></button></div><div class="pstats"></div>`
@@ -482,13 +513,13 @@ function renderProfile() {
     if (G.H192) html = `${card}${tabs}${pfTab === 'rewards' ? body : `<div class="ptab">${pfTab === 'account' ? `<div class="pacct">${acct}</div>` : body}</div>`}`;   // Rewards draws its own panels (the mock-up), no .ptab frame around them
     else html = `<div class="pmhead"><h1>Profile</h1><button class="pgear" type="button" aria-label="Settings" data-a="settings"><svg><use href="#i-cog"/></svg></button></div>${card}${key('Stats', { ic: 'chart', d: 'stats', cls: 'wide pstatk' })}${tabs}<div class="ptab">${body}</div>`;
   } else {
-    const navItems = G.H192 ? (guest ? [['stats', 'list', 'Stats'], ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings']] : [['overview', 'chart', 'Overview'], ['stats', 'list', 'Stats'], ['duels', 'play', 'Duels and replays'], ['rewards', 'trophy', 'Rewards'], ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports')
+    const navItems = G.H192 ? (guest ? [['stats', 'list', 'Stats'], ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings']] : [['overview', 'chart', 'Overview'], ['stats', 'list', 'Stats'], ['duels', 'play', 'Duels and replays'], ['rewards', 'trophy', 'Rewards'], ...(self.__lrColl ? [['friends', 'users', 'Friends']] : []), ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports')
       : (guest ? [['reports', 'mail', 'My reports']] : [['overview', 'chart', 'Overview'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['reports', 'mail', 'My reports'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports');
     // the frame of play/mockups/profile-titles ?s=rewardsweb&o=4 (Zack, 2026-12-09: "yes match the frame"): the "Profile" title and Home,
     // Ranks, Settings keys on top, the player card with its tabs on the left (400 px), the tab's page in the panel beside it
     const head = `<div class="xv pfxh"><div class="xv-ttl">Profile</div><div class="pfxk"><button class="xv-k" data-go="title" type="button">Home</button>${guest ? '' : '<button class="xv-k" data-go="ranks" type="button">Ranks</button>'}<button class="xv-k" data-t="settings" type="button">Settings</button></div></div>`;
     const nav = `<div class="xv pfxl"><div class="xv-pn"><div class="xv-pb" style="padding:20px">
-      ${G.pfWho ? G.pfWho(name, guest ? 'Saved in this browser only' : sinceS) : esc(name)}
+      ${G.pfWho ? G.pfWho(name, guest ? 'Create a profile to save your decks on every device.' : sinceS) : esc(name)}
       <div class="pfxnav">${navItems.map(([k, i, l]) => `<button class="pfxr${pfTab === k ? ' on' : ''}" data-t="${k}" type="button">${l}${k === 'reports' && RP.unread ? `<em class="mrcnt">${RP.unread} new</em>` : ''}</button>`).join('')}</div>
       ${guest ? `<div class="pfxb">${key('Create account', { pri: 1, d: 'signup', cls: 'wide pedit' })}${key('Sign in', { d: 'signin', cls: 'wide' })}</div>` : `<div class="pfxb"><button class="xv-k" data-a="rename" type="button">Edit name</button><button class="xv-k" data-a="pcard" type="button">Your player card</button></div>`}</div></div></div>`;
     const main = pfTab === 'stats' || pfTab === 'settings' ? ''   /* 1.92: the real Stats and Settings screens sit over this pane (game.js pf192) */
@@ -512,7 +543,8 @@ function pfClick(e, host) { const M = G.MOBILE; if (pfTab === 'rewards' && G.rew
     const rk = e.target.closest('[data-rk]'); if (rk) { RP.kind = rk.dataset.rk; RP.sel = null; G.S.play('click'); return renderProfile(); }
     const rr = e.target.closest('[data-mr]'); if (rr) { G.S.play('click'); const r = (RP.list || []).find(x => x.id === rr.dataset.mr); if (!r) return;
       if (M) return rpSheet(r); RP.sel = r.id; rpRead([r.id]); return renderProfile(); }
-    const t = e.target.closest('[data-t]'); if (t) { pfTab = t.dataset.t; G.S.play('click');
+    const t = e.target.closest('[data-t]'); if (t && t.dataset.t === 'friends') { G.S.play('click'); return G.show('friends'); }   // Friends (1.95: moved here from the home tile)
+    if (t) { pfTab = t.dataset.t; G.S.play('click');
       if (G.H192 && ((pfTab === 'stats' && !M) || pfTab === 'settings')) return G.show(pfTab);   // 1.92: the real screens, framed as Profile (game.js pf192)
       if (G.cur() !== 'profile') return G.show('profile'); renderProfile(); if (M) host.scrollTop = 0; return; }
     const hm = e.target.closest('[data-hm]'); if (hm) { const o = document.querySelector(hm.dataset.hm); if (o) o.click(); return; }
@@ -551,7 +583,7 @@ const amOut = e => { if (amenu && !amenu.contains(e.target) && !e.target.closest
 const amKey = e => { if (e.key === 'Escape' && amenu) { e.preventDefault(); e.stopPropagation(); closeAcctMenu(); } };
 function acctMenu(k) {
   if (amenu) return closeAcctMenu(); G.S.play('click');
-  const name = (profile && profile.username) || st().name || '', items = (G.H192 ? [['overview', 'user', 'Profile'], ['stats', 'list', 'Stats'], ['duels', 'play', 'Duels and replays'], ['rewards', 'trophy', 'Rewards'], ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings'], ['account', 'user', 'Account']] : [['overview', 'user', 'Profile'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['reports', 'mail', 'My reports'], ['account', 'cog', 'Account']]).filter(x => MYREP || x[0] !== 'reports');
+  const name = (profile && profile.username) || st().name || '', items = (G.H192 ? [['overview', 'user', 'Profile'], ['stats', 'list', 'Stats'], ['duels', 'play', 'Duels and replays'], ['rewards', 'trophy', 'Rewards'], ...(self.__lrColl ? [['friends', 'users', 'Friends']] : []), ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings'], ['account', 'user', 'Account']] : [['overview', 'user', 'Profile'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['reports', 'mail', 'My reports'], ['account', 'cog', 'Account']]).filter(x => MYREP || x[0] !== 'reports');
   const m = document.createElement('div'); m.className = 'acmenu'; m.setAttribute('role', 'menu');
   m.innerHTML = `<div class="acmh">${avatar('abadge', name)}<b>${esc(name)}</b></div>
     ${items.map(([t, i, l]) => `<button type="button" role="menuitem" data-t="${t}">${ic(i)}<span>${l}</span>${t === 'reports' && RP.unread ? `<em class="mrcnt">${RP.unread} new</em>` : ''}</button>`).join('')}
@@ -564,6 +596,7 @@ function acctMenu(k) {
   m.onclick = e => { const b = e.target.closest('button'); if (!b) return; G.S.play('click'); closeAcctMenu();
     if (b.dataset.a === 'signout') return signOut();
     if (b.dataset.a === 'pfp') return pfpPicker();
+    if (b.dataset.t === 'friends') return G.show('friends');
     pfTab = b.dataset.t; if (G.H192 && ((pfTab === 'stats' && !G.MOBILE) || pfTab === 'settings')) return G.show(pfTab); if (G.cur && G.cur() === 'profile') renderProfile(); else G.show('profile'); };
 }
 addEventListener('lr:show', () => closeAcctMenu());
@@ -755,6 +788,9 @@ export async function initAccount(g) {
   G.pickArt = o => pfpPicker(o || {});   // the player card's own art (js/player.js)
   G.profileTab = (t, from) => { pfTab = t; G.show('profile'); self.__pfFrom = from || null; };   // open Profile on one tab (Ranks > Badges and titles)
   // replays of past duels (1.89, duel-simulator): the game reads the player's own saved duels from this Worker, signed in or not
+  // the "Create a profile to save your decks on every device." lines open sign-up (Zack, 2026-12-12)
+  const saveCta = e => { const t = e.target && e.target.closest && e.target.closest('.savecta'); if (!t || st().uid) return; if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); } signInDlg('up'); };
+  document.addEventListener('click', saveCta); document.addEventListener('keydown', saveCta);
   G.signIn = () => signInDlg('in'); G.signUp = () => signInDlg('up'); G.signedIn = () => !!st().uid; G.userIc = ic('user');
   G.uid = () => st().uid || null; G.userName = () => (profile && profile.username) || st().name || '';   // the Ranks tab (js/ranks.js)   // the 1.89 pop-up's Create a profile key (js/game.js)
   if (MYREP) self.lrRep = { n: () => RP.unread, open: rpOpen };   // the phone home's bell (game-design, 2026-12-10)
@@ -788,11 +824,11 @@ export async function initAccount(g) {
     user = u;
     // the account may have been deleted on another device (a player's report, 2026-12-03: deleted on the web, still signed in on the
     // phone): a fresh token fails for a deleted user, and the profile is gone either way, so sign this device out too
-    const gone = async () => { try { await A.signOut(); } catch (e) {} restore(parse(raw(BACKUP), null)); put(BACKUP, null); setSt(null); user = profile = null;
+    const gone = async () => { try { await A.signOut(); } catch (e) {} restore(parse(raw(BACKUP), null)); put(BACKUP, null); ownedRestore(); setSt(null); user = profile = null;
       sessionStorage.setItem('acct:toast', 'That account was deleted, so you were signed out'); location.reload(); };
     try { await u.getIdToken(true); } catch (e) { if (/user-not-found|user-disabled|user-token-expired|invalid-user-token/.test((e && e.code) || '')) return gone(); throw e; }
     const me = await api('/me'); if (me.status === 404 && me.needsProfile) return gone(); if (me.status !== 200) return;
-    profile = me.profile; paint(); rpLoad(true); await loadSave(false);
+    profile = me.profile; paint(); rpLoad(true); await loadSave(false); ownedSync();
   } catch (e) { console.warn('account', e); }
 }
 export const account = { st, renderProfile, signInDlg, pfFrame, pfOpen: t => { pfTab = t; } };

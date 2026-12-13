@@ -440,3 +440,8 @@ html.sk .skh .supx .case{position:absolute}
 html.sk .skh .supx .case.soon .art{filter:grayscale(1) brightness(.55)}
 html.sk .skh .supx .div{position:absolute;height:2px;background:#3a2a20}
 html.sk .skh .supx .k svg{width:20px;height:20px}
+/* the Collection tile (1.95, mockups/collection/home-*.jpg): a yellow outline round the case */
+html.sk .skh .case.colt{outline:4px solid #ffd21f;outline-offset:6px}
+html.m.sk .skh .case.colt{outline-width:3px;outline-offset:4px}
+/* the Collection screen (1.95) draws its own header, like Friends: the shared Back, Profile keys and account corner stay off it */
+#stage[data-scr=coll] #gBack,#stage[data-scr=coll] .gbackbar,#stage[data-scr=coll] #pfHr,#stage[data-scr=coll] > .acctk.cnr{display:none!important}

@@ -22,8 +22,10 @@ load('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=
 load('../engine-ygo/data.js?v=' + V, '../engine-ygo/scripts-edison.js?v=' + V, '../engine-ygo/scripts-goat.js?v=' + V, '../engine-ygo/engine-ygo.js?v=' + V);
 // Perfect Circle (v1.94, game-engine, 2026-12-07): its cards and scripts load only when the game asks (pc=1, set off the live site until the
 // screen ships), so live players never download its 4.8 MB. Same lazy script handling as the other formats below.
-const PC = /[?&]pc=1\b/.test(self.location.search);
-if (PC) load('../data/pc.js?v=' + V, '../engine-ygo/scripts-pc.js?v=' + V);
+// v1.95 (Perfect Circle ships): its cards always load (0.8 MB, the deck lists need them); its 4.8 MB of scripts load the first time a PC duel
+// or the Deck Builder asks for them (the getter below), so a player who never picks Perfect Circle never downloads them.
+load('../data/pc.js?v=' + V, '../engine-ygo/keys-pc.js?v=' + V);
+self.YGO_SCRIPTS = self.YGO_SCRIPTS || {}; if (!self.YGO_SCRIPTS.pc) self.YGO_SCRIPTS.pc = null;
 self.EdisonEngine = self.EdisonEngineYGO;
 load('../engine/ai.js?v=' + V);
 /* Leaner duels (Zack, 2026-12-05: "make the game run leaner and lighter so crashes are limited"): each format's card scripts are several MB
@@ -129,6 +131,7 @@ function fieldCard(c) {
   // (c.ctrNames: counter code -> name) when it sends them, else "Counter"
   if (up && c.ctr) { const l = Object.entries(c.ctr).filter(([, k]) => k > 0).map(([t, k]) => ({ n: (c.ctrNames && c.ctrNames[t]) || 'Counter', k })); if (l.length) o.ctrs = l; }
   if (up && c.turnsLeft != null) o.turns = c.turnsLeft;
+  if (up && c.dmgNow != null) o.dmgNow = c.dmgNow;   // Wave-Motion Cannon: the damage if it is sent now (I-1602)
   if (up && c.nameAs) o.nameAs = c.nameAs;   // plays under another name right now (Elemental HERO Prisma as a Gladiator Beast; game-engine, 2026-12-01)
   if (up && c.negated) { o.negated = true; if (c.negBy) o.negBy = c.negBy; }   // effects negated right now, and by what when known (game-engine, 2026-12-04)
   if (c.fdAtk) o.fdAtk = true;   // face-down in Attack Position (Darkness Approaches): drawn face-down but upright (game-engine, 2026-12-01)
@@ -523,8 +526,11 @@ function handle(m) {
       self.postMessage({ type: 'rv', id: m.id, r: reviewed[0] || null }); return;
     }
     if (m.type === 'init') {
-      const fmtInfo = f => { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; };
-      self.postMessage({ type: 'ready', formats: { edison: fmtInfo('edison'), goat: fmtInfo('goat'), ...(PC && self.FORMATS.pc ? { pc: fmtInfo('pc') } : {}) }, tokens: self.TOKEN_ART });
+      // a format whose scripts aren't loaded yet (Perfect Circle) is checked against its script names only (keys-<fmt>.js), then let go again
+      const fmtInfo = f => { const K = self.YGO_KEYS && self.YGO_KEYS[f];
+        if (K && dropScripts[f]) self.YGO_SCRIPTS[f] = K;
+        try { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; } finally { if (K && dropScripts[f]) dropScripts[f](); } };
+      self.postMessage({ type: 'ready', formats: { goat: fmtInfo('goat'), pc: fmtInfo('pc'), edison: fmtInfo('edison') }, tokens: self.TOKEN_ART });
     } else if (m.type === 'start') {
       fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; noReview = !!m.noReview; frozen = !!m.preview; showCpu = !!m.showCpu;
       onlyScripts(fmt); E.init(CARDS(fmt), { format: fmt });
@@ -565,8 +571,10 @@ function handle(m) {
       const nofind = m.replay ? !!m.replay.nofind : true;
       // Starting Life Points (I-1294, Dec 6): 4000 duels carry lp in their setup; 8000 (every older duel) carries nothing
       const lp = (m.replay ? m.replay.lp : m.lp) === 4000 ? 4000 : 0;
-      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
-      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(lp ? { lp } : {}), ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(m.rule ? { rule: m.rule } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // rule: 'nobanlist' (No Banlist, v1.92)   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
+      // the Gauntlet's twists (v1.96): each seat's own Life Points and opening hand; saved with the duel so it replays the same
+      const tw0 = m.replay || m, twist = { ...(Array.isArray(tw0.lpp) ? { lpp: tw0.lpp.map(x => +x || 0) } : {}), ...(Array.isArray(tw0.hand0) ? { hand0: tw0.hand0.map(x => +x | 0) } : {}) };
+      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...(twist.lpp ? { lpp: twist.lpp } : {}), ...(twist.hand0 ? { hand0: twist.hand0 } : {}), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
+      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(lp ? { lp } : {}), ...twist, ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(m.rule ? { rule: m.rule } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // rule: 'nobanlist' (No Banlist, v1.92)   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
       // a practice board (m.start) appears at once from the view, without dealing every placed card (it took about 25 s on Relaxed)

@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=792&b=1797139332';
-import { xpRank } from './xp.js?v=792&b=1797139332';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=792&b=1797139332';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=793';
+import { xpRank } from './xp.js?v=793';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=793';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -132,8 +132,9 @@ const frFill = h => { const F = G.friends; if (F) for (const el of h.querySelect
 // Signed out: the sign-in panel, as before (Quick match needs an account, like rooms).
 function homeH(M) {
   const g = !signedIn(), fr = k => DEMO && DEMO.nofr ? '' : frPiece(k);
-  if (M) return `<div class="bg"></div>${topB('Online')}<div class="body mscr">${g ? signIn() : qmBlock() + friendSmall() + fr('row')}${rankedSoon(120)}</div>`;
-  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop('Home · Online', 'Online')}
+  if (M) return `<div class="bg"></div>${topB('Online')}<div class="body mscr">${self.__lrColl ? `<button type="button" class="k" data-a="friends" style="height:46px;justify-content:center;flex:none">${lu('users')}Friends</button>` : ''}${g ? signIn() : qmBlock() + friendSmall() + fr('row')}${rankedSoon(120)}</div>`;
+  const frK = self.__lrColl ? `<button type="button" class="k" data-a="friends" style="position:absolute;right:28px;top:22px;height:44px">${lu('users')}Friends</button>` : '';
+  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop('Home · Online', 'Online')}${frK}
   <div style="position:absolute;left:28px;top:104px;width:640px;display:flex;flex-direction:column;gap:18px">${g ? signIn(1) : qmBlock(1)}</div>
   <div style="position:absolute;left:704px;right:28px;top:104px;display:flex;flex-direction:column;gap:18px">${g ? '' : meCard(64) + friendBlock(1)}${rankedSoon(150)}${g ? '' : fr('card')}</div></div>`;
 }
@@ -386,6 +387,7 @@ async function act(a, el) {
   const N = net(); play('click');
   if (a === 'back') return back();
   if (a === 'dark') { if (G.dkToggle) G.dkToggle(); return paint(); }
+  if (a === 'friends') return G.show('friends');   // Friends' key (1.95: the Collection tile took Friends' spot on home)
   if (a === 'signin') return G.signIn ? G.signIn() : toast('Sign in from your Profile.');
   if (a === 'signup') return G.signUp ? G.signUp() : toast('Create an account from your Profile.');
   if (a === 'mmfmt') { if (ON.mm) return toast('Cancel your search to change the format.'); const v = isFmt(el.dataset.v) ? el.dataset.v : 'edison'; if (v === mmFmt()) return; MM.fmt = v; try { localStorage.setItem('lrplay:mmfmt', v); } catch (e) {} return paint(); }
