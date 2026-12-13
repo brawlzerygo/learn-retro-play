@@ -50,6 +50,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   const DK = () => document.documentElement.classList.contains('skdark');
   const setDK = on => { document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (e) {} draw(); };
   const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
+  // Add to home screen: the skin's CSS hides the old #a2hs row, so read its hidden flag (game.js sets it: phones only, not installed) (Zack, 2026-12-13: "need that to be on the browser version again, and disappear once added to home screen")
+  const a2On = () => { const e = document.querySelector('#a2hs'); return !!e && !e.hidden; };
   // the phone home's top bar, option C (Zack, 2026-12-10: "yes love it, build it"; play/mockups/topnav, shots c2-*): logo, Welcome back and the
   // name, the level chip (tap: a menu with your XP, Profile, Settings and a Dark mode switch), Friends (signed in), the bell (My reports replies), an XP bar
   const TN = { open: false };
@@ -97,7 +99,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   function draw() {
     const s = document.querySelector('#s-title'); if (!s) return;
     const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
-    const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs')), contOf(), resOf(), !!skFr(1), M() ? tnState() : ''].join('|');
+    const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, a2On(), contOf(), resOf(), !!skFr(1), M() ? tnState() : ''].join('|');
     let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; }
       if (e.target.closest('[data-lvm]')) { TN.open = !TN.open; draw(); return; } if (e.target.closest('[data-tnx]')) { TN.open = false; draw(); return; }
@@ -114,7 +116,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       ${window.__lrOnline && self.__lr1931 ? caseEl(202, 515, 172, 118, 70095154, '#c9382e', 'users', 'Friends', 'Add & invite friends', '#goFriends') : window.__lrOnline ? caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '<div class="rnew sm live"><b>LIVE<br>NOW!</b></div>') : caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape" style="top:18px;right:-62px;font-size:10px">COMING SOON</div>', 'soon')}
       <div class="shelf" style="top:637px;height:14px"></div>
       <div style="position:absolute;left:16px;right:16px;top:671px;display:flex;flex-direction:column;gap:14px;padding-bottom:20px">
-        ${shown(q('#a2hs')) ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
+        ${a2On() ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
         <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div></div>
         <div style="display:flex;gap:8px;justify-content:space-between">${links.map(([i], n) => `<div class="k sm d ic" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}</div>`).join('')}</div>
         <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>
