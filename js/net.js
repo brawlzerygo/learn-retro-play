@@ -75,7 +75,7 @@ export function makeNet(G) {
     if (m.t === 'closed') { N.want = false; N.token = null; keep(); return emit('closed', {}); }   // the host closed the room before the duel
     if (m.t === 'lobby') { const P = m.players || [null, null];
       if (m.fmt) N.fmt = m.fmt;   // the host changed the format: follow it (Zack, 2026-12-10, room rules)
-      N.lobby = { mm: !!N.mm, fmt: m.fmt, seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game }; keep();
+      N.lobby = { rep: !!m.rep, mm: !!N.mm, fmt: m.fmt, seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game }; keep();
       return emit('lobby', N.lobby); }
     if (m.t === 'state' || m.t === 'update') {
       const first = m.t === 'state' && !N.last; N.last = m;
@@ -92,6 +92,7 @@ export function makeNet(G) {
     if (m.t === 'phrase') return emit('phrase', { seat: m.seat === s ? 0 : 1, id: m.id });
     if (m.t === 'rewindAsk') return emit('rewindAsk', { from: 1, n: m.n, why: m.why });
     if (m.t === 'rewindAnswer') return emit('rewindAnswer', m);
+    if (m.t === 'reported') return emit('reported', m);   // the room's answer to Report player (2026-12-13)
     if (m.t === 'rematch') return emit('rematch', { seat: m.seat === s ? 0 : 1 });
     // best of three siding clock (2026-12-12): time left, your idle line, who is done ([you, them])
     if (m.t === 'siding') return emit('siding', { left: m.left, idle: m.idle, done: [!!(m.done || [])[s], !!(m.done || [])[1 - s]] });
@@ -144,6 +145,7 @@ export function makeNet(G) {
     phrase(id) { send({ t: 'phrase', id }); },
     askRewind(n, why) { send({ t: 'rewindAsk', n, why }); },
     answerRewind(yes) { send({ t: 'rewindAnswer', yes: !!yes }); },
+    report(reason, note) { send({ t: 'report', reason, note: String(note || '').slice(0, 200) }); },   // Report player (AFK or stalling); the room vouches for both seats
     rematch() { send({ t: 'rematch' }); },
     here() { send({ t: 'here' }); },   // still here, while siding
     concede() { return send({ t: 'concede' }); },

@@ -6252,6 +6252,7 @@ function duelMenu(start) {
   const onMenu = () => { dl.innerHTML = `<h3 class="disp">Menu</h3><div class="opts">
       <button class="gb wide pri" data-a="resume"><span class="lbl">Resume</span><span class="key">Esc</span><span class="shine"></span></button>
       <button class="gb wide" data-a="orewind"><svg><use href="#i-redo"/></svg><span class="lbl">Ask to rewind</span><span class="shine"></span></button>
+      ${NET.lobby && NET.lobby.rep ? '' : '<!--'}<button class="gb wide" data-a="oreport"><span class="lbl">Report player</span><span class="shine"></span></button>${NET.lobby && NET.lobby.rep ? '' : '-->'}
       ${rulingOk() ? `<button class="gb wide" data-a="ruling">${RUL_HELP}<span class="lbl">Request a ruling</span><span class="shine"></span></button>` : ''}
       ${REPORT_URL ? '<button class="gb wide" data-a="report"><span class="lbl">Report a problem</span><span class="shine"></span></button>' : ''}
       <button class="gb wide" data-a="sort"><svg><use href="#i-sort"/></svg><span class="lbl">${D && D.sortNext === 'shuffle' ? 'Shuffle' : 'Sort'} my hand</span><span class="shine"></span></button>
@@ -6270,6 +6271,7 @@ function duelMenu(start) {
     const live = D && !D.over;
     const confirm = async (q, y) => { if (!live) return true; dl.style.visibility = 'hidden'; const ok = await ask(q, y); dl.style.visibility = ''; return ok; };   // above every branch that asks (Give up in an online duel used it before this line: an error, so the button did nothing)
     if (a === 'resume') return closeDuelMenu();
+    if (a === 'oreport') { closeDuelMenu(); return playerReport(); }
     if (a === 'orewind') { closeDuelMenu(); if (OG.hud && OG.hud.rewindSheet) { const n = (OG.plays() || []).length; if (!n) return toast('Nothing to rewind yet.'); OG.hud.rewindSheet('mine', {}); } return; }
     if (a === 'ogiveup') { if (!(await confirm(`Give up this duel? ${esc(self.__lrOpp || 'Your opponent')} wins it.`, 'Give up'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' });
       /* online: the room's answer ends the duel (Zack, 2026-12-10: "i gave up the duel and it just closed the duel and didnt say victory/defeat"):
@@ -6556,6 +6558,44 @@ function reportForm(data, general, pre) {
    cloudflare and we monitor it in sweeps, and log/add to roadmap"): the home screen's second key. The idea goes to the same Worker as
    reports (kind 'idea', the category in the card column); the bug-fixes sweeps read them and log them for the roadmap. */
 const IDEA_CATS = ['Cards & decks', 'Duels', 'Game modes', 'Look & feel', 'Other'];
+/* Report player (Zack pressed Start building, 2026-12-13; spec notes/sessions/game-design/specs/online-afk-reports.md): from an online
+   duel's menu or its results screen. One reason, an optional note; the room sends it on with both seats' accounts, so only someone who
+   was in the duel can report. Nothing happens to a player until several different players report the same thing. */
+const PR_WHY = [['afk', 'Went AFK'], ['stall', 'Stalled on purpose'], ['left', 'Left the duel'], ['other', 'Other']];
+let prDone = null, prWait = null;
+NET.on('reported', m => { if (prWait) { const f = prWait; prWait = null; f(m); } });
+function playerReport() {
+  if ($('#reportDlg')) return;
+  const room = (NET.lobby && NET.lobby.code) || NET.code || '';
+  const v = document.createElement('div'); v.className = 'veil repveil'; v.id = 'reportVeil';
+  const dl = document.createElement('div'); dl.className = 'pn dlg pmenu report idea repdlg'; dl.id = 'reportDlg';
+  const doneH = () => `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Report sent</h3><p>Thanks. We only act when several players report the same thing.</p>
+    <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">Done</span><span class="shine"></span></button></div>`;
+  dl.innerHTML = prDone === room && room ? doneH() : `<h3 class="disp">Report player</h3>
+    <div class="ideacats">${PR_WHY.map(([k, l]) => `<button class="ideacat" data-why="${k}">${esc(l)}</button>`).join('')}</div>
+    <label for="repText">Anything to add? (optional)</label>
+    <textarea id="repText" maxlength="200" rows="2" placeholder="Example: waited out the clock on every turn"></textarea>
+    <p class="sub">Your opponent isn't told. Nothing happens unless several players report the same thing.</p>
+    <p class="err" hidden></p>
+    <div class="btns"><button class="gb" data-r="cancel"><span class="lbl">Cancel</span><span class="shine"></span></button><button class="gb pri" data-r="send"><span class="lbl">Send report</span><span class="shine"></span></button></div>`;
+  stage.append(v, dl); phoneSheet(dl, reportClose);
+  const ta = dl.querySelector('textarea'); if (ta) ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') reportClose(); };
+  v.onclick = reportClose;
+  let why = '';
+  dl.onclick = async e => {
+    const c = e.target.closest('[data-why]');
+    if (c) { why = c.dataset.why; dl.querySelectorAll('[data-why]').forEach(x => x.classList.toggle('on', x.dataset.why === why)); return S.play('click'); }
+    const b = e.target.closest('[data-r]'); if (!b) return;
+    if (b.dataset.r === 'cancel' || b.dataset.r === 'done') { S.play('click'); return reportClose(); }
+    const err = dl.querySelector('.err');
+    if (!why) { err.hidden = false; err.textContent = 'Pick a reason first.'; return; }
+    S.play('click'); b.disabled = true; b.querySelector('.lbl').textContent = 'Sending…'; err.hidden = true;
+    const m = await new Promise(res => { prWait = res; try { NET.report(why, ta.value.trim()); } catch (x) { prWait = null; res({ ok: false }); } setTimeout(() => { if (prWait === res) { prWait = null; res({ ok: false, why: 'timeout' }); } }, 8000); });
+    if (m.ok || m.already) { prDone = room; dl.innerHTML = doneH(); return; }
+    b.disabled = false; b.querySelector('.lbl').textContent = 'Send report'; err.hidden = false;
+    err.textContent = m.why === 'sign in to report' ? 'Sign in to report a player.' : m.why === 'timeout' ? 'The room didn’t answer. Try again in a moment.' : 'Couldn’t send the report' + (m.why ? ': ' + m.why : '') + '.';
+  };
+}
 function ideaForm() {
   if ($('#reportDlg')) return;
   const v = document.createElement('div'); v.className = 'veil repveil'; v.id = 'reportVeil';
@@ -8470,6 +8510,7 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
   OA.plays = () => (OG.plays() || []).map(p => ['T' + (p.turn || '?'), p.text]);
   OA.duelLog = () => { const l = OG.lastLog; OG.lastLog = null; return l; };
   OA.review = onlineReview;
+  OA.reportPlayer = playerReport; OA.canReport = () => !!(NET.lobby && NET.lobby.rep);   // Report player on the online results screen, once the room takes reports
   OA.onStart = room => { const d = OA.state.deck, v = NET.last && flipSeat(NET.last.view, NET.seat); if (!d || !v) return;
     const opp = NET.seat === 1 ? room.host : room.guest, M = OA.state.match;
     // Quick match best of three: the score on the board, from the games played so far (the room's own count moves on only at the start)
