@@ -1,27 +1,27 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=789&b=1797129421';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=789&b=1797129421';
-import * as S from './sfx.js?v=789&b=1797129421';
-import * as FX from './fx.js?v=789&b=1797129421';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=789&b=1797129421';
-import { NOTES, N192, N1921, N193, N1931, verLabel } from './notes.js?v=789&b=1797129421';
+import { Table } from './table.js?v=790';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=790';
+import * as S from './sfx.js?v=790';
+import * as FX from './fx.js?v=790';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=790';
+import { NOTES, N192, N1921, N193, N1931, verLabel } from './notes.js?v=790';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
 const V1931_ON = true;
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=789&b=1797129421';
-import { paintMenuBg } from './menubg.js?v=789&b=1797129421';
-import { initAccount, account as ACCT } from './account.js?v=789&b=1797129421';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=789&b=1797129421';
-import { initFriends } from './friends.js?v=789&b=1797129421';
-import { initPlayer } from './player.js?v=789&b=1797129421';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=789&b=1797129421';
-import { initOnline } from './online.js?v=789&b=1797129421';
-import { metaGroup } from './meta.js?v=789&b=1797129421';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=789&b=1797129421';
+import { BUGFIXES } from './bugfixes.js?v=790';
+import { paintMenuBg } from './menubg.js?v=790';
+import { initAccount, account as ACCT } from './account.js?v=790';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=790';
+import { initFriends } from './friends.js?v=790';
+import { initPlayer } from './player.js?v=790';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=790';
+import { initOnline } from './online.js?v=790';
+import { metaGroup } from './meta.js?v=790';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=790';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -124,8 +124,12 @@ const homeApp = () => matchMedia('(display-mode: standalone)').matches || matchM
 const IOSDEV = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const iosHome = () => IOSDEV && homeApp();
 const phoneHeight = () => iosHome() ? Math.max(screen.height, screen.width) : innerHeight;
+let wasSideways = false, uprightT = 0;   // fit(): a phone turned sideways and back gets a fresh board (R-1611)
 function fit() {
-  if (PHONE) { document.documentElement.classList.toggle('hs', iosHome()); document.documentElement.classList.toggle('sideways', !uprightNow()); document.documentElement.classList.add('m'); if (!uprightNow()) return; }   // sideways: nothing to lay out until it turns back
+  if (PHONE) { document.documentElement.classList.toggle('hs', iosHome()); document.documentElement.classList.toggle('sideways', !uprightNow()); document.documentElement.classList.add('m'); if (!uprightNow()) { wasSideways = true; return; } }   // sideways: nothing to lay out until it turns back
+  // back upright mid-duel: a fresh board once the turn settles. Phones could keep the canvas from the sideways moment, sized or drawn for the wrong
+  // shape, so the computer's half stayed black (R-1611, 2026-12-12: phone turned sideways by accident and back, home-screen app)
+  if (PHONE && wasSideways) { wasSideways = false; clearTimeout(uprightT); uprightT = setTimeout(() => { try { if (table && cur === 'duel' && uprightNow()) rebuildTable(); } catch (e) { /* no board */ } }, 900); }
   if (!MOBILE) { stage.style.width = stage.style.height = ''; }
   if (MOBILE) { if (LAND) { scale = innerHeight / 390; SH = 390; SW = Math.round(innerWidth / scale); } else { SW = TAB_UP ? Math.max(390, Math.min(TAB_W, Math.round(innerWidth * 800 / phoneHeight()))) : 390; scale = innerWidth / SW; SH = Math.round(phoneHeight() / scale); }
     stage.style.width = SW + 'px'; stage.style.height = SH + 'px'; stage.style.setProperty('--sw', SW + 'px');
@@ -478,7 +482,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=789&b=1797129421' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=790' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -602,8 +606,8 @@ function homeCrumbs() { for (const c of document.querySelectorAll('.screen .crum
   c.insertAdjacentHTML('afterbegin', '<button class="crh" data-home title="Back to the home screen">Home</button><i></i>'); } }
 homeCrumbs();
 // the refreshed look draws its own step trail (.skh), so its HOME is a link too (a player's Discord report, 2026-12-06: Home stopped working in 1.91)
-document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [data-home], .skh [data-home]')) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show('title'); });
-function show(s) { if (s === 'pick' && !(window.__lrOnline && V1931_ON)) s = 'mode';   /* the Duel step needs Online; without it Duel opens Pick a mode as before */ if (s !== 'profile') self.__pfFrom = null;   /* Profile opened from Ranks' See all goes Back to Ranks (Zack, 2026-12-09) */ if (H192 && MOBILE && s === 'stats') { ACCT.pfOpen('stats'); s = 'profile'; }   /* phones: Stats is a tab inside Profile's own page, not a screen drawn under a copy of Profile (Zack, 2026-12-08) */ if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show(X.ret || 'practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (s !== 'duel' && s !== 'load' && W0) { if (D && D.online) { D = null; if (OG.hud) OG.hud.unmount(); } onlineOff(); } if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s || (b.dataset.tab === 'pick' && ['mode', 'online'].includes(s))));   /* Duel stays lit on its Computer and Online steps (option A mock-up) */ if (s === 'online' && ACCTG.online && ['pick', 'title'].includes(prevScr)) ACCTG.online.backTo = prevScr; if (s === 'friends' && ACCTG.friends && prevScr && prevScr !== 'friends') ACCTG.friends.backTo = prevScr;   /* Friends' Back returns where you came from: Home's Friends tile, Online, Profile (Zack, 2026-12-11: "after clicking back it doesnt take me home") */ if (s === 'pick' && ACCTG.online && ACCTG.online.askCount) ACCTG.online.askCount(); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); const pfSwap = H192 && ['profile', 'stats'].includes(prevScr) && ['profile', 'stats'].includes(s) && prevScr !== s;   /* Profile's Stats tab is its own screen: swap it in place, no screen fade, so the two never draw on top of each other (Zack, 2026-12-08: "stats are overlaying") */ $$('.screen').forEach(e => { const on = e.id === 's-' + s; e.classList.toggle('noin', on && pfSwap); if (!on && e.classList.contains('on') && !REDUCED && !pfSwap) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
+document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [data-home], .skh [data-home], #s-online [data-home], #s-friends [data-home]')) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show('title'); });
+function show(s) { if (s === 'pick' && !(window.__lrOnline && V1931_ON)) s = 'mode';   /* the Duel step needs Online; without it Duel opens Pick a mode as before */ if (s !== 'profile') self.__pfFrom = null;   /* Profile opened from Ranks' See all goes Back to Ranks (Zack, 2026-12-09) */ if (H192 && MOBILE && s === 'stats') { ACCT.pfOpen('stats'); s = 'profile'; }   if (H192 && !MOBILE && s === 'stats' && cur !== 'profile' && cur !== 'stats') { ACCT.pfOpen('stats'); show('profile'); if (cur === 'stats') return; }   /* computers: Stats is drawn over Profile's page, so opened from Ranks or the account menu it had no Back key, title or top buttons (a player's Discord report, Dec 12) */   /* phones: Stats is a tab inside Profile's own page, not a screen drawn under a copy of Profile (Zack, 2026-12-08) */ if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show(X.ret || 'practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (s !== 'duel' && s !== 'load' && W0) { if (D && D.online) { D = null; if (OG.hud) OG.hud.unmount(); } onlineOff(); } if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s || (b.dataset.tab === 'pick' && ['mode', 'online'].includes(s))));   /* Duel stays lit on its Computer and Online steps (option A mock-up) */ if (s === 'online' && ACCTG.online && ['pick', 'title'].includes(prevScr)) ACCTG.online.backTo = prevScr; if (s === 'friends' && ACCTG.friends && prevScr && prevScr !== 'friends') ACCTG.friends.backTo = prevScr;   /* Friends' Back returns where you came from: Home's Friends tile, Online, Profile (Zack, 2026-12-11: "after clicking back it doesnt take me home") */ if (s === 'pick' && ACCTG.online && ACCTG.online.askCount) ACCTG.online.askCount(); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); const pfSwap = H192 && ['profile', 'stats'].includes(prevScr) && ['profile', 'stats'].includes(s) && prevScr !== s;   /* Profile's Stats tab is its own screen: swap it in place, no screen fade, so the two never draw on top of each other (Zack, 2026-12-08: "stats are overlaying") */ $$('.screen').forEach(e => { const on = e.id === 's-' + s; e.classList.toggle('noin', on && pfSwap); if (!on && e.classList.contains('on') && !REDUCED && !pfSwap) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
 /* 1.92 (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192): Stats and Settings are Profile's Stats and Settings. They stay their own screens
    (every key, row and table works as before); on computers Profile sits under them as the frame (its header, keys and menu, the pane left
    for them), on phones Profile's header, card and tabs sit on top of them */
@@ -1068,7 +1072,7 @@ function deckList(f, d, title, opts = {}) {
 function closeDeckList() { const a = $('#dlist'), b = $('#dlVeil'); if (a) { a.remove(); b && b.remove(); S.play('click'); if (QE) { if (QE.changes && qeProbs().length && SEL[QE.f].you === QE.key) PK.you = false; QE = null; if (cur === 'deck') renderDecks(); } return true; } return false; }
 /* a click in the dark bars beside the game (a screen wider or taller than 16:9) lands outside #stage, so the backdrop never saw it and the
    Graveyard viewer and deck lists stayed open (a player's report on Discord, 2026-12-10: "no longer can you click outside the pop up box to close it") */
-document.addEventListener('click', e => { if ($('#dlVeil') && !e.target.closest('#stage')) closeDeckList(); });
+document.addEventListener('click', e => { if ($('#dlVeil') && e.target.isConnected && !e.target.closest('#stage')) closeDeckList(); });   // isConnected: the Banished tab redraws the viewer, so its button is gone by now and read as a click outside (a player's report R-1649, 2026-12-12)
 
 /* ---------- quick edit in the deck list (Zack, 2026-11-29: "if player opens decklist, they can quickly swap cards in and out by clicking
    them and having a delete/swap option. this would be on mobile and web"; mock-up mockups/quick-edit/). A card opens a menu: copies -/+,
@@ -3433,8 +3437,11 @@ async function makeTable() {
 // turning a phone mid-duel: a fresh table (and canvas) for the new layout's camera, then every card, pile and highlight put back
 // the 3D table lost its graphics context and it didn't come back (table.js): build a new one in place, at most once every 10 s
 // on phones and tablets a drop switches to the light board (table.js lite) for the rest of the visit, and a reload keeps it (R-1267)
-let GL_LITE = (() => { try { return sessionStorage.getItem('lrplay:gllite') === '1'; } catch (e) { return false; } })();
-function goLite() { if (GL_LITE || !TOUCH) return; GL_LITE = true; try { sessionStorage.setItem('lrplay:gllite', '1'); } catch (e) { /* ignore */ } }
+/* computers too, and remembered across visits once a device drops the board twice (players' reports, 2026-12-12: an Android phone with a white
+   table for a day after reloads, a Windows app with the mat lines gone, black screens): the light board starts at once next time */
+let GL_LITE = (() => { try { return sessionStorage.getItem('lrplay:gllite') === '1' || localStorage.getItem('lrplay:gllite') === '1'; } catch (e) { return false; } })();
+function goLite() { try { const n = +(localStorage.getItem('lrplay:gldrops') || 0) + 1; localStorage.setItem('lrplay:gldrops', String(n)); if (n >= 2) localStorage.setItem('lrplay:gllite', '1'); } catch (e) { /* ignore */ }
+  if (GL_LITE) return; GL_LITE = true; try { sessionStorage.setItem('lrplay:gllite', '1'); } catch (e) { /* ignore */ } }
 // a second drop inside the 10 s window used to be thrown away, so the board stayed blank for good with nothing to tap (R-1138, retested
 // 2026-12-06: drop, rebuild, drop again = empty field): it now waits for the window to end and rebuilds then; 3 drops in 2 minutes offer a reload
 let glRebuiltAt = 0, glLater = 0, glDrops = [], glAsked = false;
@@ -3616,12 +3623,13 @@ async function startOnline(o) {   // o: { fmt, you: your deck {name, main, extra
 }
 // a Quick match best of three's score on the board, drawn like the computer's (matchChip): the Rewind table's tape strip, else the corner score
 function onlineChip(m) {
-  if (table && table.board && table.board.canScore && table.board.canScore()) { table.board.setScore({ style: 'b', you: m.you, cpu: m.them, game: m.game }); return; }
+  if (table && table.board && table.board.canScore && table.board.canScore()) { table.board.setScore({ style: 'b', you: m.you, cpu: m.them, game: m.game }); placeTrack(); return; }
   let c = $('#mScore'); if (!c) { c = document.createElement('div'); c.id = 'mScore'; c.className = 'mscore'; $('#s-duel').appendChild(c); }
   c.hidden = false; c.innerHTML = `<span>Game ${m.game}</span><b>You ${m.you} – ${m.them}</b>`;
 }
 function onlineEnd(over) {   // the duel's last animation has played: the room screens take over (their own result screen, or the room for game 2)
   D.busy = false; duelLive(false); if (OG.hud) OG.hud.unmount();
+  OG.lastLog = D && D.log ? { log: D.log.slice(), lp: (D.lp || []).slice(), opp: self.__lrOpp || 'Opponent', deck: D.you || '' } : null;   // the online result screen's Review reads this (a player's report, 2026-12-12: the review it pointed to in Profile was never there)
   onlineOff(); D = null;
   if (OG.onOver) OG.onOver(over); else show('title');
 }
@@ -3678,8 +3686,16 @@ function onlineWire() {
   return ONA;
 }
 // a deck as the room screens show it: name, size, three key cards, what's wrong with it, and the list the room checks
-function onlineDeck(f, d) { if (!d) return null; const bad = deckProblems(f, d)[0] || ([...d.main, ...(d.extra || [])].some(id => !playable(f, id)) ? "Some cards can't be played yet." : null);
-  return { name: d.name, fmt: f, size: d.main.length, cards: keyCards(f, d).slice(0, 3).map(c => +(c.id || c)), problem: bad, src: { name: d.name, main: d.main.map(Number), extra: (d.extra || []).map(Number), side: (d.side || []).map(Number) } }; }
+/* online duels always use the format's own banlist, whatever pool the deck was built in: a No banlist deck passed its own pool's check, went
+   into the Quick match line and only failed once a match was found (a Discord report, 2026-12-12: "matchmaking doesn't check the legality of a deck") */
+// nb: the No banlist line (Zack, 2026-12-12): checked as a No banlist deck (3 of any card the format has)
+function onlineProblem(f, d, nb) { if (!d || !Array.isArray(d.main)) return 'Pick a deck first.';
+  const p = deckProblems(f, { main: d.main, extra: d.extra || [], side: d.side || [], ...(nb ? { pool: nbPool(f) } : {}) })[0];
+  if (p && nb) return p;
+  if (p) return isNB(d.pool) ? `Built with No banlist. ${p} Online duels use the ${fmtName(f)} banlist.` : p;
+  return [...d.main, ...(d.extra || [])].some(id => !playable(f, id)) ? "Some cards can't be played yet." : null; }
+function onlineDeck(f, d, nb) { if (!d) return null; const bad = onlineProblem(f, d, nb);
+  return { name: d.name, fmt: f, size: d.main.length, cards: [...new Set([posterId(f, d), ...keyCards(f, d)].map(c => +(c.id || c)))].slice(0, 3),   /* the deck's own picture first, like every other deck picture (a player's Discord report, 2026-12-12) */ problem: bad, src: { name: d.name, main: d.main.map(Number), extra: (d.extra || []).map(Number), side: (d.side || []).map(Number) } }; }
 // on the first visit after a crash or a closed tab: offer the duel back (never during a replay or a test board)
 // a tablet that was turned on a menu screen or in the Deck Builder comes back to it (tabletTurn); a duel is handled by resume below
 readyP.then(() => { let t = null; try { t = sessionStorage.getItem('lrplay:turn'); } catch (e) {} if (!t || t === 'duel') return;
@@ -4040,6 +4056,8 @@ function muteTidy() { if (!D) return; if (D.mute && D.mute.at !== muteAt()) D.mu
    when you play Heavy Storm). A "this turn" mute made before your End Phase no longer holds in your own End Phase (a Super Rejuvenation drawn
    there gets its prompt); muting "this turn" again inside the End Phase holds for the rest of it. */
 const myEnd = () => !!D && D.tp === 0 && D.phase === 'end';
+const optCardId = o => { if (o.id != null) return o.id; const P = D && D.view && D.view.p[0]; for (const z of ['st', 'm', 'hand', 'gy', 'ban']) for (const c of (P && P[z]) || []) if (c && c.u === o.u) return c.id; return null; };
+const endOnlyOpt = pr => myEnd() && pr.opts.some(o => { if (o.u == null) return false; const r = rec(D.fmt, optCardId(o)); return !!r && (r.k === 'spell' || r.k === 'trap') && /\b(during|in) (your|the|each) End Phase\b/i.test(r.ps || r.tx || ''); });
 const turnMuted = id => !!(D.muteT && D.muteT.ids.has(+id) && !(myEnd() && D.muteT.early && D.muteT.early.has(+id)));
 // your own unresolved link that targets this card, or that destroys without targeting (Heavy Storm, Torrential Tribute) while the card is on the field
 // (a destroy sentence counts when it names this card's kind or "cards on the field" and isn't only about what the opponent controls: Smashing Ground and Mirror Force don't ask)
@@ -4716,7 +4734,9 @@ addEventListener('keyup', e => { if (e.key === 'Shift') stage.classList.remove('
 addEventListener('blur', () => stage.classList.remove('shifton'));
 function placeTrack() {
   const t = $('#phTrack'); if (!t || !table) return; const V = table.camera.position.constructor, X = x => table.project(new V(x, 0, 0));
-  const inner = MATCH && MATCH !== 'new' && D && D.match ? 0.8 : MOBILE ? 0.5 : 0.42, o = MOBILE ? 1.84 : 2.02, y = X(0).y;   // phones: clear of the pile labels at the reel   // between the dial (and the match score beside it) and the reels; 0.8 in a match so the current phase never touches the score (a player's Discord report, 2026-12-07: M1 sat on it)
+  // an online best of three's score sits in the same spot (onlineChip), so it gets the same room (a player's Discord report, 2026-12-12: "PvP... the phases cover the game win points")
+  const scoreOn = (MATCH && MATCH !== 'new' && D && D.match) || !!(D && D.online && table.board && table.board.score),
+    inner = scoreOn ? 0.8 : MOBILE ? 0.5 : 0.42, o = MOBILE ? 1.84 : 2.02, y = X(0).y;   // phones: clear of the pile labels at the reel   // between the dial (and the match score beside it) and the reels; 0.8 in a match so the current phase never touches the score (a player's Discord report, 2026-12-07: M1 sat on it)
   const [a, b, c, d] = [X(-o), X(-inner), X(inner), X(o)].map(p => p.x);
   Object.assign(t.querySelector('.l').style, { left: a.toFixed(0) + 'px', width: (b - a).toFixed(0) + 'px', top: y.toFixed(0) + 'px' });
   Object.assign(t.querySelector('.r').style, { left: c.toFixed(0) + 'px', width: (d - c).toFixed(0) + 'px', top: y.toFixed(0) + 'px' });
@@ -5239,7 +5259,7 @@ function promptRespond(pr) {
   const freshCard = D.tp === 0 && D.phase === 'end' && D.idleHand && pr.opts.some(o => o.u != null && !D.idleHand.has(o.u) && (D.view.p[0].hand || []).some(c => c && c.u === o.u));
   /* your own End Phase with a card muted "on my turn": that mute promises the End Phase still asks, so this window is never passed for you
      (a player's ask, Discord 2026-12-10: Super Rejuvenation and Mystical Space Typhoon wait for the end of the turn) */
-  const mineEnd = myEnd() && pr.opts.some(o => o.id != null && ((D.muteM && D.muteM.has(+o.id)) || (D.muteT && D.muteT.turn === D.turn && D.muteT.early && D.muteT.early.has(+o.id))));   // a "this turn" mute made earlier in the turn makes the same promise
+  const mineEnd = myEnd() && pr.opts.some(o => o.id != null && ((D.muteM && D.muteM.has(+o.id)) || (D.muteT && D.muteT.turn === D.turn && D.muteT.early && D.muteT.early.has(+o.id)))) || endOnlyOpt(pr);   /* a Spell or Trap that can only be used in your End Phase (Volcanic Eruption, Super Rejuvenation): this window is its only chance, so it is always asked (a player's report R-1648, 2026-12-12: Skip minor chances passed it every turn) */   // a "this turn" mute made earlier in the turn makes the same promise
   if (!AUTO && !reopen && !held && !pr.trig && !pr.tstep && !freshCard && !mineEnd && ((CH === 'auto' && quiet && !prio && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   if (pr.minor && !mineEnd && SET.autoPass !== false && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   /* Don't ask again this turn (a player's video, 2026-12-03: Super Rejuvenation asked at every chance; "hover the card, mute interaction"):
@@ -7280,6 +7300,22 @@ function logDialog() { if (!D || !D.log) return; S.play('click');
   p.innerHTML = `<h3 class="disp">Duel log</h3><div class="lines">${D.log.map(l => `<div class="${/^— Turn/.test(l) ? 'turn' : ''}">${esc(l)}</div>`).join('')}</div><div class="btns"><button class="gb" data-x>Close<span class="shine"></span></button></div>`;
   (cur === 'duel' ? $('#layer') : stage).append(v, p); if (MOBILE && typeof phoneSheet === 'function') phoneSheet(p, () => { v.remove(); p.remove(); });
   const ln = p.querySelector('.lines'); ln.scrollTop = ln.scrollHeight; const close = () => { v.remove(); p.remove(); S.play('click'); }; v.onclick = close; p.querySelector('[data-x]').onclick = close; }
+/* an online match's review: every duel's play-by-play, from the log your own board kept (a player's report, 2026-12-12: the result screen
+   said the review was in Profile, and online duels are never saved there). m = the room screens' match { duels: [{ won, turn, how, rev }], bo3 }. */
+function onlineReview(m) {
+  const L = ((m && m.duels) || []).map((d, i) => ({ d, i })).filter(x => x.d.rev && x.d.rev.log && x.d.rev.log.length); if (!L.length) { S.play('error'); return toast('No review was saved for this match.'); }
+  S.play('click'); let k = L.length - 1;
+  const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg logdlg onrev';
+  const HOW = { concede: 'gave up', timeout: 'ran out of time', disconnect: 'left the duel', draw: 'both players hit 0', stuck: 'the duel was called off' };
+  const draw = () => { const { d, i } = L[k], r = d.rev, res = d.won == null ? 'Draw' : d.won ? 'You won' : 'You lost';
+    const bits = [res, d.turn ? 'Turn ' + d.turn : '', r.lp.length === 2 ? `You ${r.lp[0]} LP · ${r.opp} ${r.lp[1]} LP` : '', d.how && HOW[d.how] ? 'Ended early: ' + HOW[d.how] : ''].filter(Boolean);
+    p.innerHTML = `<h3 class="disp">Match review</h3>${L.length > 1 ? `<div class="rvtabs" style="display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap">${L.map((x, n) => `<button class="gb sm${n === k ? ' pri' : ''}" data-rvg="${n}">Game ${x.i + 1}<span class="shine"></span></button>`).join('')}</div>` : ''}<div class="sub" style="margin-bottom:6px">${esc(bits.join(' · '))}</div><div class="lines">${r.log.map(l => `<div class="${/^— Turn/.test(l) ? 'turn' : ''}">${esc(l)}</div>`).join('')}</div><div class="btns"><button class="gb" data-x>Close<span class="shine"></span></button></div>`;
+    if (p.classList.contains('psheet')) p.insertAdjacentHTML('afterbegin', '<div class="grab" aria-hidden="true"></div>');   // the phone sheet's handle, after a tab redraw
+    p.querySelector('.lines').scrollTop = 0; };
+  const close = () => { v.remove(); p.remove(); S.play('click'); };
+  p.addEventListener('click', e => { const t = e.target.closest('[data-rvg]'); if (t) { k = +t.dataset.rvg; S.play('click'); return draw(); } if (e.target.closest('[data-x]')) close(); });
+  draw(); stage.append(v, p); if (MOBILE && typeof phoneSheet === 'function') phoneSheet(p, () => { v.remove(); p.remove(); }); v.onclick = close;
+}
 /* Rewind (a player's request, 2026-12-01: "rewind to a specific point in the duel and try a different play"): every play you made, newest
    first, grouped by turn; picking one puts the duel back just before it and you play on against the computer. A rewound duel is practice:
    it never counts in your stats or gets sent. */
@@ -8175,7 +8211,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797129421 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -8356,7 +8392,7 @@ ACCTG.meta = { url: REPORT_URL, posterBg, posterId, TIERS, TIERNAME };   // the 
 initAccount(ACCTG); if (RANKS_ON) initRanks(ACCTG); else stage.classList.add('noranks');
 ACCTG.dkToggle = dkToggle; ACCTG.sheetSwipe = sheetSwipe; initFriends(ACCTG);   // Friends (1.93, js/friends.js)
 // viewable player profiles (js/player.js; Zack approved the flow 2026-12-10): a deck's picture is its signature card; Report player opens the home report form
-ACCTG.deckFace = (f, name) => { try { const F = String(f || '').toLowerCase(), d = FM[F] && allDecks(F).find(x => x.name === name); return d ? keyCards(F, d)[0] : null; } catch (e) { return null; } };
+ACCTG.deckFace = (f, name) => { try { const F = String(f || '').toLowerCase(), d = FM[F] && allDecks(F).find(x => x.name === name); return d ? posterId(F, d) : null; } catch (e) { return null; } };   // the deck picture the player sees on their deck (posterId), not just its signature card (a player's Discord report, 2026-12-12)
 ACCTG.reportPlayer = name => reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: 'player profile: ' + name }, true);
 initPlayer(ACCTG);
 if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and localhost only for now
@@ -8365,16 +8401,17 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
   const OA = ACCTG.online;
   OA.me = onlineMe;
   OA.buildDeck = () => (B.deck && !B.sealed ? { fmt: B.fmt, name: B.deck.name } : null);   // Quick match: the Deck Builder's open deck, for the locked-deck ask
-  OA.defaultDeck = async f => { const s = SEL[f] || {}; const d = (s.you && deckByKey(f, s.you)) || allDecks(f).find(x => !deckProblems(f, x).length); return onlineDeck(f, d); };
+  OA.defaultDeck = async f => { const s = SEL[f] || {}; const d = [s.you && deckByKey(f, s.you), ...allDecks(f)].find(x => x && !onlineProblem(f, x)) || (s.you && deckByKey(f, s.you)); return onlineDeck(f, d); };   // a legal deck first: your pick, else the first legal one
+  OA.deckCheck = (f, d, nb) => (d && d.src ? onlineProblem(f, d.src, nb) : 'Pick a deck first.');   // checked again at Find a match
   /* Change deck in a room opens the duel's own deck screen (your folders, My decks, prebuilt lists, search), the way Practice does, with the
      computer's side hidden: lock in a deck and you're back in the room with it; Back keeps the old one (Zack, 2026-12-10: "this should bring up
      their deck view where they can view their decks that they've created or their folders and select any of the decks") */
-  OA.pickDeck = (f, cur) => new Promise(res => {
-    const ok = d => d && !deckProblems(f, d).length && [...d.main, ...(d.extra || [])].every(id => playable(f, id));
+  OA.pickDeck = (f, cur, nb) => new Promise(res => {
+    const ok = d => d && !onlineProblem(f, d, nb);
     const L = allDecks(f), now = cur && L.find(d => d.name === cur.name && ok(d)), stand = now || L.find(ok);
     if (!stand) { toast('No playable decks in this format yet.'); return res(null); }
     document.documentElement.dataset.dkon = '1'; const off = () => { delete document.documentElement.dataset.dkon; };
-    dkprOpen(f, now ? now.key : null, stand.key, 'you', r => { off(); const d = r.you && deckByKey(f, r.you); res(d ? onlineDeck(f, d) : null); }, () => { off(); res(null); });
+    dkprOpen(f, now ? now.key : null, stand.key, 'you', r => { off(); const d = r.you && deckByKey(f, r.you); res(d ? onlineDeck(f, d, nb) : null); }, () => { off(); res(null); });
     DKPR.one = true; DKPR.ret = 'online'; });
   /* online best of three: side your deck between games, the same screen as a computer match (Zack, 2026-12-11: "best of three should be
      formatted vs cpu with same decks side decking etc"). Only Main/Side swaps; the room checks the list against game 1's deck. */
@@ -8431,6 +8468,8 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
     draw(); });
   OA.sideClose = () => { const x = $('#sideScr.onside'); if (x) x.remove(); };
   OA.plays = () => (OG.plays() || []).map(p => ['T' + (p.turn || '?'), p.text]);
+  OA.duelLog = () => { const l = OG.lastLog; OG.lastLog = null; return l; };
+  OA.review = onlineReview;
   OA.onStart = room => { const d = OA.state.deck, v = NET.last && flipSeat(NET.last.view, NET.seat); if (!d || !v) return;
     const opp = NET.seat === 1 ? room.host : room.guest, M = OA.state.match;
     // Quick match best of three: the score on the board, from the games played so far (the room's own count moves on only at the start)

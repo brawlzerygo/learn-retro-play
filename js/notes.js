@@ -16,6 +16,10 @@ export const N1931 = { v: 193.1, date: 'Dec 12, 2026',
     { t: 'Online leaderboards: matchmaking wins count on their own boards, one for all formats and one for each format. In Ranks, switch between Total and Online.', shot: '1931/online-boards' },
     { t: 'Duel asks Computer or Online first. Online rooms, matchmaking and your friends start there.', shot: '1931/duel-step' },
     { t: 'Build & buy on Home: retro decks in one tap, on learnretro.com. Friends moved to the button beside your profile.' },
+    { t: 'Online matchmaking: a No banlist switch under Single duel / Best of three. No banlist players only meet each other.' },
+    { t: 'Online best of three: a 3-minute siding clock between games, with a sign when your opponent is done. Running out of time or leaving between games loses the match.' },
+    { t: 'Online duels: Review opens the full match review, and your deck is checked against the banlist before you search.' },
+    { t: 'Profile: your online record and recent online duels are private, and a best of three counts once in your record.' },
   ] };
 /* 1.93, a draft for Zack's OK (duel-simulator, 2026-12-10): game.js puts it first only where 1.93 is on (V193_ON: localhost and the preview).
    On the 1.93 push, move it into NOTES and delete the N193 line in game.js. */
