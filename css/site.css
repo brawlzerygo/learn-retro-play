@@ -4628,3 +4628,20 @@ html.lrin .savecta{display:none!important}
 /* phones: Test hand's three keys keep their labels inside (Duel with this hand spilled out, 2026-12-13) */
 #stage.m .tdlg .tbtn{min-width:0;padding:0 8px;gap:6px;font-size:14px;line-height:1.1;white-space:normal;text-align:center}
 #stage.m .tdlg .tbtn svg{flex:none;width:16px;height:16px}
+/* Who goes first online (Dec 13): the toss winner's two big keys, or who is choosing, under the coin on the loading screen */
+#s-load .tossbox{position:absolute;left:50%;top:690px;width:760px;transform:translateX(-50%);z-index:6;font-family:'Space Grotesk',sans-serif}
+#s-load .tossrow{display:flex;gap:20px}
+#s-load .tossk{flex:1 1 0;min-width:0;height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 12px}
+#s-load .tossk b{font:700 32px/1 'Space Grotesk',sans-serif}
+#s-load:has(#tossBox) .lbar{display:none!important}   /* the loading bar waits while someone picks */
+#s-load .tossk span{font:400 15px/1.2 'Space Grotesk',sans-serif;opacity:.75}
+#s-load .tossk[disabled]{opacity:.5;pointer-events:none}
+#s-load .tossclk{margin-top:16px;text-align:center;font:400 15px/1.3 'Space Mono',monospace;color:#d8c7b4}
+#s-load .tosswait{margin:0;padding:16px 20px;background:rgba(22,17,14,.92);border:1px solid #4a3c31;border-radius:10px;font-size:17px;color:#f3e9dc}
+#stage.m #s-load .tossbox{left:16px;right:16px;top:calc(var(--sat,10px) + 104px);bottom:auto;width:auto;transform:none}   /* above the TV: open on every phone height */
+#stage.m #s-load .tossrow{gap:12px}
+#stage.m #s-load .tossk{height:96px}
+#stage.m #s-load .tossk b{font-size:24px}
+#stage.m #s-load .tossk span{font-size:13px}
+#stage.m #s-load .tossclk{font-size:12px;margin-top:10px;text-shadow:0 1px 2px #000}
+#stage.m #s-load .tosswait{font-size:12.5px;padding:13px 10px;white-space:nowrap}

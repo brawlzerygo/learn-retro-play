@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=793&b=1797143529';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=793&b=1797143529';
-import * as S from './sfx.js?v=793&b=1797143529';
-import * as FX from './fx.js?v=793&b=1797143529';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=793&b=1797143529';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=793&b=1797143529';
+import { Table } from './table.js?v=793';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=793';
+import * as S from './sfx.js?v=793';
+import * as FX from './fx.js?v=793';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=793';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=793';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,19 +14,19 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=793&b=1797143529';
-import { paintMenuBg } from './menubg.js?v=793&b=1797143529';
-import { initAccount, account as ACCT } from './account.js?v=793&b=1797143529';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=793&b=1797143529';
-import { initFriends } from './friends.js?v=793&b=1797143529';
-import { initCollection } from './collection.js?v=793&b=1797143529';
-import { own, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=793&b=1797143529';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=793&b=1797143529';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=793&b=1797143529';
-import { initOnline } from './online.js?v=793&b=1797143529';
-import { metaGroup } from './meta.js?v=793&b=1797143529';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=793&b=1797143529';
-import { initGauntlet } from './gauntlet.js?v=793&b=1797143529';
+import { BUGFIXES } from './bugfixes.js?v=793';
+import { paintMenuBg } from './menubg.js?v=793';
+import { initAccount, account as ACCT } from './account.js?v=793';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=793';
+import { initFriends } from './friends.js?v=793';
+import { initCollection } from './collection.js?v=793';
+import { own, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=793';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=793';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=793';
+import { initOnline } from './online.js?v=793';
+import { metaGroup } from './meta.js?v=793';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=793';
+import { initGauntlet } from './gauntlet.js?v=793';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,7 +273,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=793&b=1797143529`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=793`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -534,7 +534,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=793&b=1797143529' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=793' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -3708,6 +3708,7 @@ async function startOnline(o) {   // o: { fmt, you: your deck {name, main, extra
   show('load'); $('#loadTxt').textContent = 'Starting the duel…'; $('#loadSub').textContent = `${youDeck.name} vs ${o.opp && o.opp.name || 'your opponent'} · ${fmtName(f)} · Online`;
   await ensureTable();
   const LP0 = v.p[0].lp || 8000, first = v.tp === 0 ? 0 : 1;
+  tossClear(); $('#loadTxt').textContent = first === 0 ? 'You go first' : `${(o.opp && o.opp.name) || 'Your opponent'} goes first`;
   D = { seen: new Set(), fmt: f, you: youDeck.name, cpu: cpuDeck.name, youDeck, cpuDeck, first, q: [], busy: false, prompt: null, view: null, disp: null, lp: [LP0, LP0], lp0: LP0, turn: 0, phase: '', tp: first,
     chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null, skip: [0, 0] };
   D.xpt = xpTrack({ min: LP0, tStart: LP0 }); D.online = { opp: o.opp || {} }; self.__lrOpp = (o.opp && o.opp.name) || 'Opponent'; D.rewound = true; D.recorded = true; D.seed = 0;
@@ -3729,6 +3730,27 @@ async function startOnline(o) {   // o: { fmt, you: your deck {name, main, extra
   W.dealNext = true;   // the first full state deals the opening hands (net.js)
   if (NET.last) W.feed(NET.last);   // the room's first full state arrived while the table was loading
   duelLive(true); gaEvent('online_duel_start', { format: f });
+}
+/* Who goes first online (a player's Discord suggestion, Dec 13): game 1's coin flip shows on both screens, and its winner picks Go first or
+   Go second in a big two-button box; games 2 and 3 the loser of the last game picks. The other player sees who is choosing, with the time
+   left. 15 s, then the chooser goes first. The room decides (server/room/room.js toss) and starts the duel. */
+let TOSS = null;
+function tossClear() { if (TOSS && TOSS.t) clearInterval(TOSS.t); TOSS = null; const b = $('#tossBox'); if (b) b.remove(); const w = $('#s-load .coinwrap'); if (w) w.style.visibility = ''; }
+function onlineToss(p) {   // p: { mine, left, coin, game, them }
+  tossClear(); show('load');
+  const T = TOSS = { at: Date.now() + (p.left || 0), mine: p.mine, sent: false, t: null }, them = p.them || 'Your opponent';
+  const lt = $('#loadTxt'), ls = $('#loadSub'), w = $('#s-load .coinwrap');
+  if (w) w.style.visibility = p.coin ? '' : 'hidden';
+  const head = p.coin ? (p.mine ? 'You won the toss' : `${them} won the toss`) : (p.mine ? `You lost game ${p.game - 1}` : `${them} lost game ${p.game - 1}`);
+  if (p.coin) { const coin = $('#coin'); coin.className = 'coin ' + (p.mine ? 'heads' : 'tails'); coin.style.animation = 'none'; void coin.offsetWidth; coin.style.animation = ''; S.play('coin'); lt.textContent = 'Flipping the coin…'; ls.textContent = ''; }
+  const box = document.createElement('div'); box.id = 'tossBox'; box.className = 'tossbox'; $('#s-load').appendChild(box);
+  const paint = () => { if (TOSS !== T) return; const left = Math.max(0, Math.ceil((T.at - Date.now()) / 1000));
+    if (T.mine) { box.innerHTML = `<div class="tossrow"><button class="gb tossk" data-go="0"${T.sent ? ' disabled' : ''}><b>Go first</b><span>You take turn 1</span></button><button class="gb tossk" data-go="1"${T.sent ? ' disabled' : ''}><b>Go second</b><span>${esc(them)} takes turn 1</span></button></div>
+      <div class="tossclk">${T.sent ? 'Starting…' : left ? `Pick in 0:${String(left).padStart(2, '0')} · if time runs out, you go first` : "Time's up: you go first"}</div>`; }
+    else box.innerHTML = `<div class="tossclk tosswait">${esc(them)} is choosing who goes first · 0:${String(left).padStart(2, '0')}</div>`; };
+  const reveal = () => { if (TOSS !== T) return; lt.textContent = head; ls.textContent = p.mine ? 'Pick who goes first' : `${them} picks who goes first`; S.play('turn'); paint(); T.t = setInterval(paint, 250); };
+  box.addEventListener('click', e => { const k = e.target.closest('[data-go]'); if (!k || T.sent || !T.mine) return; T.sent = true; S.play('click'); NET.first(+k.dataset.go); paint(); });
+  if (p.coin) setTimeout(reveal, 1450); else reveal();
 }
 // a Quick match best of three's score on the board, drawn like the computer's (matchChip): the Rewind table's tape strip, else the corner score
 function onlineChip(m) {
@@ -3755,9 +3777,9 @@ $('#s-pick').addEventListener('click', e => { const k = e.target.closest('[data-
    NET (js/net.js) talks the room server's. ONA is the adapter between them. */
 function onlineWire() {
   const y = () => NET.seat || 0, real = s => s === 0 ? y() : 1 - y();
-  const ui = (r, fmt) => ({ fmt: fmt || NET.fmt || 'goat', lp: r && r.lp === 4000 ? 'rapid' : 8000, match: r && r.match === 1 ? 'single' : 'bo3', clock: Math.round(((r && r.clock) || 300) / 60) });
+  const ui = (r, fmt) => ({ fmt: fmt || NET.fmt || 'goat', nb: !!(r && r.nb), lp: r && r.lp === 4000 ? 'rapid' : 8000, match: r && r.match === 1 ? 'single' : 'bo3', clock: Math.round(((r && r.clock) || 300) / 60) });
   // Rapid Retro is 4000 LP on the room server; the room screens call it 'rapid' (Zack, 2026-12-10: "cant select rapid retro as game mode in room setup": +'rapid' was NaN, so 8000 went out and the server's echo flipped it back)
-  const srv = r => ({ fmt: r.fmt, lp: r.lp === 'rapid' || +r.lp === 4000 ? 4000 : 8000, match: r.match === 'single' ? 1 : 3, clock: (+r.clock || 5) * 60 });
+  const srv = r => ({ fmt: r.fmt, nb: !!r.nb, lp: r.lp === 'rapid' || +r.lp === 4000 ? 4000 : 8000, match: r.match === 'single' ? 1 : 3, clock: (+r.clock || 5) * 60 });
   const pl = p => p ? { name: p.name, level: p.level || 1, rank: p.rank || null, tname: p.tname || '', tc: p.tc || '', pfp: p.pfp || null, deck: p.deck } : null;
   const overL = []; let lastOver = null;
   const ONA = {
@@ -3797,12 +3819,12 @@ function onlineWire() {
 // a deck as the room screens show it: name, size, three key cards, what's wrong with it, and the list the room checks
 /* online duels always use the format's own banlist, whatever pool the deck was built in: a No banlist deck passed its own pool's check, went
    into the Quick match line and only failed once a match was found (a Discord report, 2026-12-12: "matchmaking doesn't check the legality of a deck") */
-function onlineProblem(f, d) { if (!d || !Array.isArray(d.main)) return 'Pick a deck first.';
-  const p = deckProblems(f, { main: d.main, extra: d.extra || [], side: d.side || [] })[0];
-  if (p) return isNB(d.pool) ? `Built with No banlist. ${p} Online duels use the ${fmtName(f)} banlist.` : p;
+function onlineProblem(f, d, nb) { if (!d || !Array.isArray(d.main)) return 'Pick a deck first.';   // nb: a No banlist room or Quick match checks against the format's No banlist pool (3 of any card the game plays)
+  const p = deckProblems(f, { main: d.main, extra: d.extra || [], side: d.side || [], ...(nb ? { pool: nbPool(f) } : {}) })[0];
+  if (p) return !nb && isNB(d.pool) ? `Built with No banlist. ${p} This duel uses the ${fmtName(f)} banlist.` : p;
   return [...d.main, ...(d.extra || [])].some(id => !playable(f, id)) ? "Some cards can't be played yet." : null; }
-function onlineDeck(f, d) { if (!d) return null; const bad = onlineProblem(f, d);
-  return { name: d.name, fmt: f, size: d.main.length, cards: [...new Set([posterId(f, d), ...keyCards(f, d)].map(c => +(c.id || c)))].slice(0, 3),   /* the deck's own picture first, like every other deck picture (a player's Discord report, 2026-12-12) */ problem: bad, src: { name: d.name, main: d.main.map(Number), extra: (d.extra || []).map(Number), side: (d.side || []).map(Number) } }; }
+function onlineDeck(f, d, nb) { if (!d) return null; const bad = onlineProblem(f, d, nb);
+  return { name: d.name, fmt: f, size: d.main.length, cards: [...new Set([posterId(f, d), ...keyCards(f, d)].map(c => +(c.id || c)))].slice(0, 3),   /* the deck's own picture first, like every other deck picture (a player's Discord report, 2026-12-12) */ problem: bad, src: { name: d.name, main: d.main.map(Number), extra: (d.extra || []).map(Number), side: (d.side || []).map(Number), ...(d.pool ? { pool: d.pool } : {}) } }; }
 // on the first visit after a crash or a closed tab: offer the duel back (never during a replay or a test board)
 // a tablet that was turned on a menu screen or in the Deck Builder comes back to it (tabletTurn); a duel is handled by resume below
 readyP.then(() => { let t = null; try { t = sessionStorage.getItem('lrplay:turn'); } catch (e) {} if (!t || t === 'duel') return;
@@ -5984,7 +6006,9 @@ function cardClick(u, el) {
   // passes the window and Sets the card at the free move after it
   // A Spell from the hand never activates on a single tap in any window either: its menu opens, so a tap can't fire a targeting Spell by mistake
   if (ipWin && /^main/.test(D.phase || '') && spellInHand(u) && stRoom(u)) { openMenu(u, [...os, { key: '__setst', kind: 'setst', label: 'Set', u }], el); return; }
-  if (pr.type === 'respond' && os.length === 1 && !spellInHand(u)) { send([os[0].key]); return; }
+  /* no card ever activates on a single tap: a response window's only choice used to fire at once, so tapping a Set Trap or Black Luster
+     Soldier to read it used it (a player's idea I-1628, Dec 12, and a Discord report, Dec 13: "when it is clicked, the activation goes through
+     automatically"). Its menu opens like any other card's, with Activate one more tap away */
   openMenu(u, os, el);
 }
 // a Spell in your hand (R-1476)
@@ -6362,7 +6386,7 @@ function duelMenu(start) {
      room open); Ask to rewind opens the room's rewind request (it had no way in), and Give up concedes to your opponent */
   const onMenu = () => { dl.innerHTML = `<h3 class="disp">Menu</h3><div class="opts">
       <button class="gb wide pri" data-a="resume"><span class="lbl">Resume</span><span class="key">Esc</span><span class="shine"></span></button>
-      <button class="gb wide" data-a="orewind"><svg><use href="#i-redo"/></svg><span class="lbl">Ask to rewind</span><span class="shine"></span></button>
+      <button class="gb wide" data-a="orewind"><svg><use href="#i-redo"/></svg><span class="lbl">Ask to rewind</span><span class="shine"></span></button>}
       ${NET.lobby && NET.lobby.rep ? '' : '<!--'}<button class="gb wide" data-a="oreport"><span class="lbl">Report player</span><span class="shine"></span></button>${NET.lobby && NET.lobby.rep ? '' : '-->'}
       ${rulingOk() ? `<button class="gb wide" data-a="ruling">${RUL_HELP}<span class="lbl">Request a ruling</span><span class="shine"></span></button>` : ''}
       ${REPORT_URL ? '<button class="gb wide" data-a="report"><span class="lbl">Report a problem</span><span class="shine"></span></button>' : ''}
@@ -6866,7 +6890,9 @@ const hintLimit = () => D && D.hintsOn && SET.hintLimit === 'off' ? 3 : SET.hint
 function hintsLeft() { return D ? Math.max(0, hintLimit() - (D.hintsUsed || 0)) : 0; }
 function hintButton() { const b = $('#tHint'); if (!b) return; b.hidden = !!(D && D.online); if (b.hidden) return;   /* no hints against a person (Zack, 2026-12-10: audit of online rooms and the online duel) */ b.classList.toggle('inmenu', MOBILE && V192 && !(D && D.practice)); if (D && D.practice) { b.innerHTML = `<svg><use href="#i-redo"/></svg><span class="lbl">Restart</span><span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = false; b.title = 'Restart this practice duel'; return; } const n = hintsLeft(); b.innerHTML = `<svg><use href="#i-bulb"/></svg><span class="lbl">Hint</span>${hintLimit() === Infinity ? '' : ` <span class="left"><b>${n}</b> left</span>`}<span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = hintLimit() === 0 || n === 0; }
 function askHint() {
-  if (D && D.practice) return prRestart();   // practice: Restart sits in the Hint spot (option B)
+  /* practice: Restart sits in the Hint spot (option B). It asks first: on phones the key sits right beside the phase button, and a tap meant
+     for the phase restarted the duel (a player's report, Discord 2026-12-13: "Add a confirm button") */
+  if (D && D.practice) { if (D.over) return prRestart(); return ask((prBase() || {}).test ? 'Restart with the same hand? This duel ends.' : 'Restart this practice duel? This duel ends.', 'Restart').then(y => { if (y && D && D.practice) prRestart(); }); }
   if (D && D.online) return;   // no hints against a person
   if (!D || !D.prompt) return; if (!AUTO) { if (hintLimit() === 0) { toast('Hints are off. Turn them on in Settings.'); return; } if (!hintsLeft()) { toast('No hints left this duel.'); S.play('error'); return; } }
   S.play('click'); D.hintAsk = promptSig(D.prompt); W.postMessage({ type: 'hint' }); $('#prompt').innerHTML = 'Thinking about your best play…';
@@ -8370,7 +8396,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797143529 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -8574,16 +8600,16 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
   OA.me = onlineMe;
   OA.buildDeck = () => (B.deck && !B.sealed ? { fmt: B.fmt, name: B.deck.name } : null);   // Quick match: the Deck Builder's open deck, for the locked-deck ask
   OA.defaultDeck = async f => { const s = SEL[f] || {}; const d = [s.you && deckByKey(f, s.you), ...allDecks(f)].find(x => x && !onlineProblem(f, x)) || (s.you && deckByKey(f, s.you)); return onlineDeck(f, d); };   // a legal deck first: your pick, else the first legal one
-  OA.deckCheck = (f, d) => (d && d.src ? onlineProblem(f, d.src) : 'Pick a deck first.');   // checked again at Find a match
+  OA.deckCheck = (f, d, nb) => (d && d.src ? onlineProblem(f, d.src, nb) : 'Pick a deck first.');   // checked again at Find a match
   /* Change deck in a room opens the duel's own deck screen (your folders, My decks, prebuilt lists, search), the way Practice does, with the
      computer's side hidden: lock in a deck and you're back in the room with it; Back keeps the old one (Zack, 2026-12-10: "this should bring up
      their deck view where they can view their decks that they've created or their folders and select any of the decks") */
-  OA.pickDeck = (f, cur) => new Promise(res => {
-    const ok = d => d && !onlineProblem(f, d);
+  OA.pickDeck = (f, cur, nb) => new Promise(res => {   // nb: the room or search is No banlist, so the deck screen lists No banlist decks too
+    const ok = d => d && !onlineProblem(f, d, nb), rule0 = SEL.rule; SEL.rule = nb ? 'nobanlist' : null;
     const L = allDecks(f), now = cur && L.find(d => d.name === cur.name && ok(d)), stand = now || L.find(ok);
     if (!stand) { toast('No playable decks in this format yet.'); return res(null); }
-    document.documentElement.dataset.dkon = '1'; const off = () => { delete document.documentElement.dataset.dkon; };
-    dkprOpen(f, now ? now.key : null, stand.key, 'you', r => { off(); const d = r.you && deckByKey(f, r.you); res(d ? onlineDeck(f, d) : null); }, () => { off(); res(null); });
+    document.documentElement.dataset.dkon = '1'; const off = () => { delete document.documentElement.dataset.dkon; SEL.rule = rule0; };
+    dkprOpen(f, now ? now.key : null, stand.key, 'you', r => { off(); const d = r.you && deckByKey(f, r.you); res(d ? onlineDeck(f, d, nb) : null); }, () => { off(); res(null); });
     DKPR.one = true; DKPR.ret = 'online'; });
   /* online best of three: side your deck between games, the same screen as a computer match (Zack, 2026-12-11: "best of three should be
      formatted vs cpu with same decks side decking etc"). Only Main/Side swaps; the room checks the list against game 1's deck. */
@@ -8649,6 +8675,7 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
     const match = room.mm && M && M.bo3 ? { game: M.duels.length + 1, you: M.duels.filter(x => x.won).length, them: M.duels.filter(x => x.won === false).length } : null;
     startOnline({ fmt: NET.fmt, you: d.src, opp: opp || {}, view: v, match }); };
   OA.onForfeit = () => { if (cur === 'duel') show('online'); };
+  NET.on('toss', onlineToss); NET.on('tossoff', () => { const was = !!TOSS; tossClear(); if (was && cur === 'load') show('online'); });
   ACCTG.friends && (ACCTG.friends.joinRoom = code => { if (OA.joinNow) return OA.joinNow(code); OA.state.code = code; OA.show('join'); });
   ACCTG.friends && (ACCTG.friends.roomCode = async () => NET.code || null); ACCTG.friends && (ACCTG.friends.backTo = 'online');
   // the home screen's Online tile opens the rooms (the live game still shows Coming soon)
@@ -8984,7 +9011,7 @@ function testHandsPick(pre) {
   const f0 = (pre && pre.fmt) || SEL.fmt || 'edison'; let T = { fmt: f0, you: pre ? pre.you : null, cpu: pre ? pre.cpu : null, first: pre ? pre.first : 0, level: (pre && pre.level) || SEL.level || 'intermediate', hand: pre ? pre.hand || null : null, mys: !!(pre && pre.mys), bo3: !!(pre && pre.bo3) };
   const { p, done } = toolDlg('Test hands', '', `<button class="tbtn" data-x>Cancel</button><button class="tbtn pri" data-go2="1"><svg><use href="#i-play"/></svg>Duel</button>`, 'prsheet');
   const draw = () => { const decks = allDecks(T.fmt).filter(d => !d.locked), opt = k => `<option value="">Pick a deck</option>${decks.map(d => `<option value="${esc(d.key)}"${d.key === k ? ' selected' : ''}>${esc(d.name)}${d.custom ? ' (mine)' : ''}</option>`).join('')}`;
-    p.querySelector('.tdb').innerHTML = `${T.hand ? '' : `<div class="seg prseg">${['edison', 'goat'].map(x => `<button class="${T.fmt === x ? 'on' : ''}" data-fmt="${x}">${fmtName(x)}</button>`).join('')}</div>`}
+    p.querySelector('.tdb').innerHTML = `${T.hand ? '' : `<div class="seg prseg">${FMTS.map(x => `<button class="${T.fmt === x ? 'on' : ''}" data-fmt="${x}">${fmtName(x)}</button>`).join('')}</div>`}
       <div class="prsel"><small class="cap">Your deck</small>${T.hand ? `<b>${esc(T.handDeck.name)}</b>` : dkPickBtn(T.fmt, T.you, 'you')}</div>
       ${T.hand ? `<div class="prth">${T.hand.map(id => `<i style="background-image:url(${artUrl(id)})"></i>`).join('')}</div>` : ''}
       <div class="prsel"><small class="cap">Against</small>${dkPickBtn(T.fmt, T.cpu, 'cpu', T.mys)}</div>

@@ -482,6 +482,10 @@ function noFind(g, L) {
     if (lock) { const e = { type: 'nofind', p: L.p, u: L.c.u, name: E.name(L.c), from: s.from, what: s.what, why: lock };
       ev(g, e); log(g, `${E.name(L.c)} couldn't Special Summon: ${lock} stops Summons this turn.`);
       if (g.cfg && g.cfg.ftfSeat === L.p) g.ftfWait = e; return; } }
+  /* Goat's Last Will (its Goat script, the goatformat.com ruling notice) only counts a monster sent to the GY after it resolves, so on resolving it
+     is waiting, not spent: "had no effect" read as a bug four times (players' reports R-1163, R-1513, R-1577, R-1672). Say what it waits for.
+     Guard NF9 in tests/nofind.mjs. */
+  if (could && GOATLIKE() && E.name(L.c) === 'Last Will') { log(g, `Last Will is waiting: the next time a monster you control is sent to the GY this turn, you can Special Summon 1 monster with 1500 or less ATK from your Deck.`); return; }
   if (could) { log(g, `${E.name(L.c)} had no effect.`); return; }
   const e = { type: 'nofind', p: L.p, u: L.c.u, name: E.name(L.c), from: s.from, what: s.what };
   ev(g, e); log(g, `${E.name(L.c)} found no valid card${s.from === 'deck' ? ' in the Deck' : ' in the GY'}.`);
