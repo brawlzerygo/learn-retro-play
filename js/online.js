@@ -487,11 +487,11 @@ function dropH(M) {
 function rewindBody(big) {
   const w = HUD.rw, them = hudPlayers()[1], plays = w.plays || [], blocked = w.kind === 'blocked' || !!(plays[w.sel] && plays[w.sel][2]);
   return `<div style="padding:${big ? '20px 26px 24px' : '8px 16px 22px'}">${big ? '' : '<div class="grab" style="margin-bottom:10px"></div>'}
-  <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><span class="gi" style="width:38px;height:38px">${lu('rewind', '', 'width:20px;height:20px')}</span><div style="font-size:${big ? 24 : 20}px;font-weight:700">Rewind: incorrect ruling</div></div>
-  <div class="mute" style="margin-bottom:12px;font-size:13.5px">Pick the play where the game got it wrong. ${nm(them)} has to agree.</div>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><span class="gi" style="width:38px;height:38px">${lu('rewind', '', 'width:20px;height:20px')}</span><div style="font-size:${big ? 24 : 20}px;font-weight:700">Ask to rewind</div></div>
+  <div class="mute" style="margin-bottom:12px;font-size:13.5px">Pick the play to take back, a misclick or a wrong ruling. ${nm(them)} has to agree.</div>
   ${plays.map((p, i) => `<div class="pl ${i === w.sel ? 'on' : ''}" data-a="rwpick" data-i="${i}" role="button" tabindex="0"><span class="rd"></span><span class="t">${esc(p[0])}</span><span style="flex:1;font-size:14px;font-weight:${i === w.sel ? 700 : 500}">${esc(p[1])}</span>${p[2] ? lu('lock', 'ic', 'width:16px;height:16px;stroke:#7a6250') : ''}</div>`).join('')}
   ${blocked ? `<div class="warn" style="margin-top:12px">${lu('alert', '')}<div>Can't rewind: a card was drawn since.<div style="font-weight:500;font-size:13px;color:#5a4636;margin-top:2px">Pick a play after the last draw.</div></div></div>` :
-  `<div class="lbl" style="margin:12px 0 5px">What went wrong?</div><textarea class="ta" id="onWhy" maxlength="200" placeholder="Say what the game got wrong" aria-label="What went wrong?">${esc(w.reason || '')}</textarea>`}
+  `<div class="lbl" style="margin:12px 0 5px">Why rewind?</div><textarea class="ta" id="onWhy" maxlength="200" placeholder="Example: I misclicked, or a card didn&#39;t work right" aria-label="Why rewind?">${esc(w.reason || '')}</textarea>`}
   <div style="display:flex;gap:12px;margin-top:14px"><button type="button" data-a="rwcancel" class="k" style="flex:1;height:48px">Cancel</button><button type="button" data-a="rwsend" class="k o ${blocked || w.sel == null ? 'off' : ''}" style="flex:2;height:48px">Send request</button></div></div>`;
 }
 function askPanel(big) {
@@ -525,7 +525,7 @@ function hudAct(a, b) {
   if (a === 'rwpick') { const i = +b.dataset.i; HUD.rw.sel = i; return hudPaint(); }
   if (a === 'rwcancel') { HUD.rw = null; return hudPaint(); }
   if (a === 'rwsend') { const w = HUD.rw; if (!w || w.sel == null) return; const ta = HUD.el.querySelector('#onWhy'); const reason = ((ta && ta.value) || w.reason || '').trim();
-    if (!reason) { toast('Say what the game got wrong.'); if (ta) ta.focus(); return; } if (N) N.askRewind({ i: w.sel, play: w.plays[w.sel], reason }); HUD.rw = null; hudPaint(); return toast('Rewind request sent.'); }
+    if (!reason) { toast('Say why you want to rewind.'); if (ta) ta.focus(); return; } if (N) N.askRewind({ i: w.sel, play: w.plays[w.sel], reason }); HUD.rw = null; hudPaint(); return toast('Rewind request sent.'); }
   if (a === 'rwyes' || a === 'rwno') { if (N) N.answerRewind(a === 'rwyes'); HUD.rw = null; return hudPaint(); }
   if (a === 'forfeit') { const go = () => { if (N) N.leave(); HUD.drop = null; clearInterval(HUD.dropT); hudPaint(); if (API.onForfeit) API.onForfeit(); };
     return G.ask ? G.ask('Leave and lose the duel?', 'Leave').then(ok => ok && go()) : go(); }
