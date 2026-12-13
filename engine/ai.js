@@ -907,7 +907,7 @@ function targetIntent(g, pr) {
 const TRAPLOCK = /Trap Cards?,? (and their effects on the field,? )?cannot be activated/i;
 // a card's text: its Edison wording when the site has one, else the card's own text (many cards hold the placeholder "No Edison-Accurate
 // PSCT available" in ps; reading that hid Debris Dragon's summon effect, 2026-12-01)
-const cardText = d => { d = d || {}; return String(d.ps && !/^No Edison-Accurate/i.test(d.ps) ? d.ps : d.tx || ''); };
+const cardText = d => { d = d || {}; return String(d.ps && !d.pf && !/^No Edison-Accurate/i.test(d.ps) ? d.ps : d.tx || ''); };   // pf: period text for players only (play/tools/period_text.mjs); the rules here match tx
 function trapLock(g, me) { return g.p[me].m.some(c => c && c.pos !== 'set' && TRAPLOCK.test(cardText(E().data(c)))); }
 // whether one of my face-up Attack Position monsters could destroy this monster of theirs in battle
 function battleAnswer(g, t, me) {
@@ -1251,7 +1251,7 @@ function windowKind(t) { t = t || ''; return /attacking/.test(t) ? 'attack' : /N
 const NO_LEARNED = { summon: {}, respond: {} };
 const learnedOf = () => { const f = E().format ? E().format() : 'edison'; return LEARNED[f] || (LEARNED.summon ? LEARNED : NO_LEARNED); };
 AI.windowKind = windowKind; AI.learned = () => learnedOf();
-function learnedSet(n) { const x = learnedOf().summon[n]; return x ? x.set : -1; }
+function learnedSet(n) { const L = learnedOf(), x = L.summon[n] || L.gap && L.gap.summon[n]; return x ? x.set : -1; }   // gap: a softer pull where players split but the computer plays far from them (nightly sweep, 2026-12-13)
 /* Timing principles (2026-12-01, from the player sweep's biggest gaps between players and the computer; Zack: "fix all of these at
  the root"). The lookahead stops at my next free action, so it can't see what waiting buys; these say it directly. Each is small
  next to a real gain, so it decides close calls and order, never a clearly better play.
@@ -1333,7 +1333,7 @@ function learnedBias(g, me, k, L) {
   if (pr.type === 'respond' && a === 'a') {
     const c = findCard(g, +b), key = c && E().data(c).n + '@' + windowKind(pr.text), st = sw && key ? strongOf('respond', key) : null;
     if (st) return sw * tilt(st.use);
-    const x = c && learnedOf().respond[key];
+    const Lf = learnedOf(), x = c && (Lf.respond[key] || Lf.gap && Lf.gap.respond[key]);
     return x ? tilt(x.use) : 0;
   }
   return 0;

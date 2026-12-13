@@ -3,7 +3,7 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=794&b=1797181776';
+import * as RUN from './gauntlet-run.js?v=795';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -223,7 +223,7 @@ function draftScr(run) {
     const id = offer[sel] ? offer[sel][0] : offer[0][0], c = rec(f, id) || {};
     const body = `<div class="pl dprog"><div class="big">Pick 1 of 3<small>${n + 1}/${RUN.MAIN}</small></div><div class="cap mu" style="margin-left:auto">Commons and Rares</div><div class="pbar"><i style="width:${pct}%"></i></div></div>
       <div class="p3">${offer.map(([id, r], i) => cardH(f, id, { r, on: i === sel, name: 1, a: 'dsel:' + i })).join('')}</div>
-      <div class="rd"><b>${esc(c.n || '')}</b><div class="meta">${esc(kindLine(c))} · ${RN[rarityOf(f, id)]}</div><p>${esc(c.tx || '')}</p></div>`;
+      <div class="rd"><b>${esc(c.n || '')}</b><div class="meta">${esc(kindLine(c))} · ${RN[rarityOf(f, id)]}</div><p>${esc((c.ps && !/^No (rulings|Edison-Accurate)/.test(c.ps) ? c.ps : c.tx) || '')}</p></div>`;   // the period text, like the card view (game-engine, 2026-12-13)
     return phone(bg, 'Draft the rest', body, `<div class="k o" data-a="dpick:${sel}">${I('check')}Pick ${esc(c.n || '')}</div>`, { tabs: 'Duel', backA: 'home' });
   }
   return `${bg}${head('Draft the rest', ['Home', 'Duel', 'Gauntlet', fmtN(f)], { noBack: 1 })}<div class="wrapc"><div class="chiprow"><span class="lbl">Your run</span>${chips}</div>

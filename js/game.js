@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=794&b=1797181776';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=794&b=1797181776';
-import * as S from './sfx.js?v=794&b=1797181776';
-import * as FX from './fx.js?v=794&b=1797181776';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=794&b=1797181776';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=794&b=1797181776';
+import { Table } from './table.js?v=795';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=795';
+import * as S from './sfx.js?v=795';
+import * as FX from './fx.js?v=795';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=795';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=795';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,19 +14,19 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=794&b=1797181776';
-import { paintMenuBg } from './menubg.js?v=794&b=1797181776';
-import { initAccount, account as ACCT } from './account.js?v=794&b=1797181776';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=794&b=1797181776';
-import { initFriends } from './friends.js?v=794&b=1797181776';
-import { initCollection } from './collection.js?v=794&b=1797181776';
-import { own, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=794&b=1797181776';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=794&b=1797181776';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=794&b=1797181776';
-import { initOnline } from './online.js?v=794&b=1797181776';
-import { metaGroup } from './meta.js?v=794&b=1797181776';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=794&b=1797181776';
-import { initGauntlet } from './gauntlet.js?v=794&b=1797181776';
+import { BUGFIXES } from './bugfixes.js?v=795';
+import { paintMenuBg } from './menubg.js?v=795';
+import { initAccount, account as ACCT } from './account.js?v=795';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=795';
+import { initFriends } from './friends.js?v=795';
+import { initCollection } from './collection.js?v=795';
+import { own, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=795';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=795';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=795';
+import { initOnline } from './online.js?v=795';
+import { metaGroup } from './meta.js?v=795';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=795';
+import { initGauntlet } from './gauntlet.js?v=795';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,8 +263,8 @@ const LANGS = [['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch'], ['it',
 const langOn = () => SET.lang && SET.lang !== 'en' && LANGS.some(x => x[0] === SET.lang) ? SET.lang : null;
 const lgRec = id => { const l = langOn(), T = l && self.LANG && self.LANG[l]; return (T && id != null && T[id]) || null; };
 const lgSquash = t => String(t || '').replace(/\s+/g, ' ').trim();
-const lgPeriod = (f, r) => (f === 'edison' || f === 'goat') && !!r.ps && !/^No (rulings|Edison-Accurate)/.test(r.ps) && lgSquash(r.ps) !== lgSquash(r.tx);
-const lgYear = f => f === 'goat' ? '2005' : '2010';
+const lgPeriod = (f, r) => (f === 'edison' || f === 'goat' || f === 'pc') && !!r.ps && !/^No (rulings|Edison-Accurate)/.test(r.ps) && lgSquash(r.ps) !== lgSquash(r.tx);
+const lgYear = f => f === 'goat' ? '2005' : f === 'pc' ? '2008' : '2010';
 const cName = (r, id) => { const t = lgRec(id); return t ? t[0] : r.n; };
 const cText = (f, r, id) => { const t = lgRec(id); return t && !lgPeriod(f, r) ? t[1] : cardText(f, r); };
 const cNameH = (r, id) => lgRec(id) ? `<span data-lgn="${esc(id)}">${esc(cName(r, id))}</span>` : esc(r.n);
@@ -273,7 +273,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=794&b=1797181776`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=795`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -534,7 +534,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=794&b=1797181776' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=795' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -1216,7 +1216,7 @@ function cardMeta(r, noStats) {
   // Tuner joins the orange type line (a player's ask on Discord, 2026-12-11: "add tuner to the list of orange words... to make it clear which cards are tuners")
   return mon ? [r.a, r.r, /\bTuner\b/.test(r.ab || '') ? 'Tuner' : null, r.k === 'token' ? 'Token' : null, r.lv ? `Level ${r.lv}` : null, noStats ? null : `${r.atk} / ${r.def}`].filter(Boolean).join(' · ') : `${r.k === 'spell' ? 'Spell' : 'Trap'}${r.sub && r.sub !== 'Normal' ? ' · ' + r.sub : ''}`;
 }
-const cardText = (f, r) => (f === 'edison' || f === 'goat') && r.ps && !/^No (rulings|Edison-Accurate)/.test(r.ps) ? r.ps : (r.tx || '');
+const cardText = (f, r) => (f === 'edison' || f === 'goat' || f === 'pc') && r.ps && !/^No (rulings|Edison-Accurate)/.test(r.ps) ? r.ps : (r.tx || '');
 if (langOn()) loadLang();   // the saved language's card text, fetched once at start
 
 /* ---------- a pile on the table: every card in a Graveyard, the banished cards, your Extra Deck ---------- */
@@ -5060,7 +5060,10 @@ function buildStats() {
 // counters ("Spell 2") and turns left ("2 turns left") as small tags on face-up cards, monsters and Spells/Traps alike;
 // Wave-Motion Cannon shows the damage it would deal if sent now ("2000 damage now"; a player's idea I-1602, 2026-12-12)
 const tagEls = new Map();
-const cardTags = c => [...(c.ctrs || []).map(x => `${x.n} ${x.k}`), ...(c.turns != null ? [`${c.turns} turn${c.turns === 1 ? '' : 's'} left`] : []), ...(c.dmgNow != null ? [MOBILE ? `${c.dmgNow} dmg` : `${c.dmgNow} damage now`] : [])];   // phones: short, so it stays inside the card's width
+/* the Equip Spells on a monster, as a tag on it (a player's report R-1707, Goat 2026-12-13: two Giant Rats on the computer's field and no way to
+   tell which one their stolen copy was; Snatch Steal is the Equip on it). The engine reports each Equip Spell's monster (view eq) */
+const eqNames = u => { const out = []; if (D.view) for (const P of D.view.p) for (const e of P.st) if (e && e.up && e.eq === u) { const r = rec(D.fmt, e.id); if (r) out.push(r.n); } return out; };
+const cardTags = c => [...eqNames(c.u), ...(c.ctrs || []).map(x => `${x.n} ${x.k}`), ...(c.turns != null ? [`${c.turns} turn${c.turns === 1 ? '' : 's'} left`] : []), ...(c.dmgNow != null ? [MOBILE ? `${c.dmgNow} dmg` : `${c.dmgNow} damage now`] : [])];   // phones: short, so it stays inside the card's width
 function buildTags() {
   /* a Spell/Trap's tags sit in the middle of the card: on its top edge they covered the ATK of the monster above it in the same
      column (a player's report R-1255, 2026-12-05: Ancient Gear Castle). Monsters keep theirs on the top edge */
@@ -5737,6 +5740,7 @@ function whyWords(w, res) {
       if (!n.myFree) miss.push('all 5 of your Monster Zones are full'); if (!n.theirFree) miss.push('all 5 of your opponent\'s Monster Zones are full');
       return { t: `${me} brings back 1 monster from each player's Graveyard, so both Graveyards need a monster and both sides need a free Monster Zone. Right now ${miss.join(' and ')}.` }; }
     case 'gy_needed': return { t: `It needs ${plural(n.need, 'monster')} in your Graveyard. You have ${n.have}.` };
+    case 'gy_unsummonable': return { t: `${(n.names || []).join(', ') || 'The monsters in your Graveyard'} can't be Special Summoned from the Graveyard: a Ritual, Fusion or Synchro Monster has to be properly Summoned first before a card can bring it back.` };
     case 'no_targets': { const cs = n.candidates || []; if (!cs.length) return { t: 'There\'s no card it can target right now.' };
       const f = cs.find(c => c.why === 'protected' && c.by); if (f) return null;   // cant_target says it, with the card
       return { t: cs.slice(0, 2).map(c => `<b>${esc(c.n)}</b> ${({ face_down: 'is face-down, so it can\'t be targeted', no_switch: 'can\'t change control (its own text says so)', yours: 'is yours, and it targets your opponent\'s monster', theirs: 'is your opponent\'s, and it targets your own card' })[c.why] || 'isn\'t the right kind of card'}.`).join(' ') + (cs.length ? ' Nothing else can be targeted.' : '') }; }
@@ -5756,6 +5760,7 @@ function whyWords(w, res) {
     case 'no_ss_lightdark': return { t: `${B} stops LIGHT and DARK monsters from being Special Summoned.`, by };
     case 'no_normal_summon': return { t: `${B} stops Normal Summons.`, by };
     case 'no_banish': return { t: `${B} stops cards from being banished.`, by };
+    case 'no_draw': return { t: `${B} stops you from drawing cards right now, so a card that draws can't be activated.`, by };
     case 'no_pos_change': return { t: `${B} stops monsters from changing their position.`, by };
     case 'effects_negated': return { t: `${B} negates ${me}'s effects.`, by };
     case 'cant_activate_trap': return { t: `${B} stops Trap Cards from being activated.`, by };
@@ -8396,7 +8401,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797181776 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -8633,8 +8638,8 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
         ${side.length ? `<div class="swbar"><span class="swc"><b class="o">${selM.length}</b> out of Main <i>·</i> <b class="n">${selS.length}</b> in from Side</span><span class="swh">${selM.length !== selS.length && (selM.length || selS.length) ? 'Pick the same number from each' : ''}</span>${spBtns(spo.k, pairs.length)}<button class="gb sm" data-reset ${pairs.length ? '' : 'disabled'}>Reset deck<span class="shine"></span></button><button class="gb sm" data-clr ${selM.length || selS.length ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb sm pri" data-swap ${ok ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg>Swap${ok ? ' ' + selM.length : ''}${TOUCH ? '' : '<kbd>Space</kbd>'}<span class="shine"></span></button></div>` : ''}
         <div class="sb"><div class="col"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${pairs.length ? `${pairs.length} swapped in` : ''}</i></div>${rows(main, 'm', main.length)}</div>
         ${side.length ? `<div class="col"><div class="dsec"><span class="dsl">Side Deck · ${side.length}</span><i>${pairs.length ? `${pairs.length} swapped out` : ''}</i></div>${rows(side, 's', 15)}</div>` : ''}</div>
-        ${info.mm ? `<div class="sf"><span class="who">${waiting ? `Waiting for ${esc(info.them || 'your opponent')} to finish siding…` : esc(info.who || '')}</span>${info.pick && !waiting ? `<div class="kswitch"><button data-fp="0" class="${firstPick === 0 ? 'on' : ''}">Go first</button><button data-fp="1" class="${firstPick === 1 ? 'on' : ''}">Go second</button></div>` : ''}<button class="gb" data-leave>Leave match<span class="shine"></span></button><button class="gb pri" data-go${waiting ? ' disabled' : ''}><svg><use href="#i-check"/></svg>${waiting ? 'Waiting…' : `Start game ${info.game}`}<span class="shine"></span></button></div>`
-        : `<div class="sf"><span class="who">Ready up when you're done. Your friend sides at the same time.</span><button class="gb" data-cancel>Cancel<span class="shine"></span></button><button class="gb pri" data-go><svg><use href="#i-check"/></svg>Done siding<span class="shine"></span></button></div>`}`; };
+        ${info.mm ? `<div class="sf"><span class="who">${waiting ? `Waiting for ${esc(info.them || 'your opponent')} to finish siding…` : esc(info.who || '')}</span><span class="sdclk" data-sdclk></span>${info.pick && !waiting ? `<div class="kswitch"><button data-fp="0" class="${firstPick === 0 ? 'on' : ''}">Go first</button><button data-fp="1" class="${firstPick === 1 ? 'on' : ''}">Go second</button></div>` : ''}<button class="gb" data-leave>Leave match<span class="shine"></span></button><button class="gb pri" data-go${waiting ? ' disabled' : ''}><svg><use href="#i-check"/></svg>${waiting ? 'Waiting…' : `Start game ${info.game}`}<span class="shine"></span></button></div>`
+        : `<div class="sf"><span class="who">Ready up when you're done. Your friend sides at the same time.</span><span class="sdclk" data-sdclk></span><button class="gb" data-cancel>Cancel<span class="shine"></span></button><button class="gb pri" data-go><svg><use href="#i-check"/></svg>Done siding<span class="shine"></span></button></div>`}`; };
     const onKey = e => { if (!p.isConnected) return document.removeEventListener('keydown', onKey, true);
       if (spOpen()) { if (e.key === 'Escape' && $('#spMenu')) { e.preventDefault(); e.stopPropagation(); spClose(); } return; }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return info.mm ? undefined : done(null); }

@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=794&b=1797181776';
-import { xpRank } from './xp.js?v=794&b=1797181776';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=794&b=1797181776';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=795';
+import { xpRank } from './xp.js?v=795';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=795';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -146,7 +146,7 @@ function homeH(M) {
 
 /* ---------- Quick match: the search bar, the long wait and Match found (mock-up ?s=searchB|long|found) ---------- */
 const sbarH = M => { const m = ON.mm, bar = `<div class="sbar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'right:28px;bottom:24px;width:420px'}"><span class="mspin"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">Finding ${m.fmt === 'edison' ? 'an' : 'a'} ${FMTN(m.fmt)} match</div><div class="mono" style="font-size:11px;color:#d9c8b0"><span data-mmt>${mmss(mmElapsed())}</span> · ${num(m.searching)} searching</div></div><button type="button" data-a="mmcancel" class="k d" style="height:38px;font-size:13px;padding:0 12px">Cancel</button></div>`; return M ? bar : `<div class="wz">${bar}</div>`; };
-const youCard = s => { const p = me(); return `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nm(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div></div>`; };
+const youCard = s => { const p = me(); return `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nm(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div>${p.level ? `<div class="mono" style="font-size:12px;color:#d9c8b0">Level ${esc(p.level)}</div>` : ''}</div>`; };
 const searchingSlot = (s, f) => `<div class="pcd"><div class="radar" style="width:${s}px;height:${s}px"><span class="ring2"></span><span class="sweep"></span><div class="qmark" style="width:${s}px;height:${s}px">?</div></div><div style="font-weight:700;font-size:18px;color:#ffb27a;margin-top:8px">Looking<span class="dots" style="margin-left:6px"><b></b><b></b><b></b></span></div><div class="mono" style="font-size:12px;color:#d9c8b0">${FMTN(f)} players</div></div>`;
 const longBody = big => `<div class="pn"><div class="pb" style="padding:${big ? '22px 26px' : '16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi">${lu('clock', '')}</span><div><div class="cap"><span data-mmt>${mmss(mmElapsed())}</span> and counting</div><div style="font-size:${big ? 24 : 20}px;font-weight:700;line-height:1.15">Taking longer than usual</div></div></div>
   <div class="mute" style="margin-bottom:16px;${big ? 'font-size:16px' : ''}">Duel the computer while you wait. You stay in line, and we'll ask you to join as soon as a player is found.</div>
@@ -338,8 +338,8 @@ function resultH(M) {
   <div style="display:flex;flex-direction:column;gap:12px">${ON.room && ON.room.mm ? `<button type="button" data-a="mmagain" class="k o" style="height:54px;font-size:18px">${lu('refresh')}Find another match</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">Same format and deck, back in line</div>
   <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="mmhome" class="k d" style="flex:1;height:50px">Online home</button></div>${repLink()}</div>` : `<button type="button" data-a="rematch" class="k o${ON.rematchSent ? ' off' : ''}${ON.rematchIn && !ON.rematchSent ? ' pulse' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">${ON.rematchSent ? `Rematch ask sent to ${nm(b)}` : ON.rematchIn ? `<b style="color:#ffb27a">${nm(b)} wants a rematch. Tap Rematch to play again.</b>` : `Sends ${nm(b)} a rematch ask`}</div>
   <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div>${repLink()}`}</div>`;
-  if (M) return `<div class="bg"></div><div class="res" style="position:absolute;left:16px;right:16px;top:calc(var(--ft) + 51px);display:flex;flex-direction:column;gap:18px">${body}</div>`;
-  return `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div style="position:absolute;left:390px;top:56px;width:500px;display:flex;flex-direction:column;gap:16px">${body}</div></div>`;
+  if (M) return `<div class="bg"></div><div class="res" style="position:absolute;left:16px;right:16px;top:calc(var(--ft) + 51px);display:flex;flex-direction:column;gap:18px;bottom:16px;overflow-y:auto">${body}</div>`;
+  return `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div style="position:absolute;left:390px;top:56px;width:500px;display:flex;flex-direction:column;gap:16px;max-height:calc(100% - 72px);overflow-y:auto">${body}</div></div>`;
 }
 
 /* ---------- the screen ---------- */
@@ -458,6 +458,9 @@ function clockNow() { const c = HUD.c; if (!c) return null; const el = HUD.cAt ?
 function clockTick() { const el = HUD.el, c = clockNow(); if (!el || !el.isConnected || !c) return;
   for (const k of el.querySelectorAll('[data-clk]')) { const i = +k.dataset.clk, t = k.querySelector('.o-ct'); if (t) t.textContent = mmss(c.bank[i]); k.classList.toggle('o-low', c.turnSeat === i && c.bank[i] <= 30); }
   const r = el.querySelector('.o-winr .o-cdr'); if (r && c.win != null) { r.style.setProperty('--p', (c.win / (HUD.winMax || c.win || 1)).toFixed(3)); const b = r.querySelector('b'); if (b) b.textContent = Math.ceil(c.win); } }
+// a player's level after their name on the online duel bars (Discord asks, 2026-12-13: "Show my lvl and opponent lvl while dueling"); nothing when a seat sent none (old client)
+const lvTag = (p, fs) => p && p.level ? `<span class="mono" style="flex:none;font-size:${fs}px;font-weight:400;color:#d9c8b0">Lv ${esc(p.level)}</span>` : '';
+const nmLv = (p, fs, lfs, right) => `<div style="display:flex;align-items:baseline;gap:6px;min-width:0;${right ? 'justify-content:flex-end;' : ''}color:#f3ead9;font-weight:700;font-size:${fs}px;line-height:1.1"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${nm(p)}</span>${lvTag(p, lfs)}</div>`;
 function hudPlayers() { return [HUD.me || meSeat() || me(), HUD.them || themSeat() || { name: 'Opponent' }]; }
 function hudH(M) {
   const [a, b] = hudPlayers(), c = clockNow() || { bank: [300, 300], turnSeat: null }, y = you(), myOn = c.turnSeat === y, thOn = c.turnSeat === 1 - y;   // room seats: the game's wrapper (onlineWire) turns the clock back to them
@@ -469,14 +472,14 @@ function hudH(M) {
     : (M ? `<div class="ov" style="right:12px;top:calc(var(--sat,10px) + 84px)"><span class="bub">${nm(b)}: ${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="right:40px;top:160px"><span class="bub" style="font-size:15px">${nm(b)}: ${esc(HUD.bub.t)}</span></div>`)) : '';
   const chips = HUD.chips ? (M ? `<div class="ov" style="left:12px;right:12px;bottom:calc(var(--sab,10px) + 290px);display:flex;gap:6px;justify-content:center">${PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:13.5px;padding:0 9px">${t}</button>`).join('')}</div>`
     : PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:15px;padding:0 14px">${t}</button>`).join('')) : '';
-  if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:calc(var(--sat,10px) + 2px);width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1"><div style="color:#f3ead9;font-weight:700;font-size:14px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><span style="margin-left:auto">${thT}</span><b style="margin-left:8px;font:700 30px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div>
-  <div class="ov dkx" style="z-index:3;left:13px;bottom:calc(var(--sab,10px) + 4px);width:214px;height:42px;background:#241a14;display:flex;align-items:center;gap:7px;padding-left:5px">${av(a, 30)}<div style="flex:1;min-width:0;line-height:1.1"><div style="color:#f3ead9;font-weight:700;font-size:14px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:10.5px">${tname(a)}</div></div><span style="margin-right:4px">${myT}</span></div>
+  if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:calc(var(--sat,10px) + 2px);width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1">${nmLv(b, 14, 11)}<div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><span style="margin-left:auto">${thT}</span><b style="margin-left:8px;font:700 30px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div>
+  <div class="ov dkx" style="z-index:3;left:13px;bottom:calc(var(--sab,10px) + 4px);width:214px;height:42px;background:#241a14;display:flex;align-items:center;gap:7px;padding-left:5px">${av(a, 30)}<div style="flex:1;min-width:0;line-height:1.1">${nmLv(a, 14, 11)}<div class="tn ${tcls(a)}" style="font-size:10.5px">${tname(a)}</div></div><span style="margin-right:4px">${myT}</span></div>
   ${ring}${bub}`;   // quick phrases button off for now (Zack, 2026-12-10: "get rid of the little chat bubble, doesnt work dont need it right now"); phrases a player gets still show
   return `<div class="ov dkx" style="z-index:3;left:1486px;top:31px;width:396px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">
     <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[1])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div>
-    <div style="flex:1;text-align:right;min-width:0"><div style="color:#f3ead9;font-weight:700;font-size:20px;line-height:1.1">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:14px">${tname(b)}</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px">${thT}<b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div></div>${av(b, 74)}</div>
+    <div style="flex:1;text-align:right;min-width:0">${nmLv(b, 20, 13, 1)}<div class="tn ${tcls(b)}" style="font-size:14px">${tname(b)}</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px">${thT}<b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div></div>${av(b, 74)}</div>
   <div class="ov dkx" style="z-index:3;left:37px;top:932px;width:398px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">${av(a, 74)}
-    <div style="flex:1;min-width:0"><div style="color:#f3ead9;font-weight:700;font-size:20px;line-height:1.1">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:14px">${tname(a)}</div><div style="display:flex;align-items:center;gap:10px;margin-top:4px"><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpA}</b>${myT}</div></div>
+    <div style="flex:1;min-width:0">${nmLv(a, 20, 13)}<div class="tn ${tcls(a)}" style="font-size:14px">${tname(a)}</div><div style="display:flex;align-items:center;gap:10px;margin-top:4px"><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpA}</b>${myT}</div></div>
     <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[0])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div></div>
   ${ring}${bub}`;
 }
@@ -579,6 +582,11 @@ const SIDE = { at: 0, idleAt: 0, done: [false, false], t: null, lastAct: 0 };
 const sideOn = () => !!ON.side;
 function sidePaint() {
   let el = document.getElementById('sideBar');
+  // the siding screen's own clock (two players' reports R-1699, R-1701, 2026-12-13: the floating bar sits under that screen, so they saw no countdown)
+  const sc = document.querySelectorAll('[data-sdclk]');
+  if (sc.length) { const n = Date.now(), l = Math.max(0, Math.ceil((SIDE.at - n) / 1000)), id = Math.max(0, Math.ceil((SIDE.idleAt - n) / 1000)), mine = SIDE.done[0];
+    const t = !sideOn() ? '' : mine ? `Game starts by ${mmss(l)}` : !SIDE.done[0] && id <= 30 ? `Still there? ${mmss(id)} before you forfeit` : `${mmss(l)} left to side`;
+    sc.forEach(e => { e.textContent = t; e.classList.toggle('warn', !mine && id <= 30); }); }
   const stg = G.stage || document.getElementById('stage'), show = sideOn() && !inDuel(); if (stg && !ON.mm) stg.classList.toggle('mmbar', show);
   if (!show) { if (el) el.remove(); return; }
   if (!el) { el = mmHost('sideBar'); }
@@ -611,9 +619,9 @@ function bindNet(N) {
   N.on('rematch', r => { if (r && r.seat === 1) { ON.rematchIn = true; if (onScreen()) paint(); if (!ON.rematchSent) toast(nm(themSeat() || { name: 'Your opponent' }) + ' wants a rematch.'); } });
   N.on('siding', m => { if (!sideOn() && N.here) N.here(); sideStart(m); });   // the first 'here' tells the room this copy keeps it posted
   // the match ended between games: someone ran out of siding time, went idle while siding or left (2026-12-12)
-  N.on('sideout', o => { sideStop(); const m = ON.match; if (m) m.final = o.won == null ? 'draw' : o.won;
+  N.on('sideout', o => { sideStop(); if (API.sideClose) API.sideClose();   /* the siding screen closes too: it stayed up after the room ended the match, and the player kept waiting (R-1699, R-1701) */ const m = ON.match; if (m) m.final = o.won == null ? 'draw' : o.won;
     toast(o.won === true ? `You win the match. ${o.why}.` : o.won === false ? `Match lost. ${o.why}.` : `Match over. ${o.why}.`, 6000); unside(); onlineShow('result'); });
-  N.on('start', () => { sideStop(); ON.rematchSent = false; ON.rematchIn = false; if (ON.stale) { ON.match = null; unside(); ON.stale = false; } if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; if (API.onStart) API.onStart(ON.room); if (ON.mm && ON.mm.st === 'starting') mmStop(); });
+  N.on('start', () => { sideStop(); ON.rematchSent = false; ON.rematchIn = false; if (ON.stale || (ON.match && ON.match.duels.length && !midMatch())) { ON.match = null; unside(); ON.stale = false; }   /* a finished match starts fresh: one record kept growing across rematches, its result rows pushed Rematch and Back off screen (a player's report R-1697, 2026-12-13) */ if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; if (API.onStart) API.onStart(ON.room); if (ON.mm && ON.mm.st === 'starting') mmStop(); });
   N.on('dropped', o => onlineHud.dropped(o));
   N.on('back', () => onlineHud.back());
   N.on('clock', c => onlineHud.clock(c));

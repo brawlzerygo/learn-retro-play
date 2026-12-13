@@ -1084,6 +1084,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .sidescr .r10 .x.gap{visibility:hidden}
 .sidescr .sf{display:flex;align-items:center;gap:16px;border-top:1px solid rgba(255,255,255,.1);padding-top:14px}
 .sidescr .sf .who{flex:1;font:400 15px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#b9ab98}
+.sidescr .sf .sdclk{flex:none;font:700 15px 'Space Mono',monospace;letter-spacing:.06em;color:#ffb21f;white-space:nowrap}.sidescr .sf .sdclk:empty{display:none}.sidescr .sf .sdclk.warn{color:#ff6b6e}
+#stage.m .sidescr .sf .sdclk{flex:1 1 100%;font-size:12px}
 .sidescr .kswitch{display:flex;gap:4px;padding:4px;background:#0d0a08;border-radius:8px;border:1px solid rgba(255,255,255,.12)}
 .sidescr .kswitch button{border:0;border-radius:6px;background:none;color:#b9ab98;font:700 15px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:10px 16px;cursor:pointer}
 .sidescr .kswitch button.on{background:#f3ead9;color:#140a04}
@@ -4423,6 +4425,9 @@ html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) .ddone .gb.dtoss{
    page calm (html[data-lrcalm], js/table.js) and the duel's looping effects hold where they are; the first mouse move, key or tap resumes them
    from the same spot. Only infinite loops are listed here, so an entrance animation never freezes half-way. */
 html[data-lrcalm] #stage .fx-amb b,html[data-lrcalm] #stage .fx-amb .lampglow,html[data-lrcalm] #stage .hc.play,html[data-lrcalm] #stage .hc.pick,html[data-lrcalm] #stage .hc.play::after,html[data-lrcalm] #stage .hc.pick::after,html[data-lrcalm] #stage .hc .hshine b,html[data-lrcalm] #stage .dial::after,html[data-lrcalm] #stage .ct.act,html[data-lrcalm] #stage .banb.act,html[data-lrcalm] #stage #arrows .march{animation-play-state:paused!important}
+/* more loops that kept running in a resting duel (a player's report R-1708, 2026-12-13: phones lost 30-40% battery an hour): the dial's spinning
+   ring and ready pulse, the chain-pile ring and the ticker hold too. The computer's thinking dots keep moving so a long think never looks stuck. */
+html[data-lrcalm] #stage .dial::before,html[data-lrcalm] #stage .dial.ready,html[data-lrcalm] #stage .dial.ready::after,html[data-lrcalm] #stage .ct.chn::after,html[data-lrcalm] #stage .banb.chn::after,html[data-lrcalm] #stage .ticker .tk{animation-play-state:paused!important}
 /* the old dial pulse animated background and box-shadow every frame (a repaint each frame) under values pinned with !important above, so it never showed */
 #stage .dial.ready::before{animation:none}
 

@@ -202,6 +202,9 @@ export function makeNet(G) {
 
 /* The duel host stand-in. Messages from game.js: act, giveup, and the helpers (hint, why, moments, costpeek, ruling...) which online
    duels answer with nothing; the game's own timeouts take care of those. */
+// the tokens on the field, from the room's view, so online duels draw them with their name and stats: the room sends no token facts, so an
+// Ojama Token showed as a blank tile named by its number (a player's report R-1697, 2026-12-13)
+const tokOf = v => { const o = {}; for (const P of (v && v.p) || []) for (const c of [...(P.m || []), ...(P.st || [])]) if (c && typeof c.id === 'string' && c.id.startsWith('tok-') && c.name) o[c.id] = { n: c.name, k: 'token', atk: String(c.atk != null ? c.atk : '?'), def: String(c.def != null ? c.def : '?'), tx: 'A token made by a card effect.' }; return o; };
 export class RoomHost {
   constructor(net, seat) { this.net = net; this.seat = seat; this.onmessage = null; this.n = 0; this.listeners = []; this.plays = []; }
   addEventListener(t, fn) { if (t === 'message') this.listeners.push(fn); }
@@ -227,7 +230,7 @@ export class RoomHost {
       for (let i = 0; i < most; i++) for (const p of order) { const c = v.p[p].hand[i]; if (c) deal.push({ type: 'move', u: c.u, id: c.id != null ? c.id : null, owner: p, ctrl: p, from: 'deck', to: 'hand', reason: 'deal' }); }
     }
     if (full) this.dealNext = false;
-    this.out({ type: 'update', events: deal || (full ? [] : ev), reset: full && !deal, rewound: full && !deal, view: v, prompt: over ? null : pr, over, log: (m.log || []).map(x => typeof x === 'string' ? x : x), undo: false, endWin: false, toks: {}, online: true });
+    this.out({ type: 'update', events: deal || (full ? [] : ev), reset: full && !deal, rewound: full && !deal, view: v, prompt: over ? null : pr, over, log: (m.log || []).map(x => typeof x === 'string' ? x : x), undo: false, endWin: false, toks: tokOf(v), online: true });
   }
   bad(m) { if (m.n != null && this.net.last) this.net.sync(); }   // a stale or refused answer: ask for the full state again so the duel never freezes
   postMessage(m) {
