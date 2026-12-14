@@ -270,7 +270,10 @@ E.newDuel = function (cfg) {
         const pile = ['synchro', 'fusion'].includes(d.k) ? extraCodes : main, i = pile.indexOf(code);
         if (i >= 0) pile.splice(i, 1); else g.setupAny.push({ p, n: nm0 }); } }
     // yv 6: each player gets their own shuffle (before, the float product rounded away p*97 and mirror matches dealt both Decks in the same order: a player's report, R-1236, 2026-12-05)
-    if (!cfg.noShuffle) { let a = g.yv >= 6 ? (Math.imul(s >>> 0, 2654435761) + Math.imul(p + 1, 0x9E3779B1) + p * 97 + 1) >>> 0 : (s * 2654435761 + p * 97 + 1) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+    /* cfg.shuf = [n0, n1]: the Gauntlet's Mulligan (v1.96, game-engine 2026-12-13): a seat that redrew its opening hand n times gets a
+     differently shuffled Deck; the other seat's Deck and the coin stay the same. 0 or absent deals exactly as before. */
+    const salt = Array.isArray(cfg.shuf) && cfg.shuf[p] > 0 ? Math.imul(cfg.shuf[p] | 0, 0x85EBCA6B) : 0;
+    if (!cfg.noShuffle) { let a = ((g.yv >= 6 ? (Math.imul(s >>> 0, 2654435761) + Math.imul(p + 1, 0x9E3779B1) + p * 97 + 1) >>> 0 : (s * 2654435761 + p * 97 + 1) >>> 0) ^ salt) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
       for (let i = main.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [main[i], main[j]] = [main[j], main[i]]; } }
     for (const code of main) put(p, code, LOC.DECK, 0, POS.FDD);
     for (const x of (b.deckTop || []).slice().reverse()) put(p, codeFor(byName(typeof x === 'string' ? x : x.n)), LOC.DECK, 0, POS.FDD);
@@ -763,6 +766,10 @@ const by = (g, l) => findAt(g, l);
    said "Tribute Summon" though the core summons it with no Tribute (a player's report R-1161, 2026-12-04: "Cost Down did nothing") */
 const lvNow = (g, l, c) => { try { const r = LIB.duelQuery(g.h, { flags: 16, controller: l.controller, location: l.location, sequence: l.sequence }); if (r && r.level != null) return r.level & 0xff; } catch (e) {} return E.lv(c); };
 const uOf = (g, l) => { const c = by(g, l); return c ? c.u : null; };
+/* the hand cards an effect keeps revealed (The Eye of Truth sets EFFECT_PUBLIC on the opponent's hand): the core knows, the board never
+   asked, so the hand stayed face down (a player's report R-1718, 2026-12-13). Seat p's hand, one bool per card; all false off YGOPro. */
+E.handPublic = (g, p) => { const P = g && g.p && g.p[p]; if (!P) return []; if (!g.h || typeof LIB === 'undefined' || !LIB) return P.hand.map(() => false);
+  use(g); return P.hand.map((c, i) => { try { const q = LIB.duelQuery(g.h, { flags: 1 | 1048576, controller: coreOf(g, p), location: LOC.HAND, sequence: i }); return !!(q && q.isPublic); } catch (e) { return false; } }); };
 // a series of choices inside one YGOPro question (an order, counters, zones): asked one step at a time; the answers are recorded like any
 // other, so a duel replays exactly. items: [{c (a card) or label, have (how many times it can be picked)}]
 function steps(g, p, n, items, text, finish, repeat = false) {
@@ -1246,7 +1253,7 @@ function whyLua(g, p, c) {
 local function out(k,e,x) local h=e and e.GetHandler and e:GetHandler() or nil local o=e and e.GetOwner and e:GetOwner() or nil if h and o and o~=h and o.GetLocation and o:IsLocation(LOCATION_ONFIELD+LOCATION_GRAVE+LOCATION_REMOVED) then h=o end
   if h then Debug.Message('W|'..k..'|'..h:GetControler()..'|'..h:GetLocation()..'|'..h:GetSequence()..'|'..(x or '')) else Debug.Message('W|'..k..'||||'..(x or '')) end end
 local function each(k,f,...) for _,e in ipairs({...}) do if e~=nil and type(e)~='boolean' and type(e)~='number' then local ok=true if f then local s,r=pcall(f,e) ok=(not s) or r end if ok then out(k,e) end end end end
-local te=Effect.CreateEffect(c) te:SetType(EFFECT_TYPE_ACTIVATE)
+local te=c:IsType(TYPE_SPELL+TYPE_TRAP) and c:GetActivateEffect() or nil if not te then te=Effect.CreateEffect(c) te:SetType(EFFECT_TYPE_ACTIVATE) end
 local function tgok(e) local f=e:GetTarget() if not f then return true end return f(e,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,nil) end
 local function valok(e) local v=e:GetValue() if type(v)~='function' then return true end return v(e,te,tp) end
 each('no_tribute',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_RELEASE))
@@ -1316,9 +1323,12 @@ E.why = function (g, p, u, opts = {}) {
       if (/cannot be normal summoned(?: or set)?|can only be special summoned/i.test(txt)) { add('summon_condition', null, { rule: 'special_only' }); return R; }
       for (const w of lock(a === 'ns' ? 'no_normal_summon' : 'no_set_lock')) add('no_normal_summon', w.by);
       if (g.ns[p] >= 1) add('ns_used', null, { used: g.ns[p] });
-      const trib = lv >= 7 ? 2 : lv >= 5 ? 1 : 0;
+      /* the Level it has now, from the core (Cost Down, Level Modulation...): the printed Level told a player Dark Magician needed 2 Tributes
+         after Cost Down made it Level 5 (a player's report R-1715, 2026-12-13). The core's card in that hand slot must be this card, else printed. */
+      let lvH = lv; if (c.zone === 'hand') { try { const q = LIB.duelQuery(g.h, { flags: 1 | 16, controller: coreOf(g, p), location: LOC.HAND, sequence: P.hand.indexOf(c) }); if (q && q.level != null && +q.code === +E.data(c).id) lvH = q.level & 0xff; } catch (e) {} }
+      const trib = lvH >= 7 ? 2 : lvH >= 5 ? 1 : 0;
       if (trib) { const ml = lock('no_tribute'); if (ml.length) { for (const w of ml) add('no_tribute', w.by, { need: trib }); }
-        else if (mine.length < trib) add('tributes_needed', null, { need: trib, have: mine.length }); }
+        else if (mine.length < trib) add('tributes_needed', null, { need: trib, have: mine.length, ...(lvH !== lv ? { lv: lvH } : {}) }); }
       else if (!freeM) add('zones_full', null, { zone: 'monster' });
       return R; }
     if (a === 'sp' || a === 'syn') {

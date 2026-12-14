@@ -1122,6 +1122,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* Spell/Trap tags: centered on the card itself (R-1255) */
 .ctag.mid{translate:-50% -50%}
 #stage.m .ctag b{font-size:9.5px;padding:1px 5px;box-shadow:inset 0 0 0 1px #f59e0b}
+#stage.m .ctag.mid.mon{translate:-50% -100%;justify-content:flex-end}#stage.m .ctag.mid.mon.opp{translate:-50% 0;justify-content:flex-start}   /* phones: monster tags grow away from the stat plate, yours up from the middle, the computer's down (R-1727) */
 #stage.m .ctag.mid b{font-size:8px;letter-spacing:0;padding:1px 3px}   /* phones: fits the card's own width, so two side by side don't overlap (R-1255) */
 .asline.tagline{color:#fde3b0}
 /* Mystery opponent panel: one gold rounded outline (Zack, 2026-12-01) */
@@ -2404,6 +2405,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .dlg.acct .amute.foot{margin:14px 0 0;padding-top:14px;border-top:1px solid #2e241d;font-size:13px}
 #stage .dlg.acct .amute b{color:#f3ead9}
 #stage .alink{background:none;border:0;padding:0;color:#ff8a52;font:700 inherit 'Space Grotesk',sans-serif;font-size:inherit;cursor:pointer;text-transform:none;letter-spacing:0}
+#stage .alink:disabled{opacity:.75;cursor:default}   /* Forgot password while it sends and after (R-1737) */
 #stage .dlg.acct .aright{text-align:right;margin:-4px 0 14px;font-size:14px}
 #stage .dlg.acct .aerr{color:#ff8a7a;font:500 14px 'Space Grotesk',sans-serif;margin:0 0 12px}
 #stage .dlg.acct .abox{display:flex;gap:10px;align-items:center;font:500 14px 'Space Grotesk',sans-serif;margin:4px 0 16px;cursor:pointer}
@@ -3321,6 +3323,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .prleft{display:flex;flex-direction:column;gap:14px;min-width:0}
 .prdecks{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
 .prdecks label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:180px}.prdecks label span{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
+.prnbw{display:flex;flex-direction:column;gap:4px}.prnbw>span{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}.prnb{display:flex;gap:6px}
+#stage.m .prnb button{flex:1}
 .prdecks select,.prsel select{appearance:none;-webkit-appearance:none;height:40px;border-radius:8px;border:1px solid #4a3c31;background:#100c0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ff8a52' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;color:#f3ead9;font:500 15px 'Space Grotesk';padding:0 38px 0 12px;cursor:pointer}
 .prleft .seg button,#prFmtM button,.prright .seg button,.prsheet .seg button,.prpick .seg button{height:38px;padding:0 14px;border-radius:8px;border:1px solid #4a3c31;background:#100c0a;color:#d8ccbb;font:600 14px 'Space Grotesk';cursor:pointer}
 .prleft .seg button.on,#prFmtM button.on,.prright .seg button.on,.prsheet .seg button.on,.prpick .seg button.on{background:#ff5b1f;border-color:#ff5b1f;color:#140a04}
@@ -4650,3 +4654,5 @@ html.lrin .savecta{display:none!important}
 #stage.m #s-load .tossk span{font-size:13px}
 #stage.m #s-load .tossclk{font-size:12px;margin-top:10px;text-shadow:0 1px 2px #000}
 #stage.m #s-load .tosswait{font-size:12.5px;padding:13px 10px;white-space:nowrap}
+/* the sealed pulls screen's Start over sits on a cream key in the light skin: dark text so it reads (2026-12-13: it showed blank) */
+html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) #s-sealed .gb.dtoss{color:#2a1c12!important}

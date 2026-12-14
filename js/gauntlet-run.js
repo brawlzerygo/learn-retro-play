@@ -4,7 +4,7 @@
 
    Run = {
      v: 1, fmt: 'goat'|'pc'|'edison', mode: 'casual'|'hardcore', bo: 1|3, level: 'beginner'|'intermediate'|'advanced',
-     theme: '<theme key>', start: 'draft'|'quick', heat: 0,
+     theme: '<theme key>', start: 'draft'|'quick'|'pure'|'starter'|'sealed', heat: 0,
      deck: { main: [id...], extra: [id...] },      // always 40 Main once the start is built
      side: [id...],                                // the swap pile, up to 10
      stop: <index into ROAD>, lives: 3 (casual) | 1 (hardcore), tickets: 0,
@@ -18,27 +18,44 @@
 
 export const TICKETS = { win: 50, twist: 80, boss: 120, fast: 20, noHints: 10, hardcore: 1.5 };
 export const PRICES = { C: 30, R: 60, SR: 100, UR: 160, pack: 100, remove: 40, restock: 25, scout: 30, secondChance: 150 };
-export const SIDE_MAX = 10, MAIN = 40;
+export const SIDE_MAX = 15, MAIN = 40;   // a real Side Deck size (Zack, 2026-12-13: "side deck should be 15 cards too")
 
-// the road, exactly as the map draws it (round7, 2026-12-12): one stop per height, 10 duels over 3 stages. d is the cast index in
-// data/gauntlet-cast.js. A shop visit ends with Scout (see the next duelist's deck), the Arcade with the Trader (screens-b).
+// the road, exactly as the map draws it (round7, 2026-12-12): 10 duels over 3 stages. d is the cast index in data/gauntlet-cast.js.
+// A reward stop with alt is a fork (Zack, 2026-12-13: "they have to choose between one or the other"): s and alt stand side by side,
+// the player takes one (run.pick[stop]) and here() reports that one. Every fork is Card Shop or Arcade; trading is the Card Shop's Trade a card (Zack, 2026-12-13).
 export const ROAD = [
-  { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'pack' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
-  { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop' }, { stage: 1, d: 5, n: 5 }, { stage: 1, s: 'arcade' }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, d: 7, n: 7, boss: true },
-  { stage: 2, d: 8, n: 8 }, { stage: 2, s: 'cut' }, { stage: 2, d: 10, n: 9, twist: 'hand4' }, { stage: 2, d: 11, n: 10, boss: true, final: true },
+  { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'shop', alt: 'arcade' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
+  { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'arcade' }, { stage: 1, d: 5, n: 5 }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, s: 'shop', alt: 'arcade' }, { stage: 1, d: 7, n: 7, boss: true },
+  { stage: 2, d: 8, n: 8 }, { stage: 2, s: 'shop', alt: 'arcade' }, { stage: 2, d: 10, n: 9, twist: 'hand4' }, { stage: 2, d: 11, n: 10, boss: true, final: true },
 ];
-export const TWISTS = { oppLp: { lpp: [8000, 10000], t: 'starts at 10000 Life Points', s: 'You still start at 8000.' }, hand4: { hand0: [4, 5], t: 'You start with 4 cards', s: 'Your opponent draws a normal 5.' } };
+export const TWISTS = { oppLp: { lpp: [8000, 10000], who: 1, t: 'starts at 10000 Life Points', s: 'You still start at 8000.' }, hand4: { hand0: [4, 5], t: 'You start with 4 cards', s: 'Your opponent draws a normal 5.' },
+  oppHand6: { hand0: [5, 6], who: 1, t: 'starts with 6 cards', s: 'You draw a normal 5.' }, lowLp: { lpp: [4000, 4000], t: 'Both players start at 4000 Life Points', s: 'A short duel. Every hit counts.' } };
+/* twist duels change every run (Zack, 2026-12-13: "an element of the twist duels being randomized each run"): one non-boss duel in Regionals and one in Nationals,
+   each with a different twist. Runs started before this keep the road's fixed twists. */
+export const twistOf = (run, i) => run && run.tw ? run.tw[i] || null : (ROAD[i] || {}).twist || null;
+function rollTwists() {
+  const keys = Object.keys(TWISTS), tw = {};
+  for (const stg of [1, 2]) { const ds = ROAD.map((x, i) => x.stage === stg && x.d != null && !x.boss ? i : -1).filter(i => i >= 0), left = keys.filter(k => !Object.values(tw).includes(k));
+    tw[ds[rint(ds.length)]] = left[rint(left.length)]; }
+  return tw;
+}
 export const STAGES = ['The Locals', 'Riverside Mall', 'Convention Center'];
 
 const KEY = f => `lrplay:gauntlet:${f}`;
 export function load(fmt) { try { const r = JSON.parse(localStorage.getItem(KEY(fmt)) || 'null'); return r && r.v === 1 ? r : null; } catch (e) { return null; } }
+/* forks (Zack, 2026-12-13): every fork is Card Shop or Arcade (Zack, 2026-12-13: "didnt we decide it would always be card shop and arcade? trading should be at the card shop for tickets").
+   Cut a card is gone: removing a card is done in the Card Shop. */
+/* which side of the map the Card Shop sits on at each fork, rolled per run (Zack, 2026-12-13: "we can randomize which one is the left one each run") */
+function rollFlip() { const f = {}; ROAD.forEach((x, i) => { if (x.alt) f[i] = rint(2); }); return f; }
+export const flipped = (run, i) => !!(run && run.flip && run.flip[i]);
+export const forkOpts = x => x ? [x.s, x.alt, x.alt2].filter(Boolean) : [];
 export function save(run) { try { localStorage.setItem(KEY(run.fmt), JSON.stringify(run)); } catch (e) {} return run; }
 export function clear(fmt) { try { localStorage.removeItem(KEY(fmt)); } catch (e) {} }
 
 export function newRun(o) {
   return save({ v: 1, fmt: o.fmt, mode: o.mode === 'hardcore' ? 'hardcore' : 'casual', bo: +o.bo === 3 ? 3 : 1, level: o.level || 'beginner',
-    theme: o.theme, start: o.start === 'quick' ? 'quick' : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [],
-    stop: 0, lives: o.mode === 'hardcore' ? 1 : 3, tickets: 0, done: {}, pend: {}, inDuel: null, log: [] });
+    theme: o.theme, start: ['quick', 'pure', 'starter', 'sealed'].includes(o.start) ? o.start : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [],
+    stop: 0, lives: o.mode === 'hardcore' ? 1 : 3, tickets: 0, done: {}, pend: {}, inDuel: null, log: [], tw: rollTwists(), flip: rollFlip() });
 }
 
 // true randomness (Zack, 2026-12-12: "anything that has RNG needs to be true RNG"): crypto at the moment of the roll, never a seed
@@ -53,10 +70,37 @@ export function rollOnce(run, key, fn) { if (!(key in run.pend)) { run.pend[key]
 export function earn(run, n) { run.tickets += Math.round(n * (run.mode === 'hardcore' ? TICKETS.hardcore : 1)); save(run); return run.tickets; }
 export function spend(run, n) { if (run.tickets < n) return false; run.tickets -= n; save(run); return true; }
 export function next(run) { run.stop++; save(run); return ROAD[run.stop] || null; }   // a stop's screen calls this when the player leaves it
-export const here = run => ROAD[run.stop] || null;
+export const here = run => { const x = ROAD[run.stop]; if (!x) return null; const p = run.pick && run.pick[run.stop]; return p && x.alt ? { ...x, s: p } : x; };
+export function choose(run, kind) { const x = ROAD[run.stop]; if (!x || !x.s || !forkOpts(x).includes(kind)) return false; (run.pick = run.pick || {})[run.stop] = kind; save(run); return true; }   // the player takes one side of a fork
 
-// deck edits every stop uses: add a card (cut one or send it to the side pile), remove, swap from the side pile
-export function addCard(run, id, cut) { const m = run.deck.main; if (cut != null) { const i = m.indexOf(String(cut)); if (i >= 0) m.splice(i, 1); } m.push(String(id)); save(run); }
+// deck edits every stop uses: add a card (cut one or send it to the Side Deck), remove, swap from the Side Deck
+export function addCard(run, id, cut) { const m = run.deck.main; if (cut != null) { const i = m.findIndex(x => String(x) === String(cut)); if (i >= 0) m.splice(i, 1); } m.push(String(id)); save(run); }
 export function toSide(run, id) { if (run.side.length >= SIDE_MAX) return false; run.side.push(String(id)); save(run); return true; }
-export function removeCard(run, id) { const m = run.deck.main; if (m.length <= MAIN) return false; const i = m.indexOf(String(id)); if (i < 0) return false; m.splice(i, 1); save(run); return true; }
-export function swapSide(run, inId, outId) { const s = run.side.indexOf(String(inId)), m = run.deck.main.indexOf(String(outId)); if (s < 0 || m < 0) return false; run.side[s] = String(outId); run.deck.main[m] = String(inId); save(run); return true; }
+export function removeCard(run, id) { const m = run.deck.main; if (m.length <= MAIN) return false; const i = m.findIndex(x => String(x) === String(id)); if (i < 0) return false; m.splice(i, 1); save(run); return true; }
+export function swapSide(run, inId, outId) { const s = run.side.indexOf(String(inId)), m = run.deck.main.findIndex(x => String(x) === String(outId)); if (s < 0 || m < 0) return false; run.side[s] = String(outId); run.deck.main[m] = String(inId); save(run); return true; }
+
+/* ---------- Arcade revamp (v1.96; spec gauntlet-gameplay.md section 5, Zack approved 2026-12-13) ----------
+   The shared contract between the Arcade screens (duel-simulator, js/gauntlet-arcade.js) and the duel side (sim-builder: using power-ups,
+   curses at duel start, curse badges on the map and the duel intro, Ticket magnet, Power cards past the banlist).
+   run.coins: Arcade Coins. Games pay them, only the Prize Counter takes them, gone at run end, never bought with Tickets.
+   run.bag: power-up counts { peek, head, short, lp, mull, magnet }. One of each kind may be used per duel.
+   run.curses: curses on the NEXT duel only (cleared when that duel ends), from CURSES. A curse can stack once per kind.
+   run.power: card ids that skip the banlist (bought at the Prize Counter or aged from an Ultra Rare by the Time Wizard).
+   run.streak: the Arcade streak guard, + wins / - losses in a row across every Arcade game. */
+export const POWERUPS = { peek: { t: 'Peek', s: "See your opponent's hand all duel", c: 150, i: 'eye' }, head: { t: 'Head start', s: 'Open with 6 cards', c: 120, i: 'layers' },
+  short: { t: 'Short hand', s: 'Your opponent opens with 4', c: 150, i: 'layers' }, lp: { t: '+1000 LP', s: 'Start your next duel with 9000', c: 80, i: 'heart' },
+  mull: { t: 'Mulligan', s: 'Redraw your opening hand once', c: 60, i: 'rotate' }, magnet: { t: 'Ticket magnet', s: 'Your next win pays double Tickets', c: 100, i: 'magnet' } };
+export const CURSES = { opplp: { t: 'Opponent starts with +1000 LP', s: '+1000 LP' }, opp6: { t: 'Opponent opens with 6', s: '6 cards' },
+  me4: { t: 'You open with 4', s: '4 cards' }, theypeek: { t: 'Opponent sees your hand', s: 'They peek' } };
+export const POWER_COST = 300;
+export const coins = run => run.coins || 0;
+export function addCoins(run, n) { run.coins = Math.max(0, coins(run) + n); save(run); return run.coins; }
+export function spendCoins(run, n) { if (coins(run) < n) return false; run.coins -= n; save(run); return true; }
+export function addPowerup(run, k, n = 1) { const b = run.bag = run.bag || {}; b[k] = Math.max(0, (b[k] || 0) + n); if (!b[k]) delete b[k]; save(run); return b[k] || 0; }
+export function addCurse(run, k) { const c = run.curses = run.curses || []; if (!c.includes(k)) c.push(k); save(run); }
+export function clearCurses(run) { run.curses = []; save(run); }
+export function addPower(run, id) { const p = run.power = run.power || []; if (!p.includes(String(id))) p.push(String(id)); save(run); }
+export const isPower = (run, id) => !!(run && run.power && run.power.includes(String(id)));
+/* streak guard (Zack: "not win, lose, win, lose", but no long wipeouts): after 4 losses in a row the next play can't lose, after 4 wins it can't win */
+export const guard = run => { const s = run.streak || 0; return s <= -4 ? 'win' : s >= 4 ? 'lose' : null; };
+export function streakAdd(run, won) { const s = run.streak || 0; run.streak = won ? Math.max(0, s) + 1 : Math.min(0, s) - 1; save(run); }
