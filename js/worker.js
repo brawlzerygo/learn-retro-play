@@ -312,7 +312,7 @@ const MISTAKE = 900;          // a clear mistake costs at least about one card's
  lpp [you, cpu] starting LP, hand0 [you, cpu] opening hand size, peek [you see theirs, they see yours], shuf [your mulligans, 0],
  mull: you may redraw your opening hand once (the computer waits until you answer 'keep' or 'mulligan'). */
 const twistCfg = s => ({ ...(s && s.lpp ? { lpp: s.lpp } : {}), ...(s && s.hand0 ? { hand0: s.hand0 } : {}), ...(s && s.peek ? { peek: s.peek } : {}), ...(s && s.shuf ? { shuf: s.shuf } : {}) });
-let mullWait = false;
+let mullWait = false, syncKick = -1;   // syncKick: the spot a 'sync' last restarted the computer at (R-1771)
 let lite = false, noReview = false, frozen = false, showCpu = false;   // showCpu: Practice's Show hand switch, the computer's hand face up
    // frozen: Practice setup's live preview, the computer's seat never plays            // phones: the review runs in slower, smaller steps so it never keeps the processor busy (Zack, 2026-11-25: the phone ran hot)
 let pending = [], reviewed = [], turnLog = new Map(), curve = [], acts0 = 0, reviewBusy = false;
@@ -713,6 +713,13 @@ function handle(m) {
       // Pay the cost first, then pick the zone (a player's ask, Dec 3): does this play ask you to pick a card (a cost) before it lands?
       let cost = false; try { if (g && g.prompt && g.prompt.p === 0) { const h = E.clone(g); h.hooks = null; E.act(h, m.keys); cost = !!(h.prompt && h.prompt.p === 0 && h.prompt.type === 'pick'); } } catch (e) { cost = false; }
       postMessage({ type: 'costpeek', id: m.id, cost });
+    } else if (m.type === 'sync') {
+      /* a lost choice (R-1771, 2026-12-14): the screen said "The computer is playing…" with nothing queued, while the duel was waiting on
+         you (Future Fusion's Standby Phase activation, Respond?). The game asks here when it has had no choice and no update for a while:
+         a choice of yours is sent again; a computer's choice nobody answered is played now (once per spot, so a failing one can't loop) */
+      if (!g || rp || frozen || mullWait || g.winner != null || !g.prompt) return;
+      if (g.prompt.p === 0) { const vw = view(); self.postMessage({ type: 'sync', view: vw, prompt: promptFor0(), undo: canUndo(), endWin: !!endWinOk(), toks: tokenDefs(vw, []) }); return; }
+      if (syncKick !== g.history.length) { syncKick = g.history.length; runComputer(); }
     } else if (m.type === 'hint') {
       // the play Tournament would make here, and why it beats the next best. AI.best is the same decision path as the computer's own
       // (must-do plays, the lookahead, the last checks; only slips and noise left out), so every rule the computer learns reaches the

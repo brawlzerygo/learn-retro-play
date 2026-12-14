@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=797&b=1797224743';
-import { xpRank } from './xp.js?v=797&b=1797224743';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=797&b=1797224743';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=798';
+import { xpRank } from './xp.js?v=798';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=798';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -472,6 +472,7 @@ function clockNow() { const c = HUD.c; if (!c) return null; const to = clockPaus
   return { bank, win, turnSeat: ts }; }
 function clockTick() { const el = HUD.el, c = clockNow(); if (!el || !el.isConnected || !c) return;
   for (const k of el.querySelectorAll('[data-clk]')) { const i = +k.dataset.clk, t = k.querySelector('.o-ct'); if (t) t.textContent = mmss(c.bank[i]); k.classList.toggle('o-low', c.turnSeat === i && c.bank[i] <= 30); }
+  const w = el.querySelector('.o-winr'); if (w) w.style.display = c.win > 0 ? '' : 'none';
   const r = el.querySelector('.o-winr .o-cdr'); if (r && c.win != null) { r.style.setProperty('--p', (c.win / (HUD.winMax || c.win || 1)).toFixed(3)); const b = r.querySelector('b'); if (b) b.textContent = Math.ceil(c.win); } }
 // a player's level after their name on the online duel bars (Discord asks, 2026-12-13: "Show my lvl and opponent lvl while dueling"); nothing when a seat sent none (old client)
 const lvTag = (p, fs) => p && p.level ? `<span class="mono" style="flex:none;font-size:${fs}px;font-weight:400;color:#d9c8b0">Lv ${esc(p.level)}</span>` : '';
@@ -481,8 +482,11 @@ function hudH(M) {
   const [a, b] = hudPlayers(), c = clockNow() || { bank: [300, 300], turnSeat: null }, y = you(), myOn = c.turnSeat === y, thOn = c.turnSeat === 1 - y;   // room seats: the game's wrapper (onlineWire) turns the clock back to them
   const ck = (i, on) => `<span class="clk ${on ? 'on' : ''}${on && c.bank[i] <= 30 ? ' low' : ''}" data-clk="${i}">${lu('clock', '')}<span class="ct">${mmss(c.bank[i])}</span></span>`;
   const myT = ck(y, myOn), thT = ck(1 - y, thOn), lpA = esc(HUD.lp[0]), lpB = esc(HUD.lp[1]);
-  const ring = c.win != null ? (M ? `<div class="ov winr" style="left:23px;top:calc(var(--sat,10px) + 178px)"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:36px"><b style="font-size:13px">${Math.ceil(c.win)}</b></div></div>`
-    : `<div class="ov winr" style="left:620px;top:108px"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:40px"><b style="font-size:14px">${Math.ceil(c.win)}</b></div></div>`) : '';
+  // the response window's free time, labelled with whose window it is and drawn above the prompt (a Discord report, 2026-12-14: the
+  // responder couldn't see that the countdown was theirs); once it runs out the player's own clock (the bar's clock) takes over, so it hides
+  const wlab = `<i style="display:block;margin-top:4px;font:600 ${M ? 11 : 13}px 'Space Grotesk';font-style:normal;color:#f3ead9;text-align:center;white-space:nowrap;text-shadow:0 1px 3px #000">${c.turnSeat === y ? 'Your response' : 'Opponent deciding'}</i>`;
+  const ring = c.win > 0 ? (M ? `<div class="ov winr" style="z-index:4;left:23px;top:calc(var(--sat,10px) + 178px)"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:36px"><b style="font-size:13px">${Math.ceil(c.win)}</b></div>${wlab}</div>`
+    : `<div class="ov winr" style="z-index:4;left:620px;top:108px"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:40px"><b style="font-size:14px">${Math.ceil(c.win)}</b></div>${wlab}</div>`) : '';
   const bub = HUD.bub ? (HUD.bub.mine ? (M ? `<div class="ov" style="left:13px;bottom:calc(var(--sab,10px) + 60px)"><span class="bub">${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="left:40px;top:880px"><span class="bub" style="font-size:15px">${esc(HUD.bub.t)}</span></div>`)
     : (M ? `<div class="ov" style="right:12px;top:calc(var(--sat,10px) + 84px)"><span class="bub">${nm(b)}: ${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="right:40px;top:160px"><span class="bub" style="font-size:15px">${nm(b)}: ${esc(HUD.bub.t)}</span></div>`)) : '';
   const chips = HUD.chips ? (M ? `<div class="ov" style="left:12px;right:12px;bottom:calc(var(--sab,10px) + 290px);display:flex;gap:6px;justify-content:center">${PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:13.5px;padding:0 9px">${t}</button>`).join('')}</div>`
