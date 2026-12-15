@@ -269,3 +269,4 @@ html.m.sk #stage.m.mmbar #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px
 #stage .onx .o-rt:has(>.o-wide){gap:6px 10px}
 #stage .onx .o-rt:has(>.o-wide)>*{min-height:44px;padding-top:4px;padding-bottom:4px}   /* five rules in three rows still fit a 390x844 phone without scrolling */
 #stage .onx .o-wz .o-rrow{padding:2px 0}   /* computers: five rule rows stay clear of the Ready key */
+#stage > #mmOv.mmduel{background:rgba(14,9,5,.9);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:60}#stage > #mmOv.mmduel > .o-bg{display:none}   /* Match found over a duel: the board dimmed behind it (I-1743) */

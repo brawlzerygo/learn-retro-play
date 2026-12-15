@@ -412,3 +412,9 @@ html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:fixed!important;
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns .gb{height:44px!important}
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns :is(.gb.pri,#resShare,#resDl){height:52px!important}
 html:where(.skdark).m.sk #stage.m #s-results#s-results.skd2 .res-btns{background:#1c140f!important;border-color:#4a3c31!important}
+/* Hotfix v803 (Zack, 2026-12-15: "All post duel buttons gone"): on an iPhone a fixed tile inside the scrolling results screen is clipped to that
+   screen's box, so once the screen stopped at the tile's top edge (v802) the tile was cut away entirely. The screen runs full height again and
+   the tile sits in its own flow, stuck to the bottom (sticky, solid), so it can never fall outside the box that draws it. */
+html.m.sk #stage.m #s-results#s-results.skd2{bottom:0!important;padding-bottom:0!important}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:sticky!important;bottom:0!important;left:auto!important;right:auto!important;top:auto!important;order:99!important;flex:none!important;margin:auto -16px 0!important;z-index:9}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns::after{content:'';position:absolute;left:0;right:0;top:-2px;height:20px;background:#16110e;z-index:-1}
