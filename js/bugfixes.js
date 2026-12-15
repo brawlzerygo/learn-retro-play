@@ -6,6 +6,12 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Profile', 'Recent duels'], group: 'Screens', bug: 'On phones, the Recent duels list wrapped names onto three lines, the Rapid Retro tag sat on the deck name and the replay keys ran off the edge.', fix: 'Each duel is one tidy row: result, your deck vs the opponent, the date and the replay keys.' },
+      { cards: ['Pop-ups'], group: 'Screens', bug: 'On phones, some pop-ups like Report a problem stuttered as they slid up.', fix: 'Every pop-up now slides up and down smoothly.' },
+      { cards: ['Smart responses'], group: 'Duels', bug: 'On phones, with two kinds of muted cards the muted strip at the top squeezed two rows into one, cutting off the text under the opponent\'s hand.', fix: 'Phones now show one row naming the muted cards, and Ask again turns them all back on.' },
+      { cards: ['Collection'], group: 'Screens', bug: 'On phones, the details panel at the bottom of each Collection page could not be swiped down, so it covered part of the shelves.', fix: 'Swipe it down to tuck it away; tap it or any item to bring it back.' },
+      { cards: ['Pyramid Turtle', 'Manticore of Darkness'], group: 'Screens', bug: 'On phones, picking a card from a long list (like a Pyramid Turtle summon) pushed the Confirm button off the bottom of the screen.', fix: 'The card list now scrolls on its own and Confirm always stays on screen.' },
+      { cards: ['Results screen'], group: 'Screens', bug: 'On phones, the results screen buttons were uneven: Invite a friend was cut off and Rewind sat alone on its own row.', fix: 'They now sit in three even rows.' },
       { cards: ['Manticore of Darkness'], group: 'Cards', bug: 'When it was discarded for hand size, its effect didn\'t activate.', fix: 'It can now be used in the End Phase.' },
       { cards: ['Ranks', 'Weekly titles'], group: 'Ranks', bug: 'A player who placed on last week\'s leaderboard but had not dueled since the reset saw those titles still locked.', fix: 'Opening your profile now gives you last week\'s titles right away.' },
       { cards: ['Online duels', 'Clock'], group: 'Online', bug: 'The countdown in a response window had no label, so the player who was asked to respond could not tell it was theirs.', fix: 'It now says Your response or Opponent deciding, sits above the prompt, and hides once your own clock takes over.' },
@@ -16,6 +22,10 @@ export const BUGFIXES = [
       { cards: ['Report a problem'], group: 'Screens', bug: 'In Light mode, parts of the Report a problem form had dark text on dark boxes.', fix: 'The form is easy to read again.' },
       { cards: ['Best of 3'], group: 'Matches', bug: 'After a best of 3 was won 2-0, the results screen said game 3 was next.', fix: 'It now says the match is over.' },
       { cards: ['Replays', 'Report a problem'], group: 'Replays', bug: 'There was no way to report a problem from a replay.', fix: 'Your own replays now have Report a problem, with the duel attached.' },
+      { cards: ['Phase button'], bug: 'A quick second tap on the phase button right after entering the Battle Phase ended it before you could attack.', fix: 'The button ignores a double tap.' },
+      { cards: ['Duel table'], bug: 'On some phones the board could flash and the duel close when the phone ran low on memory.', fix: 'The board rebuilds itself and the duel carries on.' },
+      { cards: ['Starting a duel'], bug: 'On a few iPhones a duel could fail to start with no clear message.', fix: 'Clearer message on what to do, and better error details for us.' },
+      { cards: ['Online duel menu'], group: 'Online', bug: 'A stray } showed after Ask to rewind.', fix: 'Removed.' },
       { cards: ['Wave-Motion Cannon'], bug: 'The damage number on the card could climb far too high (like 116000) while the CPU was thinking.', fix: 'It now counts only your real Standby Phases; the damage dealt was always right.' },
       { cards: ['Crystal Seer'], bug: 'The card it added from the Deck was shown to the opponent and named in the log.', fix: 'The added card now stays hidden, as ruled.' },
       { cards: ['Mystic Swordsman LV2'], bug: 'After destroying a face-down monster with its effect, the game said it found no valid card, as if it tried to level up.', fix: 'That message no longer shows; it still only levels up after a battle win, as ruled.' },
