@@ -413,6 +413,10 @@ const TIMED = { 'Swords of Revealing Light': [3, 'oppEnd'], "Nightmare's Steelca
  activated. Its script keeps that count in the core's turn counter, which no query shows, so the same count is kept here.
  c.dmgNow is what it would deal if sent now (0 the turn it is activated). Only for the card badge; no rule reads it. */
 const CHARGE = { 'Wave-Motion Cannon': 1000 };
+/* searches whose added card stays hidden from the opponent, by ruling: Crystal Seer ("The cards aren't revealed to your opponent";
+ R-1036 on the old engine, back on YGOPro as R-1763, 2026-12-14). The log can't name it, and the move is marked hidden for the screen */
+const HIDDEN_ADD = new Set(['Crystal Seer']);
+const hiddenAdd = g => !!(g.solving && g.solving.L && g.solving.L.c && HIDDEN_ADD.has(E.name(g.solving.L.c)));
 function timers(g, tick) {
   for (const P of g.p) for (const c of [...P.m, ...P.st, P.fz]) { if (!c) continue; const T = TIMED[E.name(c)];
     const CH = CHARGE[E.name(c)];
@@ -470,6 +474,10 @@ function couldTake(pile, what) {
 function noFind(g, L) {
   if (!g.cfg || !g.cfg.nofind || !g.solving || g.solving.L !== L || L.negated || !L.c) return;   // only when the game asks for it (cfg.nofind): saved duels replay unchanged
   const s = searchFrom(L.c); if (!s || g.solving.out.has(s.from + L.p)) return;
+  /* the effect resolving isn't the clause's Special Summon: Mystic Swordsman LV2's destroy (category destroy only) read as its "Special Summon
+     ... from your hand or Deck" level-up, logged "found no valid card" and paused on Fail to find, which looked like the level-up firing off
+     a monster it destroyed by its own effect (a player's report R-1797, 2026-12-14). Guard NF13 in tests/nofind.mjs. */
+  if (L.cat != null && L.cat !== 0 && /special summon/i.test(s.what) && !(L.cat & 0x200)) return;
   /* "from your Deck or Graveyard" (Emblem of Dragon Destroyer): a card taken from the other place is a hit too. Picking Buster Blader from the GY
      read as an empty Deck search, paused on "found no valid card in your Deck" and the player was stuck (a Discord report, 2026-12-13).
      Guard NF12 in tests/nofind.mjs. */
@@ -666,7 +674,8 @@ function apply(g, m) {
       else c.zone = 'gone';
       const reason = m.reason & R.DRAW ? 'draw' : m.reason & R.DISCARD ? 'discard' : m.reason & R.COST ? 'cost' : m.reason & R.BATTLE ? 'battle' : m.reason & R.EFFECT ? 'effect' : m.reason & R.SUMMON ? 'summon' : null;
       if (g.solving && (fz === 'deck' || fz === 'gy' || fz === 'extra') && (m.reason & R.DRAW) === 0) g.solving.out.add(fz + seatOf(g, from.controller));
-      ev(g, { type: 'move', c, from: fz, to: tz, reason, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE), wasField, snap, prevCtrl });
+      const hid = fz === 'deck' && tz === 'hand' && hiddenAdd(g);
+      ev(g, { type: 'move', c, from: fz, to: tz, reason, hidden: hid, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE), wasField, snap, prevCtrl });
       g.mvN = (g.mvN || 0) + 1; if (g.mv) { const pv = g.mv[c.u]; g.mv[c.u] = { n: g.mvN, turn: g.turnNo, from: fz, to: tz, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE), flipN: pv && pv.turn === g.turnNo ? (pv.flip ? pv.n : pv.flipN) : undefined }; }
       if (!(m.reason & R.DRAW)) fx(g, { k: 'move', c: pref(c, prevCtrl, snap ? snap.faceUp : true), toP: tz ? seatOf(g, to.controller) : null, from: fz, to: tz, destroyed: !!(m.reason & R.DESTROY), cost: !!(m.reason & R.COST) });
       /* Dragons discarded or Tributed from the hand or field this turn, per player, counted the way Super Rejuvenation's script
@@ -678,7 +687,7 @@ function apply(g, m) {
       if (wasField && !tz && fz === 'm') log(g, `${E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : 'left the field'}.`);
       else if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${['hand', 'deck', 'extra'].includes(tz) && !(snap && snap.faceUp) ? (fz === 'm' ? 'A face-down monster' : 'A Set card') : E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
       else if (fz === 'hand' && tz === 'gy' && m.reason & R.DISCARD) log(g, `${PN(g, prevCtrl)} discarded ${E.name(c)}.`);
-      else if ((fz === 'deck' || fz === 'gy' || fz === 'ban') && tz === 'hand') log(g, `${PN(g, c.ctrl)} added ${E.name(c)} to the hand.`);
+      else if ((fz === 'deck' || fz === 'gy' || fz === 'ban') && tz === 'hand') log(g, hid ? `${PN(g, c.ctrl)} added a card from the Deck to the hand.` : `${PN(g, c.ctrl)} added ${E.name(c)} to the hand.`);
       else if (fz === 'hand' && tz === 'deck') log(g, `${PN(g, prevCtrl)} returned ${snap && snap.faceUp || g.revealed && g.revealed.has(c) ? E.name(c) : 'a card'} to the Deck.`);
       else if (fz === 'hand' && (tz === 'gy' || tz === 'ban')) log(g, `${PN(g, prevCtrl)} ${tz === 'gy' ? 'sent' : 'banished'} ${E.name(c)}${tz === 'gy' ? ' to the GY' : ''} from the hand.`);
       else if (fz === 'deck' && (tz === 'gy' || tz === 'ban')) log(g, `${E.name(c)} was ${tz === 'gy' ? 'sent from the Deck to the GY' : 'banished from the Deck'}.`);
@@ -1142,7 +1151,9 @@ E.act = function (g, keys, pz) {
 };
 
 /* ---------- copies ---------- */
-const cloneCard = c => c && ({ ...c, ctr: c.ctr ? { ...c.ctr } : undefined, tl: c.tl ? { ...c.tl } : undefined }); // tl is counted down in place: a copy gets its own
+// tl and chg are counted in place: a copy gets its own. chg (Wave-Motion Cannon's damage badge) was shared, so every computer lookahead
+// through the player's Standby Phase added 1000 to the real card: the badge read 116000 (a player's report R-1804, 2026-12-14). Guard in goat-reports.mjs
+const cloneCard = c => c && ({ ...c, ctr: c.ctr ? { ...c.ctr } : undefined, tl: c.tl ? { ...c.tl } : undefined, chg: c.chg ? { ...c.chg } : undefined });
 E.clone = function (g) {
   if (ACTIVE === g && g.dirty) save(g);
   const map = new Map(); const cc = c => { if (!c) return c; if (!map.has(c)) map.set(c, cloneCard(c)); return map.get(c); };
@@ -1393,6 +1404,11 @@ E.why = function (g, p, u, opts = {}) {
     // to the GY'): say that when you control none (a player's report, R-1350, 2026-12-07: the rules check said nothing was stopping it)
     { const sm = txt.match(/send this card and (\d+|a|one|two) face-up ([A-Z][a-z]+(?:-Warrior)?)(?:-Type)? monsters? you control to the (?:GY|Graveyard)/);
       if (sm) { const need = NUM(sm[1]), have = mine.filter(x => x.pos !== 'set' && ((D(x) || {}).r || '') === sm[2]).length; if (have < need) add('cost_cant_pay', null, { what: 'monster', race: sm[2], need, have }); } }
+    /* a cost that sends this card to the GY while Macro Cosmos or Banisher of the Radiance is face-up: the card would be banished instead, so the
+     cost can't be paid (rulings: "This effect can't activate while Macro Cosmos is active, since you can't pay the cost"). A player's report
+     R-1796, 2026-12-14: Wave-Motion Cannon under 2 Banishers of the Radiance, and the rules check said nothing was stopping it */
+    if (a === 'act' && /\bsend this (?:face-up )?card(?: on the field)? to the (?:GY|Graveyard)/i.test(txt)) { const h = g.p.flatMap(Q => [...Q.m, ...Q.st, Q.fz]).find(x => x && x.pos !== 'set' && /^(?:Macro Cosmos|Banisher of the Radiance)$/.test(E.name(x)));
+      if (h) add('cost_cant_pay', { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, { what: 'to_gy' }); }
     if (R.length) return R;
     // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
     // Book of Life under Kycoo listed the opponent's field monsters as 'not the right kind')

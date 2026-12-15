@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=798&b=1797290900';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=798&b=1797290900';
-import * as S from './sfx.js?v=798&b=1797290900';
-import * as FX from './fx.js?v=798&b=1797290900';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=798&b=1797290900';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=798&b=1797290900';
+import { Table } from './table.js?v=799';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=799';
+import * as S from './sfx.js?v=799';
+import * as FX from './fx.js?v=799';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=799';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=799';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=798&b=1797290900';
-import { paintMenuBg } from './menubg.js?v=798&b=1797290900';
-import { initAccount, account as ACCT } from './account.js?v=798&b=1797290900';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=798&b=1797290900';
-import { initFriends } from './friends.js?v=798&b=1797290900';
-import { initCollection } from './collection.js?v=798&b=1797290900';
-import { initKari } from './kari.js?v=798&b=1797290900';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=798&b=1797290900';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=798&b=1797290900';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=798&b=1797290900';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=798&b=1797290900';
-import { initOnline } from './online.js?v=798&b=1797290900';
-import { metaGroup } from './meta.js?v=798&b=1797290900';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=798&b=1797290900';
-import { initGauntlet } from './gauntlet.js?v=798&b=1797290900';
-import * as GRUN from './gauntlet-run.js?v=798&b=1797290900';
-import { initStops, openStop } from './gauntlet-stops.js?v=798&b=1797290900';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=799';
+import { paintMenuBg } from './menubg.js?v=799';
+import { initAccount, account as ACCT } from './account.js?v=799';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=799';
+import { initFriends } from './friends.js?v=799';
+import { initCollection } from './collection.js?v=799';
+import { initKari } from './kari.js?v=799';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=799';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=799';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=799';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=799';
+import { initOnline } from './online.js?v=799';
+import { metaGroup } from './meta.js?v=799';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=799';
+import { initGauntlet } from './gauntlet.js?v=799';
+import * as GRUN from './gauntlet-run.js?v=799';
+import { initStops, openStop } from './gauntlet-stops.js?v=799';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -277,7 +277,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=798&b=1797290900`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=799`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -551,7 +551,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=798&b=1797290900' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=799' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -3849,7 +3849,7 @@ function onlineProblem(f, d, nb) { if (!d || !Array.isArray(d.main)) return 'Pic
   if (p) return !nb && isNB(d.pool) ? `Built with No banlist. ${p} This duel uses the ${fmtName(f)} banlist.` : p;
   return [...d.main, ...(d.extra || [])].some(id => !playable(f, id)) ? "Some cards can't be played yet." : null; }
 function onlineDeck(f, d, nb) { if (!d) return null; const bad = onlineProblem(f, d, nb);
-  return { name: d.name, fmt: f, size: d.main.length, cards: [...new Set([posterId(f, d), ...keyCards(f, d)].map(c => +(c.id || c)))].slice(0, 3),   /* the deck's own picture first, like every other deck picture (a player's Discord report, 2026-12-12) */ problem: bad, src: { name: d.name, main: d.main.map(Number), extra: (d.extra || []).map(Number), side: (d.side || []).map(Number), ...(d.pool ? { pool: d.pool } : {}) } }; }
+  return { name: d.name, ...(d.key ? { key: d.key } : {}) /* the deck itself, not just its name: My decks and a prebuilt list can share one (R-1745) */, fmt: f, size: d.main.length, cards: [...new Set([posterId(f, d), ...keyCards(f, d)].map(c => +(c.id || c)))].slice(0, 3),   /* the deck's own picture first, like every other deck picture (a player's Discord report, 2026-12-12) */ problem: bad, src: { name: d.name, main: d.main.map(Number), extra: (d.extra || []).map(Number), side: (d.side || []).map(Number), ...(d.pool ? { pool: d.pool } : {}) } }; }
 // on the first visit after a crash or a closed tab: offer the duel back (never during a replay or a test board)
 // a tablet that was turned on a menu screen or in the Deck Builder comes back to it (tabletTurn); a duel is handled by resume below
 readyP.then(() => { let t = null; try { t = sessionStorage.getItem('lrplay:turn'); } catch (e) {} if (!t || t === 'duel') return;
@@ -5778,7 +5778,7 @@ function whyWords(w, res) {
     case 'spell_speed': return { t: 'Its Spell Speed is too low to add to this chain.' };
     case 'zones_full': return { t: n.zone === 'spelltrap' ? 'All 5 of your Spell & Trap Zones are full.' : 'All 5 of your Monster Zones are full.' };
     case 'tributes_needed': return { t: `${me}${n.lv ? ` is Level ${n.lv} right now and` : r && r.lv ? ` is Level ${r.lv} and` : ''} needs ${plural(n.need, 'Tribute')}. You have ${plural(n.have || 0, 'monster')} you can Tribute.` };
-    case 'cost_cant_pay': return { t: n.what === 'lp' ? `It costs ${n.need} Life Points and you have ${n.have}.` : n.what === 'discard' ? `It needs ${plural(n.need, 'card')} to discard and you have ${n.have}.` : n.what === 'monster' ? `Its cost sends ${n.need === 1 ? 'a' : n.need} face-up ${n.race} monster${n.need === 1 ? '' : 's'} you control to the Graveyard with it, and you control ${n.have || 'none'}.` : 'You can\'t pay its cost right now.' };
+    case 'cost_cant_pay': return { t: n.what === 'lp' ? `It costs ${n.need} Life Points and you have ${n.have}.` : n.what === 'discard' ? `It needs ${plural(n.need, 'card')} to discard and you have ${n.have}.` : n.what === 'to_gy' ? `${B} banishes every card sent to the Graveyard, so ${me} can't be sent there to pay its cost.` : n.what === 'monster' ? `Its cost sends ${n.need === 1 ? 'a' : n.need} face-up ${n.race} monster${n.need === 1 ? '' : 's'} you control to the Graveyard with it, and you control ${n.have || 'none'}.` : 'You can\'t pay its cost right now.', ...(n.what === 'to_gy' && by ? { by } : {}) };
     case 'field_spell_needed': return { t: 'In Goat it can only be activated while a Field Spell is on the field (the goatformat.com ruling). There is none right now.' };
     case 'deck_short': return { t: `It draws ${plural(n.need, 'card')}, so your Deck needs at least ${n.need}. You have ${n.have}.` };
     case 'gy_each': { const miss = [];
@@ -6967,13 +6967,13 @@ const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 // the review in plain words (Zack, 2026-11-30: the old lines read like engine notes): what you did, in the past tense
 const pastTense = w => { const t = String(w || ''), r = t
   .replace(/^attacking with (.+?) into (.+)$/, 'attacked $2 with $1').replace(/^attacking with (.+?) directly$/, 'attacked directly with $1')
-  .replace(/^Normal Summoning /, 'Normal Summoned ').replace(/^activating /, 'activated ').replace(/^Setting /, 'Set ')
+  .replace(/^Normal Summoning /, 'Normal Summoned ').replace(/^activating /, 'activated ').replace(/^Setting /, 'Set ').replace(/^using /, 'used ')
   .replace(/^ending your turn$/, 'ended your turn').replace(/^ending the Battle Phase$/, 'ended the Battle Phase').replace(/^going to the Battle Phase$/, 'went to the Battle Phase')
   .replace(/^passing$/, 'passed').replace(/^not responding$/, "didn't respond"); return 'You ' + (r === t ? `chose "${t}"` : r); };
 // the review describes what you did ("Normal Summoning X"); a hint says what to do ("Normal Summon X")
 const imperative = w => cap(String(w || '')
   .replace(/^attacking with (.+?) into (.+)$/, 'attack $2 with $1').replace(/^attacking with (.+?) directly$/, 'attack directly with $1')
-  .replace(/^Normal Summoning /, 'Normal Summon ').replace(/^activating /, 'activate ').replace(/^Setting /, 'Set ')
+  .replace(/^Normal Summoning /, 'Normal Summon ').replace(/^activating /, 'activate ').replace(/^Setting /, 'Set ').replace(/^using /, 'use ')
   .replace(/^ending your turn$/, 'end your turn').replace(/^ending the Battle Phase$/, 'end the Battle Phase').replace(/^going to the Battle Phase$/, 'go to the Battle Phase')
   .replace(/^not responding$/, "don't respond").replace(/^passing$/, 'pass'));
 // a hint answers the choice it was asked on; one that arrives after the player moved on (it is worked out in the worker, behind the
@@ -7043,7 +7043,7 @@ function reviewBody(sm) {
   if (t.dealt) wellList.push(`You dealt ${t.dealt} damage in total.`);
   if (cardsUp > 0) wellList.push(`You destroyed ${t.lostTheirs} of the computer's cards and lost ${t.lostMine}: ahead by ${cardsUp} in trades.`);
   const art = id => id != null ? `style="background-image:url(${artUrl(id)})"` : '';
-  const badList = sm.mistakes.map(x => `<div class="revpair"><i class="was" ${art(x.didId)}></i><em>→</em><i ${art(x.betterId)}></i></div><div><span class="t">Turn ${x.turn}</span>${esc(pastTense(x.did))}. Better: <strong>${esc(imperative(x.better))}</strong>${x.why && x.why.length ? `, because ${esc(x.why.join(' and '))}` : ''}.</div>`);
+  const badList = sm.mistakes.map(x => `<div class="revpair"><i class="was" ${art(x.didId)}></i><em>→</em><i ${art(x.betterId)}></i></div><div><span class="t">Turn ${x.turn}</span>${esc(x.when ? cap(x.when) + ', ' + pastTense(x.did).replace(/^You /, 'you ') : pastTense(x.did))}. Better: <strong>${esc(imperative(x.better))}</strong>${x.why && x.why.length ? `, because ${esc(x.why.join(' and '))}` : ''}.</div>`);
   if (cardsUp < 0) badList.push(`You lost ${t.lostMine} cards to the computer's ${t.lostTheirs}: it won the trades by ${-cardsUp}.`);
   // the advantage line: above the middle is your advantage
   const cv = sm.curve || []; let svg = '';
@@ -7431,6 +7431,20 @@ function spMenu(o) {
     o.set(pr); S.play('select'); toast(pr.length === t ? `Plan applied: ${pl.name}` : `Plan applied: ${pr.length} of ${t} swaps. The other cards are no longer in this deck.`);
   };
 }
+/* Extra Deck siding (a player's report R-1746, 2026-12-14: "there is no way to swap extra deck cards... it swapped a main deck card"): both
+   siding screens list the Extra/Fusion Deck under the Main Deck. A picked Main Deck card swaps with a picked Side Deck card for the Main Deck,
+   and a picked Extra Deck card with a picked Extra Deck monster from the Side Deck, so an Extra Deck monster never lands in the Main Deck.
+   deck = Main then Extra in one list (a pair is [index in deck, index in side]); ML = the Main Deck's size. */
+const sdX = (f, id) => isExtraK(rec(f, id));
+function sdPairUp(f, deck, side, selM, selS) {
+  const dm = selM.filter(i => !sdX(f, deck[i])), dx = selM.filter(i => sdX(f, deck[i])), sm = selS.filter(i => !sdX(f, side[i])), sx = selS.filter(i => sdX(f, side[i]));
+  return selM.length && dm.length === sm.length && dx.length === sx.length ? [...dm.map((i, k) => [i, sm[k]]), ...dx.map((i, k) => [i, sx[k]])] : null; }
+function sdHint(f, deck, side, selM, selS, xOk) {
+  if (!selM.length && !selS.length) return ''; const xl = xlName(f), sx = selS.filter(i => sdX(f, side[i])).length;
+  if (sx && !xOk) return `This room can't swap ${xl} Deck cards yet`;
+  if (selM.length !== selS.length) return 'Pick the same number from each';
+  return sdPairUp(f, deck, side, selM, selS) ? '' : `${xl} Deck monsters swap only with ${xl} Deck cards`; }
+const sdCount = (f, deck, ML, selM) => deck.length > ML && selM.some(i => i >= ML) ? `out of Main/${xlName(f)}` : 'out of Main';
 // between games: the computer sides (AI.side in the duel host), then you side and the loser picks who goes first
 let sideTok = 0;
 async function sideScreen() {
@@ -7445,28 +7459,28 @@ async function sideScreen() {
   if (tok !== sideTok || MATCH !== M || live(M)) return;   // another siding screen took over, or the next game already started
   if (cs && cs.main && cs.main.length === M.cpu.main.length) { M.cpu.main = cs.main; M.cpu.side = cs.side; }
   try { localStorage.setItem(RESUME_K, JSON.stringify({ kind: 'side', at: Date.now(), v: NOTES[0].v, fmt: M.fmt, you: M.you, cpu: M.cpu, match: M })); } catch (e) {}
-  const f = M.fmt, main = M.you.main.map(String), side = (M.you.side || []).map(String);
+  const f = M.fmt, main = M.you.main.map(String), side = (M.you.side || []).map(String), extra = (M.you.extra || []).map(String), ML = main.length, deck = [...main, ...extra];
   /* siding (a player's ask with videos, 2026-12-03, Zack: "select multiple cards at a time... highlight 3 cards in your main deck and then 3 cards
      in your side deck... click something like swap"): pick any number of Main Deck cards to take out and the same number of Side Deck cards to
      bring in, then Swap; a swapped card tapped again goes back */
   let goOk = false; let pairs = [], selM = [], selS = [];   // pairs: [main index, side index]; selM/selS: picked, not yet swapped
-  const spo = { k: spKey(f, M.you), main, side, pairs: () => pairs, set: pr => { pairs = pr; selM = []; selS = []; draw(); }, redraw: () => draw(), name: () => 'vs ' + M.cpu.name };   // side plans: named after the computer's deck
+  const spo = { k: spKey(f, M.you), main: deck, side, pairs: () => pairs, set: pr => { pairs = pr; selM = []; selS = []; draw(); }, redraw: () => draw(), name: () => 'vs ' + M.cpu.name };   // side plans: named after the computer's deck
   const youPick = M.lastW !== 0, old = $('#sideScr'); if (old) old.remove();
   const p = document.createElement('div'); p.className = 'pn sidescr'; p.id = 'sideScr'; stage.appendChild(p);
   let firstPick = youPick ? 0 : 1;
-  const rows = (ids, z, slots) => { const n = Math.max(ids.length, slots), out = []; for (let r = 0; r < Math.max(1, Math.ceil(n / 10)); r++) { out.push(`<span class="rn">${(r + 1) * 10}</span>`); for (let i = r * 10; i < r * 10 + 10; i++) {
+  const rows = (ids, z, slots, off = 0) => { const n = Math.max(ids.length, slots), out = []; for (let r = 0; r < Math.max(1, Math.ceil(n / 10)); r++) { out.push(`<span class="rn">${(r + 1) * 10}</span>`); for (let i = r * 10; i < r * 10 + 10; i++) {
       if (i >= n) { out.push('<div class="x gap"></div>'); continue; } if (i >= ids.length) { out.push('<div class="x slot"></div>'); continue; }
       /* a swapped card moves to the other deck on screen, into the spot of the card it replaced (a player's ask, 2026-12-03: "maybe actually
          swap the cards in and out of the main deck visually"); tap it to swap it back */
-      const pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i), on = (z === 'm' ? selM : selS).includes(i), shown = pr ? (z === 'm' ? side[pr[1]] : main[pr[0]]) : ids[i];
-      out.push(`<div class="x${pr ? (z === 'm' ? ' sin' : ' sout') : ''}${on ? ' on' : ''}" data-z="${z}" data-i="${i}"${pr ? ` title="${z === 'm' ? 'Swapped in from your Side Deck' : 'Swapped out of your Main Deck'}. ${TOUCH ? 'Tap' : 'Click'} to swap it back."` : ''}><img alt="" src="${artUrl(shown)}"></div>`); } }
+      const j = i + off, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === j), on = (z === 'm' ? selM : selS).includes(j), shown = pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : ids[i];
+      out.push(`<div class="x${pr ? (z === 'm' ? ' sin' : ' sout') : ''}${on ? ' on' : ''}" data-z="${z}" data-i="${j}"${pr ? ` title="${z === 'm' ? 'Swapped in from your Side Deck' : 'Swapped out of your Main Deck'}. ${TOUCH ? 'Tap' : 'Click'} to swap it back."` : ''}><img alt="" src="${artUrl(shown)}"></div>`); } }
     return `<div class="r10">${out.join('')}</div>`; };
-  const draw = () => {
+  const draw = () => { const pu = sdPairUp(f, deck, side, selM, selS), pm = pairs.filter(q => q[0] < ML).length, px = pairs.length - pm;
     const lostTxt = M.lastW === 0 ? 'The computer lost the last game, so it picks: it goes first.' : M.lastW === 1 ? `You lost game ${M.game - 1}, so you pick` : 'That game was a draw, so you pick';
     p.innerHTML = `<div class="sh"><h2 class="disp">Game ${M.game} · Side your deck</h2><div class="sc"><b>You ${M.score[0]}</b> – <b>${M.score[1]}</b> Computer · ${esc(M.cpu.name)}</div>
-      <p class="mute">${side.length ? `${TOUCH ? 'Tap' : 'Click'} the Main Deck cards to take out and the same number of Side Deck cards to bring in, then Swap. Your Main Deck stays at ${main.length}. Swapped cards move to the other deck; ${TOUCH ? 'tap' : 'click'} one to swap it back.` : 'This deck has no Side Deck. Add one in the Deck Builder or the deck list for your next match.'}</p></div>
-      ${side.length ? `<div class="swbar"><span class="swc"><b class="o">${selM.length}</b> out of Main <i>·</i> <b class="n">${selS.length}</b> in from Side</span><span class="swh">${selM.length !== selS.length && (selM.length || selS.length) ? 'Pick the same number from each' : ''}</span>${spBtns(spo.k, pairs.length)}<button class="gb sm" data-reset ${pairs.length ? '' : 'disabled'} title="Put every swapped card back">Reset deck<span class="shine"></span></button><button class="gb sm" data-clr ${selM.length || selS.length ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb sm pri" data-swap ${selM.length && selM.length === selS.length ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg>Swap${selM.length && selM.length === selS.length ? ' ' + selM.length : ''}${TOUCH ? '' : '<kbd>Space</kbd>'}<span class="shine"></span></button></div>` : ''}
-      <div class="sb"><div class="col"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${pairs.length ? `${pairs.length} swapped in` : ''}</i></div>${rows(main, 'm', main.length)}</div>
+      <p class="mute">${side.length ? `${TOUCH ? 'Tap' : 'Click'} the Main Deck cards to take out and the same number of Side Deck cards to bring in, then Swap. Your Main Deck stays at ${main.length}.${extra.length ? ` ${xlName(f)} Deck cards swap with ${xlName(f)} Deck monsters from your Side Deck.` : ''} Swapped cards move to the other deck; ${TOUCH ? 'tap' : 'click'} one to swap it back.` : 'This deck has no Side Deck. Add one in the Deck Builder or the deck list for your next match.'}</p></div>
+      ${side.length ? `<div class="swbar"><span class="swc"><b class="o">${selM.length}</b> ${sdCount(f, deck, ML, selM)} <i>·</i> <b class="n">${selS.length}</b> in from Side</span><span class="swh">${sdHint(f, deck, side, selM, selS, true)}</span>${spBtns(spo.k, pairs.length)}<button class="gb sm" data-reset ${pairs.length ? '' : 'disabled'} title="Put every swapped card back">Reset deck<span class="shine"></span></button><button class="gb sm" data-clr ${selM.length || selS.length ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb sm pri" data-swap ${pu ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg>Swap${pu ? ' ' + pu.length : ''}${TOUCH ? '' : '<kbd>Space</kbd>'}<span class="shine"></span></button></div>` : ''}
+      <div class="sb"><div class="col"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${pm ? `${pm} swapped in` : ''}</i></div>${rows(main, 'm', main.length)}${extra.length ? `<div class="dsec"><span class="dsl">${xlName(f)} Deck · ${extra.length}</span><i>${px ? `${px} swapped in` : ''}</i></div>${rows(extra, 'm', extra.length, ML)}` : ''}</div>
       ${side.length ? `<div class="col"><div class="dsec"><span class="dsl">Side Deck · ${side.length}</span><i>${pairs.length ? `${pairs.length} swapped out` : ''}</i></div>${rows(side, 's', 15)}</div>` : ''}</div>
       <div class="sf"><span class="who">${lostTxt}</span>${youPick ? `<div class="kswitch"><button data-fp="0" class="${firstPick === 0 ? 'on' : ''}">Go first</button><button data-fp="1" class="${firstPick === 1 ? 'on' : ''}">Go second</button></div>` : ''}
       <button class="gb" data-opp title="The computer's Main and ${xlName(f)} Deck"><svg><use href="#i-list"/></svg>Their deck<span class="shine"></span></button><button class="gb pri" data-go${MOBILE ? '' : ' style="margin-left:0"'}><svg><use href="#i-swords"/></svg>Start game ${M.game}<span class="shine"></span></button></div>`;
@@ -7486,19 +7500,19 @@ async function sideScreen() {
     if (e.target.closest('[data-opp]')) { const c0 = M.cpu0 || M.cpu; return deckList(f, { name: M.cpu.name, main: c0.main, extra: c0.extra || [], side: [] }, "The computer's deck"); }
     if (e.target.closest('[data-clr]')) { selM = []; selS = []; S.play('click'); return draw(); }
     if (e.target.closest('[data-reset]')) { pairs = []; selM = []; selS = []; S.play('click'); return draw(); }   // Reset deck: back to the list you started the match with this game
-    if (e.target.closest('[data-swap]')) { if (!selM.length || selM.length !== selS.length) return; for (let k = 0; k < selM.length; k++) pairs.push([selM[k], selS[k]]); selM = []; selS = []; S.play('select'); return draw(); }
+    if (e.target.closest('[data-swap]')) { const pu = sdPairUp(f, deck, side, selM, selS); if (!pu) return; pairs.push(...pu); selM = []; selS = []; S.play('select'); return draw(); }
     if (e.target.closest('[data-go]')) {   // confirm first (a player's ask, 2026-12-09: "a confirmation... closed by spacebar... especially if cards are selected but not swapped")
       if (!goOk) { const pend = selM.length + selS.length, n = pairs.length;
         const q = pend ? `You picked ${pend} card${pend === 1 ? '' : 's'} but didn't swap ${pend === 1 ? 'it' : 'them'}. Start game ${M.game} anyway? Picked cards stay where they are. Press Space to start.`
           : `Done siding? ${n ? `${n} card${n === 1 ? '' : 's'} swapped` : 'No cards swapped'}. Press Space to start game ${M.game}.`;
         ask(q, `Start game ${M.game}`, 'Keep siding').then(ok => { if (ok && p.isConnected) { goOk = true; p.querySelector('[data-go]').click(); } }); return; }
-      let nm = [...main], ns = [...side]; for (const [mi, si] of pairs) { nm[mi] = side[si]; ns[si] = main[mi]; }
+      const nd = [...deck]; let ns = [...side]; for (const [mi, si] of pairs) { nd[mi] = side[si]; ns[si] = deck[mi]; } let nm = nd.slice(0, ML), nx = nd.slice(ML);
       /* copies of a card sit together, each where that card first appears: a swapped-in card used to keep the slot of the card it replaced, so by
          the next game one Legacy sat bottom right away from its other copies (a Discord report, Dec 11; Zack pressed Start building) */
       const together = ids => { const first = new Map(); ids.forEach((id, i) => { if (!first.has(id)) first.set(id, i); }); return ids.map((id, i) => [id, i]).sort((a, b) => first.get(a[0]) - first.get(b[0]) || a[1] - b[1]).map(x => x[0]); };
-      nm = together(nm); ns = together(ns);
+      nm = together(nm); ns = together(ns); nx = together(nx);
       if (live(M)) { p.remove(); return; }   // this game already started: never start a second one on top of it
-      M.you = { ...M.you, main: nm, side: ns }; p.remove(); S.play('click'); sideTok++; M.started = M.game;
+      M.you = { ...M.you, main: nm, extra: extra.length ? nx : M.you.extra, side: ns }; p.remove(); S.play('click'); sideTok++; M.started = M.game;
       return startDuel(null, { fmt: f, you: M.you, cpu: M.cpu, first: youPick ? firstPick : 1, match: true, ...(M.pr ? { practice: { mg: true } } : {}) }); }
     const t = e.target.closest('[data-z]'); if (!t) return; const z = t.dataset.z, i = +t.dataset.i; S.play('click');
     const pi = pairs.findIndex(q => (z === 'm' ? q[0] : q[1]) === i); if (pi >= 0) { pairs.splice(pi, 1); return draw(); }
@@ -7507,7 +7521,7 @@ async function sideScreen() {
   };
   /* reading a card while siding (Discord #suggestions, Dec 6, Hotfix v735): on computers pointing at a card shows it big with its text on
      the far side of the screen; on phones a tap picks the card to swap, so press and hold opens the card sheet */
-  const idAt = t => { const z = t.dataset.z, i = +t.dataset.i, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i); return pr ? (z === 'm' ? side[pr[1]] : main[pr[0]]) : (z === 'm' ? main : side)[i]; };
+  const idAt = t => { const z = t.dataset.z, i = +t.dataset.i, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i); return pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : (z === 'm' ? deck : side)[i]; };
   if (MOBILE) { let hold = null, ate = false;
     p.addEventListener('contextmenu', e => { const t = e.target.closest('[data-z]'); if (t) { e.preventDefault(); if (!ate) cardSheet(idAt(t), f); } });
     p.addEventListener('pointerdown', e => { const t = e.target.closest('[data-z]'); if (!t) return; const x = e.clientX, y = e.clientY; ate = false;
@@ -8484,7 +8498,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797290900 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -8710,7 +8724,7 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
      their deck view where they can view their decks that they've created or their folders and select any of the decks") */
   OA.pickDeck = (f, cur, nb) => new Promise(res => {   // nb: the room or search is No banlist, so the deck screen lists No banlist decks too
     const ok = d => d && !onlineProblem(f, d, nb), rule0 = SEL.rule; SEL.rule = nb ? 'nobanlist' : null;
-    const L = allDecks(f), now = cur && L.find(d => d.name === cur.name && ok(d)), stand = now || L.find(ok);
+    const L = allDecks(f), now = cur && ((cur.key && L.find(d => d.key === cur.key && ok(d))) || L.find(d => d.name === cur.name && ok(d))), stand = now || L.find(ok);
     if (!stand) { toast('No playable decks in this format yet.'); return res(null); }
     document.documentElement.dataset.dkon = '1'; const off = () => { delete document.documentElement.dataset.dkon; SEL.rule = rule0; };
     dkprOpen(f, now ? now.key : null, stand.key, 'you', r => { off(); const d = r.you && deckByKey(f, r.you); res(d ? onlineDeck(f, d, nb) : null); }, () => { off(); res(null); });
@@ -8718,30 +8732,31 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
   /* a private room's Edit deck (2026-12-13): the deck list's quick edit over the room; closing it hands back the edited deck, checked against the
      room's rules (No banlist too). A prebuilt deck becomes "<name> (edit)" in My decks on the first change, like quick edit anywhere. */
   OA.editDeck = (f, cur, nb) => new Promise(res => { const rule0 = SEL.rule; SEL.rule = nb ? 'nobanlist' : null;
-    const d0 = allDecks(f).find(d => d.name === cur.name); if (!d0) { SEL.rule = rule0; toast('That deck can\'t be edited here. Pick it again with Change deck.'); return res(null); }
+    const d0 = (cur.key && deckByKey(f, cur.key)) || allDecks(f).find(d => d.name === cur.name); if (!d0) { SEL.rule = rule0; toast('That deck can\'t be edited here. Pick it again with Change deck.'); return res(null); }
     qeStart(f, d0.key, 1); if (!QE) { SEL.rule = rule0; return res(null); }
     QE.onDone = key => { SEL.rule = rule0; const d = deckByKey(f, key); res(d ? onlineDeck(f, d, nb) : null); }; });
   /* online best of three: side your deck between games, the same screen as a computer match (Zack, 2026-12-11: "best of three should be
      formatted vs cpu with same decks side decking etc"). Only Main/Side swaps; the room checks the list against game 1's deck. */
   OA.sideDeck = (f, src, info) => new Promise(res => {
-    const main = src.main.map(String), side = (src.side || []).map(String); let pairs = [], selM = [], selS = [];
+    const main = src.main.map(String), side = (src.side || []).map(String), extra = (src.extra || []).map(String), ML = main.length;
+    const xOk = !!(NET.lobby && NET.lobby.sx), deck = xOk ? [...main, ...extra] : main; let pairs = [], selM = [], selS = [];   // xOk: the room takes Extra Deck swaps (R-1746); an older room refuses them
     // info.mm: a Quick match best of three (1.94), like siding against the computer: no Cancel, the loser picks who goes first (info.pick),
     // Start game N asks first, then the screen stays up, waiting, until the next game starts (sideClose) or the other player leaves
     let firstPick = 0, waiting = false, goOk = false;
-    const spo = { k: spKey(f, src), main, side, pairs: () => pairs, set: pr => { pairs = pr; selM = []; selS = []; draw(); }, redraw: () => draw(), name: () => askText('Name this side plan', '', 'vs Blackwing') };   // side plans: the player names them online
+    const spo = { k: spKey(f, src), main: deck, side, pairs: () => pairs, set: pr => { pairs = pr; selM = []; selS = []; draw(); }, redraw: () => draw(), name: () => askText('Name this side plan', '', 'vs Blackwing') };   // side plans: the player names them online
     const old = $('#sideScr'); if (old) old.remove();
     const p = document.createElement('div'); p.className = 'pn sidescr onside'; p.id = 'sideScr'; stage.appendChild(p);
-    const rows = (ids, z, slots) => { const n = Math.max(ids.length, slots), out = []; for (let r = 0; r < Math.max(1, Math.ceil(n / 10)); r++) { out.push(`<span class="rn">${(r + 1) * 10}</span>`); for (let i = r * 10; i < r * 10 + 10; i++) {
+    const rows = (ids, z, slots, off = 0) => { const n = Math.max(ids.length, slots), out = []; for (let r = 0; r < Math.max(1, Math.ceil(n / 10)); r++) { out.push(`<span class="rn">${(r + 1) * 10}</span>`); for (let i = r * 10; i < r * 10 + 10; i++) {
         if (i >= n) { out.push('<div class="x gap"></div>'); continue; } if (i >= ids.length) { out.push('<div class="x slot"></div>'); continue; }
-        const pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i), on = (z === 'm' ? selM : selS).includes(i), shown = pr ? (z === 'm' ? side[pr[1]] : main[pr[0]]) : ids[i];
-        out.push(`<div class="x${pr ? (z === 'm' ? ' sin' : ' sout') : ''}${on ? ' on' : ''}" data-z="${z}" data-i="${i}"><img alt="" src="${artUrl(shown)}"></div>`); } }
+        const j = i + off, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === j), on = (z === 'm' ? selM : selS).includes(j), shown = pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : ids[i];
+        out.push(`<div class="x${pr ? (z === 'm' ? ' sin' : ' sout') : ''}${on ? ' on' : ''}" data-z="${z}" data-i="${j}"><img alt="" src="${artUrl(shown)}"></div>`); } }
       return `<div class="r10">${out.join('')}</div>`; };
     const done = v => { document.removeEventListener('keydown', onKey, true); spClose(); p.remove(); res(v); };
-    const draw = () => { const ok = selM.length && selM.length === selS.length;
+    const draw = () => { const pu = sdPairUp(f, deck, side, selM, selS), ok = !!pu, pm = pairs.filter(q => q[0] < ML).length, px = pairs.length - pm;
       p.innerHTML = `<div class="sh"><h2 class="disp">Game ${info.game} · Side your deck</h2><div class="sc"><b>You ${info.score[0]}</b> – <b>${info.score[1]}</b> ${esc(info.them || 'Opponent')}</div>
-        <p class="mute">${side.length ? `${TOUCH ? 'Tap' : 'Click'} the Main Deck cards to take out and the same number of Side Deck cards to bring in, then Swap. Your Main Deck stays at ${main.length}.` : 'This deck has no Side Deck, so it stays as it is for this match.'}</p></div>
-        ${side.length ? `<div class="swbar"><span class="swc"><b class="o">${selM.length}</b> out of Main <i>·</i> <b class="n">${selS.length}</b> in from Side</span><span class="swh">${selM.length !== selS.length && (selM.length || selS.length) ? 'Pick the same number from each' : ''}</span>${spBtns(spo.k, pairs.length)}<button class="gb sm" data-reset ${pairs.length ? '' : 'disabled'}>Reset deck<span class="shine"></span></button><button class="gb sm" data-clr ${selM.length || selS.length ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb sm pri" data-swap ${ok ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg>Swap${ok ? ' ' + selM.length : ''}${TOUCH ? '' : '<kbd>Space</kbd>'}<span class="shine"></span></button></div>` : ''}
-        <div class="sb"><div class="col"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${pairs.length ? `${pairs.length} swapped in` : ''}</i></div>${rows(main, 'm', main.length)}</div>
+        <p class="mute">${side.length ? `${TOUCH ? 'Tap' : 'Click'} the Main Deck cards to take out and the same number of Side Deck cards to bring in, then Swap. Your Main Deck stays at ${main.length}.${xOk && extra.length ? ` ${xlName(f)} Deck cards swap with ${xlName(f)} Deck monsters from your Side Deck.` : ''}` : 'This deck has no Side Deck, so it stays as it is for this match.'}</p></div>
+        ${side.length ? `<div class="swbar"><span class="swc"><b class="o">${selM.length}</b> ${sdCount(f, deck, ML, selM)} <i>·</i> <b class="n">${selS.length}</b> in from Side</span><span class="swh">${sdHint(f, deck, side, selM, selS, xOk)}</span>${spBtns(spo.k, pairs.length)}<button class="gb sm" data-reset ${pairs.length ? '' : 'disabled'}>Reset deck<span class="shine"></span></button><button class="gb sm" data-clr ${selM.length || selS.length ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb sm pri" data-swap ${ok ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg>Swap${ok ? ' ' + pu.length : ''}${TOUCH ? '' : '<kbd>Space</kbd>'}<span class="shine"></span></button></div>` : ''}
+        <div class="sb"><div class="col"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${pm ? `${pm} swapped in` : ''}</i></div>${rows(main, 'm', main.length)}${deck.length > ML ? `<div class="dsec"><span class="dsl">${xlName(f)} Deck · ${extra.length}</span><i>${px ? `${px} swapped in` : ''}</i></div>${rows(extra, 'm', extra.length, ML)}` : ''}</div>
         ${side.length ? `<div class="col"><div class="dsec"><span class="dsl">Side Deck · ${side.length}</span><i>${pairs.length ? `${pairs.length} swapped out` : ''}</i></div>${rows(side, 's', 15)}</div>` : ''}</div>
         ${info.mm ? `<div class="sf"><span class="who">${waiting ? `Waiting for ${esc(info.them || 'your opponent')} to finish siding…` : esc(info.who || '')}</span><span class="sdclk" data-sdclk></span>${info.pick && !waiting ? `<div class="kswitch"><button data-fp="0" class="${firstPick === 0 ? 'on' : ''}">Go first</button><button data-fp="1" class="${firstPick === 1 ? 'on' : ''}">Go second</button></div>` : ''}<button class="gb" data-leave>Leave match<span class="shine"></span></button><button class="gb pri" data-go${waiting ? ' disabled' : ''}><svg><use href="#i-check"/></svg>${waiting ? 'Waiting…' : `Start game ${info.game}`}<span class="shine"></span></button></div>`
         : `<div class="sf"><span class="who">Ready up when you're done. Your friend sides at the same time.</span><span class="sdclk" data-sdclk></span><button class="gb" data-cancel>Cancel<span class="shine"></span></button><button class="gb pri" data-go><svg><use href="#i-check"/></svg>Done siding<span class="shine"></span></button></div>`}`; };
@@ -8759,10 +8774,10 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
       const fp = e.target.closest('[data-fp]'); if (fp) { firstPick = +fp.dataset.fp; S.play('click'); return draw(); }
       if (e.target.closest('[data-clr]')) { selM = []; selS = []; S.play('click'); return draw(); }
       if (e.target.closest('[data-reset]')) { pairs = []; selM = []; selS = []; S.play('click'); return draw(); }
-      if (e.target.closest('[data-swap]')) { if (!selM.length || selM.length !== selS.length) return; for (let k = 0; k < selM.length; k++) pairs.push([selM[k], selS[k]]); selM = []; selS = []; S.play('select'); return draw(); }
-      if (e.target.closest('[data-go]')) { const nm = [...main], ns = [...side]; for (const [mi, si] of pairs) { nm[mi] = side[si]; ns[si] = main[mi]; }
+      if (e.target.closest('[data-swap]')) { const pu = sdPairUp(f, deck, side, selM, selS); if (!pu) return; pairs.push(...pu); selM = []; selS = []; S.play('select'); return draw(); }
+      if (e.target.closest('[data-go]')) { const nd = [...deck], ns = [...side]; for (const [mi, si] of pairs) { nd[mi] = side[si]; ns[si] = deck[mi]; } const nm = nd.slice(0, ML);
         const together = ids => { const first = new Map(); ids.forEach((id, i) => { if (!first.has(id)) first.set(id, i); }); return ids.map((id, i) => [id, i]).sort((a, b) => first.get(a[0]) - first.get(b[0]) || a[1] - b[1]).map(x => x[0]); };
-        const v = { ...src, main: together(nm).map(Number), side: together(ns).map(Number), swapped: pairs.length };
+        const v = { ...src, main: together(nm).map(Number), ...(deck.length > ML ? { extra: together(nd.slice(ML)).map(Number) } : {}), side: together(ns).map(Number), swapped: pairs.length };
         if (info.mm) { if (!goOk) { const pend = selM.length + selS.length, n = pairs.length;   // the computer's siding asks first too
             ask(pend ? `You picked ${pend} card${pend === 1 ? '' : 's'} but didn't swap ${pend === 1 ? 'it' : 'them'}. Start game ${info.game} anyway? Picked cards stay where they are.` : `Done siding? ${n ? `${n} card${n === 1 ? '' : 's'} swapped` : 'No cards swapped'}.`, `Start game ${info.game}`, 'Keep siding')
               .then(ok => { if (ok && p.isConnected) { goOk = true; p.querySelector('[data-go]').click(); } }); return; }
@@ -8772,7 +8787,7 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
       const pi = pairs.findIndex(q => (z === 'm' ? q[0] : q[1]) === i); if (pi >= 0) { pairs.splice(pi, 1); return draw(); }
       const L = z === 'm' ? selM : selS, k = L.indexOf(i); if (k >= 0) L.splice(k, 1); else L.push(i); draw(); };
     p.addEventListener('contextmenu', e => { const t = e.target.closest('[data-z]'); if (!t) return; e.preventDefault(); const z = t.dataset.z, i = +t.dataset.i, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i);
-      cardSheet(pr ? (z === 'm' ? side[pr[1]] : main[pr[0]]) : (z === 'm' ? main : side)[i], f); });   // hold (phones) or right-click reads the card
+      cardSheet(pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : (z === 'm' ? deck : side)[i], f); });   // hold (phones) or right-click reads the card
     draw(); });
   OA.sideClose = () => { const x = $('#sideScr.onside'); if (x) x.remove(); };
   OA.plays = () => (OG.plays() || []).map(p => ['T' + (p.turn || '?'), p.text]);

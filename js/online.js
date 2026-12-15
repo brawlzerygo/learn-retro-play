@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=798&b=1797290900';
-import { xpRank } from './xp.js?v=798&b=1797290900';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=798&b=1797290900';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=799';
+import { xpRank } from './xp.js?v=799';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=799';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -234,7 +234,7 @@ async function mmSide(d, k) {
   const r = await API.sideDeck(m.fmt || rulesOf().fmt, ON.deck.src, { game: k + 1, score: [w, l], them, mm: true, pick: false, who });
   if (r && r.leave) { N.leave(); ON.room = null; ON.match = null; ON.scr = 'home'; toast('You left the match.'); return paint(); }
   if (!r || !ON.room || !ON.room.mm) return;   // the match ended while siding (the other player left)
-  ON.deck = { ...ON.deck, src: { name: r.name, main: r.main, extra: r.extra, side: r.side } };
+  ON.deck = { ...ON.deck, src: { name: r.name, main: r.main, extra: r.extra, side: r.side } }; keepOn();
   N.ready(ON.deck);   // who goes first is picked after siding (room.js toss), not here
 }
 // the other player left a Quick match best of three between games: the match is over, it shows its result
@@ -363,7 +363,18 @@ function section() {
 }
 const onScreen = () => !!(G && G.cur && G.cur() === 'online') || (DEMO && DEMO.on);
 const NONAV = new Set(['room', 'result', 'duel', 'dropped', 'rewind']);
+/* the room's deck and match, kept in this tab (a player's report R-1745, 2026-12-14: "Deck randomly changes in online games when going to game 2"):
+   phones often reload a tab that sat in the background between games. The seat came back, but the deck and the match record didn't, so the
+   room screen, the next game's name tag and the Quick match siding screen used your default deck (the last one you picked against the
+   computer) and the room then refused it or kept playing your real one. Now they come back with the seat. */
+const OKEEP = 'lrplay:onroom';
+function keepOn() { try { const c = ON.room && ON.room.code; if (!c || !ON.deck) return;
+  const m = ON.match && { ...ON.match, duels: ON.match.duels.map(d => ({ won: d.won, turn: d.turn, how: d.how, xp: d.xp })) };   // no duel logs: they're big, and the review isn't needed back
+  sessionStorage.setItem(OKEEP, JSON.stringify({ code: c, deck: ON.deck, orig: ON.deckOrig || null, match: m || null })); } catch (e) {} }
+function backOn(code) { try { const k = JSON.parse(sessionStorage.getItem(OKEEP) || 'null'); if (!k || !k.deck || k.code !== code) return false;
+  ON.deck = k.deck; ON.deckOrig = k.orig || null; ON.match = k.match || null; return true; } catch (e) { return false; } }
 function paint() {
+  keepOn();
   const sec = section(), h = sec.querySelector('#onBody'), M = MOB(), stg = G.stage || document.getElementById('stage');
   if (stg) { stg.classList.toggle('o-nonav', NONAV.has(ON.scr)); if (M) stg.querySelectorAll('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === (document.getElementById('s-pick') ? 'pick' : 'title'))); }   /* since the Duel step (option A, 2026-12-11) Online sits under Duel */   // Online lives under Home, as drawn
   if (DEMO && DEMO.duel) return;   // a demo duel screen draws itself
@@ -640,7 +651,7 @@ function bindNet(N) {
   // the match ended between games: someone ran out of siding time, went idle while siding or left (2026-12-12)
   N.on('sideout', o => { sideStop(); if (API.sideClose) API.sideClose();   /* the siding screen closes too: it stayed up after the room ended the match, and the player kept waiting (R-1699, R-1701) */ const m = ON.match; if (m) m.final = o.won == null ? 'draw' : o.won;
     toast(o.won === true ? `You win the match. ${o.why}.` : o.won === false ? `Match lost. ${o.why}.` : `Match over. ${o.why}.`, 6000); unside(); onlineShow('result'); });
-  N.on('start', () => { sideStop(); ON.rematchSent = false; ON.rematchIn = false; if (ON.stale || (ON.match && ON.match.duels.length && !midMatch())) { ON.match = null; unside(); ON.stale = false; }   /* a finished match starts fresh: one record kept growing across rematches, its result rows pushed Rematch and Back off screen (a player's report R-1697, 2026-12-13) */ if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; if (API.onStart) API.onStart(ON.room); if (ON.mm && ON.mm.st === 'starting') mmStop(); });
+  N.on('start', () => { sideStop(); ON.rematchSent = false; ON.rematchIn = false; if (ON.stale || (ON.match && ON.match.duels.length && !midMatch())) { ON.match = null; unside(); ON.stale = false; }   /* a finished match starts fresh: one record kept growing across rematches, its result rows pushed Rematch and Back off screen (a player's report R-1697, 2026-12-13) */ if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; keepOn(); if (API.onStart) API.onStart(ON.room); if (ON.mm && ON.mm.st === 'starting') mmStop(); });
   N.on('dropped', o => onlineHud.dropped(o));
   N.on('back', () => onlineHud.back());
   N.on('clock', c => onlineHud.clock(c));
@@ -649,6 +660,7 @@ function bindNet(N) {
   N.on('rewindAnswer', m => toast(m.yes ? 'Rewind accepted. Going back to that play.' : 'Your rewind request was declined.'));
   N.on('over', o => { ON.last = o; const m = ON.match || (ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() });
     const xc = o.xp && (o.xp.claimed || [])[0]; if (o.xp && self.lrXpGot) self.lrXpGot(o.xp);   // the level on the top bar and Profile catches up
+    if (!(o.game && m.duels.length >= o.game))   // a reload between games gets that game's ending again with the board: count it once (R-1745)
     m.duels.push({ won: o.winner == null || o.winner === -1 ? null : o.winner === o.you, turn: o.turn || null, how: o.how || null, xp: xc ? xc.xp : null, xpr: o.xp || null, rev: API.duelLog ? API.duelLog() : null });
     if (o.match != null) m.final = o.match === 'draw' ? 'draw' : o.match === o.you;   // the server says when the match is decided
     onlineHud.unmount(); if (API.onOver) API.onOver(o); if (!m.bo3 || o.match != null || m.duels.filter(d => d.won).length >= 2 || m.duels.filter(d => d.won === false).length >= 2) { unside(); onlineShow('result'); } else { const d = m.duels[m.duels.length - 1], k = m.duels.length;   // between games of a best of three: say who won that game (Zack, 2026-12-10)
@@ -700,7 +712,7 @@ export function initOnline(g) {
      promises; signed out it opens Join with the code filled in. */
   const code = new URLSearchParams(location.search).get('room'), linkOk = code && /^[A-Za-z0-9]{6}$/.test(code);
   setTimeout(async () => { const n = G.net ? net() : null;
-    if (n && n.resume && await n.resume().catch(() => false)) { bindNet(n); if (n.relobby) n.relobby(); ON.code = n.code; ON.busy = false; ON.match = null; await defaultDeck();
+    if (n && n.resume && await n.resume().catch(() => false)) { bindNet(n); if (!backOn(n.code)) ON.match = null; if (n.relobby) n.relobby(); ON.code = n.code; ON.busy = false; await defaultDeck();   // the seat's deck and match come back with it (R-1745)
       ON.room = ON.room && ON.room.live ? ON.room : { you: n.seat, seats: [false, false], host: null, guest: null, rules: { ...DEF_RULES }, code: n.code };
       // a duel in progress: back onto the board. Its first full state arrives before the deck above is loaded, so the duel's start was
       // skipped and the reload landed in the room (Zack, 2026-12-10: "refreshing browser quit out of room... need to be able to rejoin")
