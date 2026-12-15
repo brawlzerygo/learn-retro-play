@@ -395,26 +395,9 @@ html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow:not(:has(.mpool)) .n
 /* phone results: the key block sticks to the bottom of the screen instead of riding up over the review when it scrolls (a player's
    Discord report, 2026-12-07); "fixed" scrolled with the screen here, so the screen's own scroll holds it, as the last row */
 html.m.sk #stage.m #s-results#s-results.skd2{padding-bottom:0!important}
-html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:sticky!important;bottom:0!important;order:9;flex:none;margin:auto -16px 0!important}
-/* phone My decks sheet: folder chips are dark, so their names stay light (the sheet's dark-text rule turned them dark on dark; Dec 7) */
-html.sk body #stage#stage#stage .mydecks .dfc:not(.on) span{color:#f3ead9!important}html.sk body #stage#stage#stage .mydecks .dfc.on span{color:#16110e!important}
-/* the 1.92 phone bar already lifts the screen frame above itself (skin-pop .skh bottom: --mtb), so the deck list and its keys no longer
-   leave their own room for it: no dead gap above the bar (Zack, 2026-12-08: "Mobile deck selection broken need to fix now") */
-html.m.sk #stage.m #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px) + 126px)!important}
-html.m.sk #stage.m #s-deck.skd3 .skdk .foot{bottom:10px}
-/* phone results keys in their own snug tile (Zack, 2026-12-15: "Post duel buttons still fit weird - they need to be their own card/tile and fit
-   snug"): the keys sat on a see-through fade over the review and the last row ran off the bottom on an iPhone. The screen's slide-in left a
-   transform on it, which made the earlier "fixed" keys scroll with the review, so on phones it fades in instead; the tile is pinned to the bottom
-   of the screen and the review scrolls above it with exactly the tile's height of room (--rbh, set by game.js) */
-html.m.sk #stage.m #s-results#s-results.skd2.on{animation-name:skFade2!important}
-html.m.sk #stage.m #s-results#s-results.skd2{bottom:var(--rbh,250px)!important;padding-bottom:16px!important}   /* the scrolling review ends at the tile's top edge: nothing scrolls behind or under it (Zack, 2026-12-15: "its own tile bolted to the bottom of the screen, right now the rest of the screen scrolls behind it") */
-html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;margin:0!important;padding:12px 12px calc(var(--sab,0px) + 14px)!important;gap:12px 8px!important;background:#f6eedd!important;border:0!important;border-top:2px solid #2a1c12!important;border-radius:16px 16px 0 0!important;box-shadow:0 -8px 22px rgba(0,0,0,.4)!important;z-index:9}
-html.m.sk #stage.m #s-results#s-results.skd2 .res-btns .gb{height:44px!important}
-html.m.sk #stage.m #s-results#s-results.skd2 .res-btns :is(.gb.pri,#resShare,#resDl){height:52px!important}
-html:where(.skdark).m.sk #stage.m #s-results#s-results.skd2 .res-btns{background:#1c140f!important;border-color:#4a3c31!important}
-/* Hotfix v803 (Zack, 2026-12-15: "All post duel buttons gone"): on an iPhone a fixed tile inside the scrolling results screen is clipped to that
-   screen's box, so once the screen stopped at the tile's top edge (v802) the tile was cut away entirely. The screen runs full height again and
-   the tile sits in its own flow, stuck to the bottom (sticky, solid), so it can never fall outside the box that draws it. */
-html.m.sk #stage.m #s-results#s-results.skd2{bottom:0!important;padding-bottom:0!important}
-html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:sticky!important;bottom:0!important;left:auto!important;right:auto!important;top:auto!important;order:99!important;flex:none!important;margin:auto -16px 0!important;z-index:9}
-html.m.sk #stage.m #s-results#s-results.skd2 .res-btns::after{content:'';position:absolute;left:0;right:0;top:-2px;height:20px;background:#16110e;z-index:-1}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:sticky!important;bottom:calc(var(--sab,0px) + 10px)!important;left:auto!important;right:auto!important;top:auto!important;order:99!important;flex:none!important;margin:auto 0 10px!important;z-index:9;padding:12px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns::before{content:'';position:absolute;left:-16px;right:-16px;top:-14px;bottom:calc(-1 * (var(--sab,0px) + 10px));background:#16110e;z-index:-2}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns::after{content:'';position:absolute;inset:0;background:#f6eedd;border:2px solid #2a1c12;border-radius:14px;box-shadow:0 5px 0 #150d08;z-index:-1}
+html:where(.skdark).m.sk #stage.m #s-results#s-results.skd2 .res-btns::after{background:#1c140f;border-color:#4a3c31}
+/* (Zack, 2026-12-15: "why are the buttons bleeding off the card"): the tile is its own inset card, a full frame with a gap from the screen
+   edges; a dark ring around it fills the gaps so the scrolling review never shows around the card */
