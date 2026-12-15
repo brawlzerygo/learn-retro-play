@@ -251,7 +251,10 @@ html.m.sk #stage.m #s-deck#s-deck.skd3 .dk-wrap{position:absolute!important;left
 /* Hotfix v805 (Zack, 2026-12-15: "cant change difficulty on phone now"): the Deck list / Level row and Lock in sit in the skin layer, which
    ends var(--mtb) above the bottom (the tab bar), but the deck list ended a fixed 192 px up, so it covered the Level row. The list now
    ends the same tab-bar height higher, right above that row */
-html.m.sk #stage.m #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--sab,10px) + 192px + var(--mtb,0px))!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px) + 124px)!important}
+/* (Zack, 2026-12-15: "why is the bottom area with buttons not at the bottom of the screen still"): the skin layer already stops at the tab
+   bar, so the old 76 px + home bar lift counted the tab bar twice and left a big gap; the keys now sit 10 px above the tab bar */
+html.m.sk #stage.m .skdk .foot{bottom:10px!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 .dksearch{position:absolute!important;left:5px;right:5px;top:0;width:auto!important;height:36px!important;margin:0!important;padding:0 10px!important;display:flex;align-items:center;gap:8px;border-radius:8px!important;background:linear-gradient(#1c130d,#261a12)!important;border:2px solid #0b0705!important;box-shadow:inset 0 3px 0 #0b0705,0 2px 0 #55402f!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 .dksearch svg{width:16px;height:16px;color:#cdbb98;flex:none;position:static}
 html.m.sk #stage.m #s-deck#s-deck.skd3 .dksearch input{flex:1;min-width:0;height:100%;background:none!important;border:0!important;box-shadow:none!important;outline:0;padding:0!important;font:400 16px 'Space Grotesk',sans-serif!important;color:#f3ead9!important;letter-spacing:0!important}

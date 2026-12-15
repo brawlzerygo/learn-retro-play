@@ -12,7 +12,7 @@ let LAYER = null, END = null;
 
 export function initKari(ctx) {
   C = ctx;
-  if (!document.querySelector('link[data-kari]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/kari.css?v=814&b=1797374620'; l.dataset.kari = 1; document.head.appendChild(l); }
+  if (!document.querySelector('link[data-kari]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/kari.css?v=815&b=1797374620'; l.dataset.kari = 1; document.head.appendChild(l); }
 }
 export const kariOn = () => !!(C && C.on());
 /* on the preview Kari always talks (Zack, 2026-12-13: "on preview always show karis dialogue"): what she has said is kept for this visit only, never saved, so every new visit plays every line again */
