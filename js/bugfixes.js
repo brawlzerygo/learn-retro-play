@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195.1, date: 'Dec 15, 2026', items: [
+      { cards: ['Duel speed and taps'], group: 'Duels', bug: 'The 1.95.1 duel changes made plays, Spells, Traps and draws go by too fast, and changed how attacking and responding work.', fix: 'Duels are back to how they played before 1.95.1.' },
+      { cards: ['Zone selection'], group: 'Settings', bug: 'Turning Zone selection on during a duel didn\'t let you pick the zone for monsters an effect Special Summons, like Premature Burial.', fix: 'The setting now works right away, in the middle of a duel too.' },
+      { cards: ['Zone selection'], group: 'Settings', bug: 'The 1.95.1 update turned Zone selection off for everyone.', fix: 'It is back to how you had it, and on for new players as before. Settings, Zone selection still switches it.' },
       { cards: ['Results screen'], group: 'Phone layouts', bug: 'On phones, a dark band sat above the after-duel buttons and cut across the picture behind them.', fix: 'The band is gone; the buttons sit right on the screen.' },
   ] },
   { v: 195, date: 'Dec 13, 2026', items: [
