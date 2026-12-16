@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=829&b=1797403337';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=829&b=1797403337';
-import * as S from './sfx.js?v=829&b=1797403337';
-import * as FX from './fx.js?v=829&b=1797403337';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=829&b=1797403337';
+import { Table } from './table.js?v=830&b=1797403337';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=830&b=1797403337';
+import * as S from './sfx.js?v=830&b=1797403337';
+import * as FX from './fx.js?v=830&b=1797403337';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=830&b=1797403337';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=829&b=1797403337';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=830&b=1797403337';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -15,24 +15,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=829&b=1797403337';
-import { paintMenuBg } from './menubg.js?v=829&b=1797403337';
-import { initAccount, account as ACCT } from './account.js?v=829&b=1797403337';
-import * as BFX from './boardfx.js?v=829&b=1797403337';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=829&b=1797403337';
-import { initFriends } from './friends.js?v=829&b=1797403337';
-import { initCollection } from './collection.js?v=829&b=1797403337';
-import { initKari } from './kari.js?v=829&b=1797403337';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=829&b=1797403337';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=829&b=1797403337';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=829&b=1797403337';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=829&b=1797403337';
-import { initOnline } from './online.js?v=829&b=1797403337';
-import { metaGroup } from './meta.js?v=829&b=1797403337';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=829&b=1797403337';
-import { initGauntlet } from './gauntlet.js?v=829&b=1797403337';
-import * as GRUN from './gauntlet-run.js?v=829&b=1797403337';
-import { initStops, openStop } from './gauntlet-stops.js?v=829&b=1797403337';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=830&b=1797403337';
+import { paintMenuBg } from './menubg.js?v=830&b=1797403337';
+import { initAccount, account as ACCT } from './account.js?v=830&b=1797403337';
+import * as BFX from './boardfx.js?v=830&b=1797403337';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=830&b=1797403337';
+import { initFriends } from './friends.js?v=830&b=1797403337';
+import { initCollection } from './collection.js?v=830&b=1797403337';
+import { initKari } from './kari.js?v=830&b=1797403337';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=830&b=1797403337';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=830&b=1797403337';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=830&b=1797403337';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=830&b=1797403337';
+import { initOnline } from './online.js?v=830&b=1797403337';
+import { metaGroup } from './meta.js?v=830&b=1797403337';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=830&b=1797403337';
+import { initGauntlet } from './gauntlet.js?v=830&b=1797403337';
+import * as GRUN from './gauntlet-run.js?v=830&b=1797403337';
+import { initStops, openStop } from './gauntlet-stops.js?v=830&b=1797403337';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -306,7 +306,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=829&b=1797403337`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=830&b=1797403337`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -589,7 +589,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=829&b=1797403337' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=830&b=1797403337' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -3690,6 +3690,11 @@ async function makeTableRetry() {
       goLite(); if (n === 2) toast('Reloading the board…', 4000);
       // still no graphics after several tries (R-1267: it hung on that message): offer a reload, which picks the duel up where it was
       if (n === 4 && cur === 'duel') ask("The board can't get its graphics back on this device right now. Reload the game? Your duel is saved and picks up where you left it.", 'Reload', 'Keep trying').then(y => { if (y) location.reload(); });
+      /* the first board of a duel never came up: the loading screen said "Shuffling…" forever with no reason (R-1866, 2026-12-16: every duel,
+         computer and online, froze at loading on the web). A browser with 3D graphics turned off can't draw the board, so say so and how to fix it */
+      if (n === 2) crashNote({ what: 'no 3D board on the loading screen', msg: String(e && e.message || '').slice(0, 160) });
+      if (n === 3 && cur === 'load') { $('#loadTxt').textContent = "The board can't start"; $('#loadSub').textContent = 'Your browser blocked 3D graphics. Turn on hardware acceleration (Chrome and Edge: Settings, System, "Use graphics acceleration when available"), restart the browser, then try again. Still trying…';
+        ask("Your browser won't start the 3D board, so the duel can't load. This usually means hardware acceleration is off. In Chrome or Edge: Settings, System, turn on \"Use graphics acceleration when available\", then restart the browser. Reload now?", 'Reload', 'Keep trying').then(y => { if (y) location.reload(); }); }
       await new Promise(r => { const go = () => setTimeout(r, Math.min(10000, 1500 * (n + 1))); if (document.visibilityState === 'visible') go(); else document.addEventListener('visibilitychange', function f() { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', f); go(); }); });
       const c = document.createElement('canvas'); c.id = 'gl'; $('#gl').replaceWith(c);
     }
@@ -4422,7 +4427,13 @@ async function anim(ev) {
   // a new turn or phase gets its banner first
   if (ev.turn != null && ev.turn !== D.turn && ev.turn > 0) { if (SET.startWait && (ev.turn % 2 === 1 ? D.first : 1 - D.first) === 0 && ev.turn > 1 && !AUTO && !RP) { const myD = D; await startTurnWait(); if (D !== myD || D.abortBatch) return; }   /* waits on the computer's finished board, before the turn changes */
     D.turn = ev.turn; if (D.muteT) muteChip(); duelLive(true); D.tp = ev.turn % 2 === 1 ? D.first : 1 - D.first; if (D.skip && D.skip[D.tp] > 0) { D.skip[D.tp]--; pileCounts(); } if (D.xpt) D.xpt.tStart = D.lp[1]; $('#turnNo').textContent = ev.turn; if (table.board) table.board.turn(side(D.tp)); await turnBanner(); }
-  if (ev.phase && ev.phase !== D.phase) { const fromBP = D.phase === 'battle'; if (D.pendAtk) { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); } stepShow(null); arrowsOff('attack'); D.phase = ev.phase; setPhase(ev.phase); if (table.board) table.board.phase(ev.phase, side(D.tp)); if (phPlateOn() && ['battle', 'main2', 'end'].includes(ev.phase)) await phasePlate(ev.phase, D.tp !== 0, ev.phase !== 'end'); else if (ev.phase === 'battle') await banner('Battle Phase', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : (self.__lrOpp || 'Computer')}`, D.tp !== 0); else if (ev.phase === 'main2' && fromBP) await banner('Main Phase 2', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : 'Computer'}`, D.tp !== 0);   /* leaving the Battle Phase showed nothing on phones (Zack, 2026-12-09: "battle to main 2 there's no phase change indicator") */ /* it may still not attack (a report, 2026-11-30: "said cpu is attacking when it wasnt") */  }
+  if (ev.phase && ev.phase !== D.phase) { const fromBP = D.phase === 'battle'; if (D.pendAtk) { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); } stepShow(null); arrowsOff('attack');
+    /* every phase change is announced before the bar moves (a player's Discord report, 2026-12-16: the Main Phase 2 notice showed after the bar
+       was already on Main Phase 2, and Draw to Standby, Standby to Main 1 and the rest had no blink): the phase being left blinks for a beat, the
+       notice plays while the bar still shows it, then the bar steps on */
+    const plate = phPlateOn() && ['battle', 'main2', 'end'].includes(ev.phase), beat = !AUTO && SET.speed !== 'instant' && D.phase && !['start', 'end'].includes(D.phase);   // not into a new turn: its banner announces it, and the bar must not read the old phase under the new turn's number
+    if (beat) { D.leaveTill = Date.now() + 2000; phaseTrack(); if (plate) await phasePlate(ev.phase, D.tp !== 0, true); else await sleep(Math.round(420 * Math.max(0.35, SPEED[SET.speed]))); D.leaveTill = 0; }
+    D.phase = ev.phase; setPhase(ev.phase); if (table.board) table.board.phase(ev.phase, side(D.tp)); if (beat && plate) {} else if (plate) await phasePlate(ev.phase, D.tp !== 0, ev.phase !== 'end'); else if (ev.phase === 'battle') await banner('Battle Phase', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : (self.__lrOpp || 'Computer')}`, D.tp !== 0); else if (ev.phase === 'main2' && fromBP) await banner('Main Phase 2', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : 'Computer'}`, D.tp !== 0);   /* leaving the Battle Phase showed nothing on phones (Zack, 2026-12-09: "battle to main 2 there's no phase change indicator") */ /* it may still not attack (a report, 2026-11-30: "said cpu is attacking when it wasnt") */  }
   const t = ev.type;
   if (t === 'move') { if (ev.u != null) (D.zn || (D.zn = new Map())).set(ev.u, { pi: ev.owner === 1 ? 1 : 0, k: ev.to }); if (['m', 'st', 'fz'].includes(ev.from)) arrowsOff(null, null, ev.u); if (D.pendAtk && (ev.u === D.pendAtk.a || ev.u === D.pendAtk.t) && ev.from === 'm') { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); } return animMove(ev); }
   if (t === 'nofind') { if (ev.p === 1 && !AUTO) cpuNoFind(ev); return; }
@@ -5017,7 +5028,7 @@ function phaseTrack() {
   t.querySelector('.l').innerHTML = html(TRACK.slice(0, 3)); t.querySelector('.r').innerHTML = html(TRACK.slice(3));
   t.classList.toggle('op', D.tp !== 0); const mv = D.prompt && D.prompt.type === 'respond' && /moving from its (Draw Phase|Standby Phase|Main Phase 1|Battle Phase|Main Phase 2|End Phase) to /.exec(D.prompt.text || '');
   // the phase being left blinks: your last chance before the next one; also when the window opens while still in it (the computer's Standby Phase, end of its Main Phase; a player's Discord report, 2026-12-06)
-  t.classList.toggle('leaving', ph !== (D.phase === 'start' ? 'draw' : D.phase) || !!mv && PHKEY[mv[1]] === ph);
+  t.classList.toggle('leaving', ph !== (D.phase === 'start' ? 'draw' : D.phase) || !!mv && PHKEY[mv[1]] === ph || !!(D.leaveTill && Date.now() < D.leaveTill));
   placeTrack();
 }
 /* ---------- card keys (option A): pick hand cards and zones with the keyboard; computers only ---------- */
@@ -5698,7 +5709,8 @@ function promptPick(pr) {
   const dl = document.createElement('div'); dl.className = 'pn dlg';
   // when the choices come from more than one place (hand or Graveyard, yours or theirs), each says where it is (2026-11-30 report R-1030: two
   // Red-Eyes Darkness Metal Dragon targets looked the same, so the hand copy was easy to take by mistake)
-  const whereOf = o => o.zone ? `${o.owner === 1 ? "Opponent's " : ''}${ZONE_NAME[o.zone] || o.zone}` : '';
+  // a card on the field is named by who controls it, not who owns it (R-1867, 2026-12-15: a Neos Alius taken with Goyo Guardian said "Opponent's")
+  const whereOf = o => o.zone ? `${(/^(m|st|fz)$/.test(o.zone) && o.ctrl != null ? o.ctrl : o.owner) === 1 ? "Opponent's " : ''}${ZONE_NAME[o.zone] || o.zone}` : '';
   const mixed = new Set(pr.opts.map(whereOf)).size > 1;
   dl.innerHTML = `<button class="gb sm seeb" data-see aria-label="See the board"><svg><use href="#i-eyeoff"/></svg>See board<span class="shine"></span></button><h3 class="disp">${esc(pr.text)}</h3><div class="sub">${pr.oneAtATime ? (pr.last ? 'Tap a card to pick it, then Confirm.' : pr.min ? 'Tap a card to pick it.' : 'Tap a card to pick it, or Done to finish.') + (pr.unpick && pr.unpick.length ? ' Tap a picked card to put it back.' : '') : `Choose ${n}.`}</div><div class="picks">${pkOrder(pr).map(([o, pk]) => pk ? `<div class="pk on picked" data-k="${esc(o.key)}" title="Picked: tap to put it back">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}<span class="pkwhere pkok"><svg><use href="#i-check"/></svg>Picked</span><div>${esc(o.label)}</div></div>` : `<div class="pk" data-k="${esc(o.key)}"${o.u != null ? ` data-u="${o.u}"` : ''}>${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}${mixed && whereOf(o) ? `<span class="pkwhere">${esc(whereOf(o))}</span>` : ''}<div>${esc(o.label)}</div></div>`).join('')}${(pr.shown || []).map(id => `<div class="pk off" title="Revealed, can't be chosen"><div class="card" style="background-image:url(${artUrl(id)})"></div><span class="pkwhere">Can't choose</span><div>${esc((rec(D.fmt, id) || {}).n || '')}</div></div>`).join('')}</div>
     <div class="btns"><button class="gb pri" data-ok disabled><svg><use href="#i-check"/></svg>${pr.oneAtATime && !pr.last ? 'Done' : 'Confirm'}<span class="key">${keyTag('confirm')}</span><span class="shine"></span></button>${pr.oneAtATime && !pr.cancel && !pr.back && ((pr.unpick || []).length || pr.last) ? '<button class="gb" data-pkx><svg><use href="#i-x"/></svg>Cancel<span class="shine"></span></button>' : ''}${pr.cancel || pr.back ? '<button class="gb" data-pkc><svg><use href="#i-x"/></svg>Cancel<span class="shine"></span></button>' : ''}</div>`;
@@ -5953,6 +5965,7 @@ function whyWords(w, res) {
     case 'turn_count': return { t: `It only moves the turn count forward for a card that counts turns (${n.cards}). None of those is in play, so it can't be activated.` };
     case 'hand_needed': return { t: `It also Special Summons ${n.lv ? `a Level ${n.lv} or lower ` : 'a '}${n.normal ? 'Normal Monster' : 'monster'} from your hand, and you don't have one, so it can't be activated.` };
     case 'gy_needed': return { t: `It needs ${plural(n.need, 'monster')} in your Graveyard. You have ${n.have}.` };
+    case 'opp_gy_needed': return { t: `It needs a monster in your opponent's Graveyard to target, and there isn't one.` };
     case 'ban_needed': return { t: `It needs ${plural(n.need, 'banished card')} of yours to target. You have ${n.have}.` };
     case 'gy_unsummonable': return { t: `${(n.names || []).join(', ') || 'The monsters in your Graveyard'} can't be Special Summoned from the Graveyard: a Ritual, Fusion or Synchro Monster has to be properly Summoned first before a card can bring it back.` };
     case 'no_targets': { const cs = n.candidates || []; if (!cs.length) return { t: 'There\'s no card it can target right now.' };
@@ -6487,7 +6500,7 @@ const TIMING = {
   any: ['Last Turn', 'Return from the Different Dimension', 'Reckless Greed', 'Ultimate Offering', 'Interdimensional Matter Transporter'],   // the player picks the moment: the first quiet chance each turn
   /* offered only in the window right after the event they answer, on either player's turn, so that window is always asked: Auto passed the
      one Appropriate gets after Book of Eclipse makes the opponent draw (a player's report R-1717, 2026-12-13) */
-  event: ['Appropriate']
+  event: ['Appropriate', 'Drastic Drop Off']   // Drastic Drop Off: only right after the opponent adds from the Deck, its normal draw too; Auto passed the window after the computer's draw (a player's report R-1888, 2026-12-16)
 };
 const eventStop = pr => pr.opts.some(o => o.key !== 'pass' && o.id != null && TIMING.event.includes((rec(D.fmt, o.id) || {}).n));
 function timingStop(pr) {
