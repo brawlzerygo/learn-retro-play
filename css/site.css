@@ -4795,3 +4795,6 @@ html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .limpriv.lk{position:abso
 html.sk #stage:not(.m) #s-sealed.skrun[data-step=open]:has(.limroom) .prow{top:776px}
 #s-draft .limfr .limtag.bd{background:#ff7a2a;color:#fff;border-color:#ff7a2a}
 #stage #s-draft .limdone .limfr > p.mute{font:400 11px/1.6 'Space Mono',monospace!important;color:#5a4636!important;margin:0}
+
+/* the review's "what you did" slot when you didn't play a card: a labeled tile, not a blank grey card (Zack, 2026-12-15: "Cards not showing") */
+#stage .review .revpair i.none{display:flex;align-items:center;justify-content:center;text-align:center;font:700 9px/1.2 'Space Mono',monospace;letter-spacing:.04em;text-transform:uppercase;color:#8a7766;border:1.5px solid #cbb8a3;background:#efe6da;box-shadow:none;padding:2px;font-style:normal}

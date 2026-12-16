@@ -5,14 +5,16 @@
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
 /* 1.95.1 (duel-simulator, 2026-12-15; Zack: "lets get a popup spun up for this announcing sealed/draft with friends is live"). A point version,
    so the pop-up shows once more to everyone. */
-export const N1951 = { v: 195.1, date: 'Dec 15, 2026',
-  popTitle: 'Sealed and Draft with friends!', pop: [
+export const N1951 = { v: 195.1, date: 'Dec 15, 2026', popRev: 1,   // shown once more with the boards (Zack, 2026-12-15: "update the popup card with 'and 8 new boards!'")
+  popTitle: 'Sealed and Draft with friends, and 8 new boards!', pop: [
     ['Sealed with a friend.', 'Open your packs side by side, build against the clock, then duel. When it ends, see each other\'s pulls.'],
     ['Draft with a friend.', 'Any format. Draft from your own packs, or take turns picking from the same pack, then duel your decks.'],
     ['How to start.', 'Online, make a room, then set Mode to Sealed or Draft and send your friend the code.'],
+    ['8 new boards.', 'Water, Wind, Earth, Fire, Zombie, Machine, Warrior and Beast, each with its own animations. Pick one in Settings, Board.'],
   ], items: [
     { t: 'Sealed with a friend: make a room and set Mode to Sealed. You both open your packs at the same time, build with a shared clock (or No timer), then duel. After the match you see each other\'s decks and every pull, and can rematch with new packs or the same decks.' },
     { t: 'Draft with a friend: set a room\'s Mode to Draft and pick any format\'s pool. Draft side by side from your own packs, or take turns picking from the same pack. Your drafted deck saves to My decks, tagged Draft.' },
+    { t: '8 new duel boards: Water, Wind, Earth, Fire, Zombie, Machine, Warrior and Beast. Pick one in Settings, Board. Every board now has its own animations for phases, summons, attacks and wins, drawn in that board\'s style. Want less flash? Settings, Board animations, Basic.' },
   ] };
 /* 1.94, a draft for Zack's OK (duel-simulator, 2026-12-12; Zack: "lets get prepped for 1.94, perfect circle and all its features on preview,
    and other language support"). game.js puts it first (V194_ON); on the 1.94 push this stays the newest entry. */

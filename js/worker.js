@@ -326,6 +326,8 @@ function optWords(h, keys) { // a plain description of an answer: "Normal Summon
   if (o.kind === 'atk') return `attacking with ${nm}${o.label.replace(/^Attack/, ':').replace(/^: directly/, ' directly').replace(/^: /, ' into ')}`;
   if (pr.type === 'pick') return keys.map(x => (pr.opts.find(y => y.key === x) || {}).label).filter(Boolean).join(', ');
   if (o.kind === 'act' && nm && /these effects/i.test(o.label)) return `activating ${nm}`;
+  // a label that is the card's own effect text ("Activate this card by targeting 1 monster in your GY; ..."): name the card instead (Zack's screenshot, 2026-12-15)
+  if (o.kind === 'act' && nm && (/^Activate this card|[;:]/.test(o.label) || o.label.length > 48)) return `activating ${nm}`;
   // a card effect's own wording from YGOPro ("Place 1 Spell Counter on a card you control"): say whose effect it is
   if (o.kind === 'act' && nm && !/^(Activate|Normal Summon|Set|Special Summon|Flip Summon|Tribute|Change to|Synchro)/.test(o.label) && !o.label.includes(nm))
     return /these effects|^Use|^Activate/i.test(o.label) ? `activating ${nm}` : `using ${nm}'s effect (${o.label.replace(/\.$/, '').replace(/^./, x => x.toLowerCase())})`;
@@ -375,7 +377,7 @@ function picksAfter(h0, keys, line, pzs) {
     for (const L of h2.chain || []) for (const x of (L.t || [])) if (x) tg.add(x.u);
   }
   for (const P of h2.plays || []) if (P.at >= at && P.p === 0) for (const x of (P.t || [])) if (x) tg.add(x.u);   // links that already resolved
-  return out.slice(0, 2).map(o => pickWords(o.txt, o.names, o.us.every(u => tg.has(u)))).join(', ');
+  return out.slice(0, 2).map(o => pickWords(o.txt, o.names, o.us.every(u => tg.has(u)))).join(', ').replace(/^targeting (.+), targeting /, 'targeting $1 and ');
 }
 function optId(h, keys) { // the card a play is about (its art shows beside the tip on the end-of-duel screen)
   const o = h.prompt.opts.find(x => x.key === keys[0]); if (!o || o.u == null) return null;
