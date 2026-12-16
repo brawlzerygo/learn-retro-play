@@ -5,7 +5,15 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 195.1, date: 'Dec 15, 2026', items: [
+      { cards: ['Results screen'], group: 'Phone layouts', bug: 'On phones, a dark band sat above the after-duel buttons and cut across the picture behind them.', fix: 'The band is gone; the buttons sit right on the screen.' },
+  ] },
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Pyro Clock of Destiny'], group: 'Duels', bug: 'With no card that counts turns in play, it could not be activated and the game gave no reason.', fix: 'It now says it only works with Swords of Revealing Light, Lightforce Sword or Final Countdown.' },
+      { cards: ['Card text in other languages'], group: 'Screens', bug: 'With Italian or another language on, about half the cards still showed their effect in English.', fix: 'Every card shows its translated text; the EN button still shows the English.' },
+      { cards: ['Deck folders'], group: 'Screens', bug: 'Opening a folder with sub folders was slow with a lot of saved decks.', fix: 'Folders open quickly again.' },
+      { cards: ['Faustian Bargain'], group: 'Duels', bug: 'With no Level 4 or lower Normal Monster in hand, the game said the Special Summoned monster was the wrong kind of card.', fix: 'It now says you need that monster in your hand.' },
+      { cards: ['Duel review'], group: 'Screens', bug: 'The review could list a better play with no real difference between the two plays.', fix: 'It only lists a better play when it can say what it gains.' },
       { cards: ['Results screen'], group: 'Screens', bug: 'On iPhones the buttons under a finished duel (Rematch, Home and the rest) could be missing, so you could not leave the screen.', fix: 'The buttons sit at the bottom of the screen again.' },
       { cards: ['Online rooms', 'Siding'], group: 'Online', bug: 'After a best of three ended, readying up again from the room screen kept the last game\'s sided cards in for game 1 of the new match.', fix: 'A new match always starts from your deck as built.' },
       { cards: ['Michizure'], group: 'Duels', bug: 'Tapping it at the wrong moment gave no clear reason.', fix: 'It now says it works right after one of your monsters leaves the field for the GY, with a monster left to destroy.' },

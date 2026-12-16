@@ -462,7 +462,10 @@ function reviewOne(d) {
   const sameCard = uOf(best.k) != null && uOf(best.k) === uOf(d.keys) && [best.k[0], d.keys[0]].some(k => /^setst:/.test(k)); // Spells and Traps only: Set or Summon a monster is a real choice (Jinzo)
   let clear = !keyEq(best.k, d.keys) && best.v - mine.v >= MISTAKE && best.v < 1e6 && mine.v > -1e5 && !sameCard;
   if (clear) { const again = AI.rescore(replayTo(d.at), 0, 'tournament', [best.k, d.keys]); const gap = again[0].v - again[1].v; if (gap < MISTAKE || again[1].v <= -1e5) clear = false; else best.v = mine.v + Math.min(best.v - mine.v, gap); }
-  if (clear) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = whyBetter(h, best.k, d.keys);
+  /* a mistake needs a reason the player can see: when the two plays end with nothing concrete between them (only the "end close" fallback),
+   it isn't clear, so it isn't listed (a player's report, R-1851, 2026-12-15: "attack Kycoo with Des Wombat instead" of Injection Fairy Lily) */
+  let why0 = null; if (clear) { why0 = whyBetter(h, best.k, d.keys); if (!why0.length || why0.every(w => /^the two plays end close/.test(w))) clear = false; }
+  if (clear) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = why0;
     // R-1772: the moment ("when Black Rose Dragon attacked") and each play's targets ("targeting Black Luster Soldier"), named as the player saw them
     try { r.when = situation(h); const hb = AI.lineState(h, 0, best.k), tb = hb ? picksAfter(h, best.k, hb.history, hb.pzs) : '', td = picksAfter(h, d.keys, g.history, g.pzs);
       if (tb) r.better += ' ' + tb; if (td) r.did += ' ' + td; } catch (e) { /* the plain line still stands */ } r.didId = optId(h, d.keys); r.betterId = optId(h, best.k); }
@@ -762,6 +765,14 @@ function handle(m) {
       // Pay the cost first, then pick the zone (a player's ask, Dec 3): does this play ask you to pick a card (a cost) before it lands?
       let cost = false; try { if (g && g.prompt && g.prompt.p === 0) { const h = E.clone(g); h.hooks = null; E.act(h, m.keys); cost = !!(h.prompt && h.prompt.p === 0 && h.prompt.type === 'pick'); } } catch (e) { cost = false; }
       postMessage({ type: 'costpeek', id: m.id, cost });
+    } else if (m.type === 'atkpeek') {
+      /* Battle preview (duel quality of life, 2026-12-15): the engine plays this attack on a copy with both players passing every window, and
+         answers who leaves the field and the Life Points lost. Nobody's hidden cards are used or told; the live duel is never touched */
+      let res = null; try { if (g && !rp && g.prompt && g.prompt.p === 0 && g.prompt.type === 'idle') { const h = E.clone(g); h.hooks = null; const lp = h.p.map(P => P.lp);
+        const out = u => h.p.some(P => P.m.some(c => c && c.u === u)) ? null : h.p.some(P => P.gy.some(c => c && c.u === u)) || /^tok-/.test(String(ids[u])) ? 'gy' : 'off', ids = {}; for (const P of h.p) for (const c of P.m) if (c) ids[c.u] = c.id;
+        E.act(h, [m.key]); for (let n = 0; n < 40 && h.prompt && h.winner == null && h.prompt.type !== 'idle'; n++) { const o = h.prompt.opts || [], k = h.prompt.type === 'yesno' ? 'n' : o.some(x => x.key === 'pass') ? 'pass' : null; if (!k) break; E.act(h, [k]); }
+        res = { a: out(m.u), t: out(m.t), me: lp[0] - h.p[0].lp, op: lp[1] - h.p[1].lp, win: h.winner === 0 }; } } catch (e) { res = null; }
+      postMessage({ type: 'atkpeek', id: m.id, res });
     } else if (m.type === 'sync') {
       /* a lost choice (R-1771, 2026-12-14): the screen said "The computer is playing…" with nothing queued, while the duel was waiting on
          you (Future Fusion's Standby Phase activation, Respond?). The game asks here when it has had no choice and no update for a while:
