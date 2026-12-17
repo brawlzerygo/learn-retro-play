@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=836&b=1797487892';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=836&b=1797487892';
-import * as S from './sfx.js?v=836&b=1797487892';
-import * as FX from './fx.js?v=836&b=1797487892';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=836&b=1797487892';
+import { Table } from './table.js?v=837&b=1797487892';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=837&b=1797487892';
+import * as S from './sfx.js?v=837&b=1797487892';
+import * as FX from './fx.js?v=837&b=1797487892';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=837&b=1797487892';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=836&b=1797487892';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=837&b=1797487892';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -15,24 +15,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=836&b=1797487892';
-import { paintMenuBg } from './menubg.js?v=836&b=1797487892';
-import { initAccount, account as ACCT } from './account.js?v=836&b=1797487892';
-import * as BFX from './boardfx.js?v=836&b=1797487892';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=836&b=1797487892';
-import { initFriends } from './friends.js?v=836&b=1797487892';
-import { initCollection } from './collection.js?v=836&b=1797487892';
-import { initKari } from './kari.js?v=836&b=1797487892';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=836&b=1797487892';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=836&b=1797487892';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=836&b=1797487892';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=836&b=1797487892';
-import { initOnline } from './online.js?v=836&b=1797487892';
-import { metaGroup } from './meta.js?v=836&b=1797487892';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=836&b=1797487892';
-import { initGauntlet } from './gauntlet.js?v=836&b=1797487892';
-import * as GRUN from './gauntlet-run.js?v=836&b=1797487892';
-import { initStops, openStop } from './gauntlet-stops.js?v=836&b=1797487892';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=837&b=1797487892';
+import { paintMenuBg } from './menubg.js?v=837&b=1797487892';
+import { initAccount, account as ACCT } from './account.js?v=837&b=1797487892';
+import * as BFX from './boardfx.js?v=837&b=1797487892';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=837&b=1797487892';
+import { initFriends } from './friends.js?v=837&b=1797487892';
+import { initCollection } from './collection.js?v=837&b=1797487892';
+import { initKari } from './kari.js?v=837&b=1797487892';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=837&b=1797487892';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=837&b=1797487892';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=837&b=1797487892';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=837&b=1797487892';
+import { initOnline } from './online.js?v=837&b=1797487892';
+import { metaGroup } from './meta.js?v=837&b=1797487892';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=837&b=1797487892';
+import { initGauntlet } from './gauntlet.js?v=837&b=1797487892';
+import * as GRUN from './gauntlet-run.js?v=837&b=1797487892';
+import { initStops, openStop } from './gauntlet-stops.js?v=837&b=1797487892';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -308,7 +308,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=836&b=1797487892`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=837&b=1797487892`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -591,7 +591,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=836&b=1797487892' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=837&b=1797487892' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -1254,10 +1254,10 @@ function qeMenu(id, el) {
   m.onclick = e => { const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; const a = b.dataset.q;
     if (a === 'x') return qeClose();
     if (a === 'read') { qeClose(); return MOBILE ? cardSheet(id, QE.f) : null; }
-    if (a === 'minus' || a === 'rm') return qeChange(() => { const arr = QE[z]; if (a === 'minus') arr.splice(arr.indexOf(id), 1); else QE[z] = arr.filter(x => x !== id); const i = QE.added.indexOf(id); if (i >= 0) QE.added.splice(i, 1); });
+    if (a === 'minus' || a === 'rm') return qeChange(() => { const arr = QE[z]; if (a === 'minus') { const j = deckIdx(arr, id); if (j >= 0) arr.splice(j, 1); } else QE[z] = arr.filter(x => String(x) !== String(id)); const i = QE.added.indexOf(id); if (i >= 0) QE.added.splice(i, 1); });
     if (a === 'plus') return qeChange(() => { for (let i = Math.min(+b.dataset.n || 1, qeRoom(id, z)); i > 0; i--) { QE[z].push(id); QE.added.push(id); } });
-    if (a === 'toside') return qeChange(() => { QE[z].splice(QE[z].indexOf(id), 1); QE.side.push(id); });
-    if (a === 'tomain') return qeChange(() => { QE.side.splice(QE.side.indexOf(id), 1); QE[qeZone(id)].push(id); });
+    if (a === 'toside') return qeChange(() => { { const j = deckIdx(QE[z], id); if (j < 0) return; QE[z].splice(j, 1); QE.side.push(id); } });
+    if (a === 'tomain') return qeChange(() => { { const j = deckIdx(QE.side, id); if (j < 0) return; QE.side.splice(j, 1); QE[qeZone(id)].push(id); } });
     if (a === 'swap') return qeSwap(id); };
 }
 // the picker: same-kind cards that this format's decks play most, then the rest; a search filters every playable card
@@ -1281,7 +1281,7 @@ function qeSwap(id) {
   if (!MOBILE && m.dataset.k) qePlace(m, $('#dlist'), +m.dataset.l, +m.dataset.r, +m.dataset.t, +m.dataset.k);
   const inp = m.querySelector('.qsearch'); inp.oninput = () => { m.querySelector('.qlbl').textContent = inp.value.trim() ? 'Results' : 'Suggested'; draw(inp.value); }; draw(''); if (!MOBILE && m.dataset.k) qePlace(m, $('#dlist'), +m.dataset.l, +m.dataset.r, +m.dataset.t, +m.dataset.k); if (!TOUCH) inp.focus();
   m.onclick = e => { const b = e.target.closest('[data-q],[data-s]'); if (!b) return; if (b.dataset.q === 'x') return qeClose(); if (b.dataset.q === 'back') return qeMenu(id, $('#dlist .dl[data-id="' + id + '"]'));
-    if (b.dataset.s) { const nid = +b.dataset.s, z2 = z1 === 'side' ? 'side' : qeZone(nid); if (b.disabled || (adding && QE.side.length >= 15)) return; qeChange(() => { if (!adding) QE[z1].splice(QE[z1].indexOf(id), 1); const more = adding ? Math.min(+b.dataset.n || 1, qeRoom(nid, z2)) : 1; for (let j = 0; j < more; j++) QE[z2].push(nid); const i = QE.added.indexOf(id); if (i >= 0) QE.added.splice(i, 1); for (let j = 0; j < more; j++) QE.added.push(nid); }); S.play('summon'); } };
+    if (b.dataset.s) { const nid = +b.dataset.s, z2 = z1 === 'side' ? 'side' : qeZone(nid); if (b.disabled || (adding && QE.side.length >= 15)) return; qeChange(() => { if (!adding) { const j = deckIdx(QE[z1], id); if (j >= 0) QE[z1].splice(j, 1); } const more = adding ? Math.min(+b.dataset.n || 1, qeRoom(nid, z2)) : 1; for (let j = 0; j < more; j++) QE[z2].push(nid); const i = QE.added.indexOf(id); if (i >= 0) QE.added.splice(i, 1); for (let j = 0; j < more; j++) QE.added.push(nid); }); S.play('summon'); } };
 }
 
 /* ---------- card detail text, shared by every card list ---------- */
@@ -1889,6 +1889,8 @@ document.addEventListener('mousedown', e => { const p = $('#fltPanel'); if (!p |
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#fltPanel')) { closeFilters(); e.stopPropagation(); } }, true);
 // a card's copy cap: the banlist, and in sealed the copies you pulled
 function cardCap(r) { return B.sealed ? Math.min(limitIn(B.sealed.pool, r), B.sealed.own.get(String(r.id)) || 0) : limitIn(B.deck && (B.deck.pool || B.deck.draft), r); }
+/* a deck may hold ids as text or as numbers, so removals match either (players couldn't remove cards on v834-v836, 2026-12-17) */
+function deckIdx(arr, id) { const k = String(id); for (let i = arr.length - 1; i >= 0; i--) if (String(arr[i]) === k) return i; return -1; }
 function inDeck(id) { return [...B.deck.main, ...B.deck.extra, ...(B.deck.side || [])].filter(x => String(x) === String(id)).length; }
 const inSide = id => (B.deck.side || []).filter(x => String(x) === String(id)).length;
 // phones: a tap that only stops a moving list (or lands right as it stops) isn't a pick (Zack, 2026-11-29: "when scrolling,
@@ -2011,13 +2013,13 @@ function moveSide(id, fromSide) {
   if (!fromSide && sd.length >= 15) { S.play('error'); toast('The Side Deck holds at most 15 cards.'); return; }
   if (fromSide && home === B.deck.main && home.length >= 60) { S.play('error'); toast('The Main Deck holds at most 60 cards.'); return; }
   if (fromSide && home === B.deck.extra && home.length >= 15) { S.play('error'); toast(`The ${xn} Deck holds at most 15 cards.`); return; }
-  const src = fromSide ? sd : home, i = src.lastIndexOf(String(id)); if (i < 0) return;
+  const src = fromSide ? sd : home, i = deckIdx(src, id); if (i < 0) return;
   histPush(); src.splice(i, 1); (fromSide ? home : sd).push(String(id)); B.dirty = true; if (!fromSide) B.lowTab = 'side';
   S.play('place', { gap: 30 }); renderPool(); renderDeckSide();
 }
 function removeCard(id, from) {
   histPush();
-  for (const arr of from === 'side' ? [B.deck.side || []] : from === 'main' ? [B.deck.main, B.deck.extra] : [B.deck.main, B.deck.extra, B.deck.side || []]) { const i = arr.lastIndexOf(String(id)); if (i >= 0) { arr.splice(i, 1); B.dirty = true; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); return; } }
+  for (const arr of from === 'side' ? [B.deck.side || []] : from === 'main' ? [B.deck.main, B.deck.extra] : [B.deck.main, B.deck.extra, B.deck.side || []]) { const i = deckIdx(arr, id); if (i >= 0) { arr.splice(i, 1); B.dirty = true; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); return; } }
 }
 // card width so n cards fit a W x H box (every copy shown, so the whole deck is on screen)
 function fitCards(n, W, H, gap = 5, ratio = 614 / 421) {

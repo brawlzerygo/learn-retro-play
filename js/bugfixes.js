@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195.1, date: 'Dec 15, 2026', items: [
+      { cards: ['Deck Builder'], group: 'Decks', bug: "Removing a card, or moving it to the Side Deck, did nothing in some decks (it made a copy instead of moving it).", fix: 'Remove and Move to Side Deck work in every deck again.' },
       { cards: ['Recent plays'], group: 'Duels', bug: 'On computers, the Recent plays box could cover your Extra Deck after the board refresh.', fix: 'It now stops short of your Extra Deck.' },
       { cards: ['Card sleeves'], group: 'Duels', bug: "An opponent's face-down card on your side (equipped by Relinquished or Thousand-Eyes Restrict, or taken by Change of Heart) wore your sleeve.", fix: "Face-down cards now always show their owner's sleeve." },
       { cards: ['Nightmare Wheel', 'Stealth Bird'], group: 'Goat', bug: 'A monster that turned itself face-down escaped Nightmare Wheel.', fix: 'The Wheel keeps its hold: no Flip Summon, 500 damage each Standby Phase.' },
