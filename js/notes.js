@@ -12,6 +12,8 @@ export const N1951 = { v: 195.1, date: 'Dec 15, 2026', popRev: 1,   // shown onc
     ['How to start.', 'Online, make a room, then set Mode to Sealed or Draft and send your friend the code.'],
     ['8 new boards.', 'Water, Wind, Earth, Fire, Zombie, Machine, Warrior and Beast, each with its own animations. Pick one in Settings, Board.'],
   ], items: [
+    { t: 'Deck Builder: clear a whole deck in one tap, add 2 or 3 copies of a card at once, and save Sealed decks without starting a duel.' },
+    { t: 'Smoother duels: less work for your phone while a duel is on screen.' },
     { t: 'Refreshed boards: square card zones, so Defense Position monsters show at full size, plus bigger cards on phones and clearer controls on every board.' },
     { t: 'Life Points now count down as the damage number slides into them.' },
     { t: 'Sound off? The game now waits to load its music and sound effects until you turn sound on, so it starts lighter on phones.' },
