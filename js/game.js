@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=834&b=1797485752';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=834&b=1797485752';
-import * as S from './sfx.js?v=834&b=1797485752';
-import * as FX from './fx.js?v=834&b=1797485752';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=834&b=1797485752';
+import { Table } from './table.js?v=835&b=1797485752';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=835&b=1797485752';
+import * as S from './sfx.js?v=835&b=1797485752';
+import * as FX from './fx.js?v=835&b=1797485752';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=835&b=1797485752';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=834&b=1797485752';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=835&b=1797485752';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -15,24 +15,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=834&b=1797485752';
-import { paintMenuBg } from './menubg.js?v=834&b=1797485752';
-import { initAccount, account as ACCT } from './account.js?v=834&b=1797485752';
-import * as BFX from './boardfx.js?v=834&b=1797485752';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=834&b=1797485752';
-import { initFriends } from './friends.js?v=834&b=1797485752';
-import { initCollection } from './collection.js?v=834&b=1797485752';
-import { initKari } from './kari.js?v=834&b=1797485752';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=834&b=1797485752';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=834&b=1797485752';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=834&b=1797485752';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=834&b=1797485752';
-import { initOnline } from './online.js?v=834&b=1797485752';
-import { metaGroup } from './meta.js?v=834&b=1797485752';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=834&b=1797485752';
-import { initGauntlet } from './gauntlet.js?v=834&b=1797485752';
-import * as GRUN from './gauntlet-run.js?v=834&b=1797485752';
-import { initStops, openStop } from './gauntlet-stops.js?v=834&b=1797485752';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=835&b=1797485752';
+import { paintMenuBg } from './menubg.js?v=835&b=1797485752';
+import { initAccount, account as ACCT } from './account.js?v=835&b=1797485752';
+import * as BFX from './boardfx.js?v=835&b=1797485752';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=835&b=1797485752';
+import { initFriends } from './friends.js?v=835&b=1797485752';
+import { initCollection } from './collection.js?v=835&b=1797485752';
+import { initKari } from './kari.js?v=835&b=1797485752';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=835&b=1797485752';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=835&b=1797485752';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=835&b=1797485752';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=835&b=1797485752';
+import { initOnline } from './online.js?v=835&b=1797485752';
+import { metaGroup } from './meta.js?v=835&b=1797485752';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=835&b=1797485752';
+import { initGauntlet } from './gauntlet.js?v=835&b=1797485752';
+import * as GRUN from './gauntlet-run.js?v=835&b=1797485752';
+import { initStops, openStop } from './gauntlet-stops.js?v=835&b=1797485752';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -181,7 +181,7 @@ function tabletTurn() {
     location.reload();
   }, 450);
 }
-addEventListener('resize', () => { fit(); tabletTurn(); if (typeof placeComing === 'function') setTimeout(() => { placeComing(); if (D && table) pileCounts(); }, 50); }); fit();   // the tags re-measure against the screen edges after a re-fit
+addEventListener('resize', () => { fit(); tabletTurn(); if (typeof placeComing === 'function') setTimeout(() => { placeComing(); if (D && table) { pileCounts(); const ml = document.getElementById('miniLog'); if (ml) fitMiniLog(ml); } }, 50); }); fit();   // the tags re-measure against the screen edges after a re-fit
 if (TABLET) { const at = document.querySelector('#a2hs .a2tag'); if (at) at.textContent = 'Recommended'; const rt = document.querySelector('#rotate'); if (rt) { rt.querySelector('b').textContent = 'Turn your iPad upright'; rt.querySelector('span').textContent = 'Finish this run first to switch to the sideways layout, or turn back upright to keep going.'; } }
 // iOS reports a home-screen app's final size a moment after it opens, and again after turning: measure again then
 for (const ev of ['orientationchange', 'pageshow', 'load']) addEventListener(ev, () => refit());
@@ -308,7 +308,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=834&b=1797485752`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=835&b=1797485752`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -591,7 +591,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=834&b=1797485752' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=835&b=1797485752' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -4472,6 +4472,15 @@ function minTab(el, edge, label) {
   const w = setInterval(() => { if (!el.isConnected) { clearInterval(w); t.remove(); } }, 400);
   $('#s-duel').appendChild(t);
 }
+/* Recent plays stops short of your Extra Deck: the square zones (Hotfix v833) moved the pile left, under the box (a player's report, 2026-12-17) */
+function fitMiniLog(b) {
+  try { if (!table || !table.slot || !table.project) return;
+    let ex = null; for (const s of [1, -1]) { const v = table.slot(s, 'extra'), hw = (table.CW || 0) / 2, hh = (table.CH || 0) / 2;
+      const ps = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]].map(([dx, dz]) => { const q = v.clone(); q.x += dx; q.z += dz; return table.project(q); });
+      const r = { l: Math.min(...ps.map(p => p.x)), t: Math.min(...ps.map(p => p.y)) }; if (!ex || r.t > ex.t) ex = r; }
+    const room = Math.floor(ex.l - b.offsetLeft - 16); b.style.width = room < 400 ? Math.max(220, room) + 'px' : '';
+  } catch (e) { b.style.width = ''; }
+}
 function miniLog() {
   // the X folds it down to its header and the header opens it again, saved across reloads (a player's Discord report, 2026-12-04: the X hid it
   // for good and they couldn't find the menu button); false is the old "hidden" setting and now means folded too
@@ -4481,6 +4490,7 @@ function miniLog() {
   const rows = (D.log || []).map((l, i) => ({ l, i })).filter(({ l }) => !/^—/.test(l) && l.trim() && !/entered the (Draw|Standby|Main) Phase/.test(l)).slice(-5), lines = rows.map(x => x.l);   // last 5 actions (Zack's hotfix pick, Dec 4); phase steps that need no answer are left out; Battle and End stay if (!lines.length) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'miniLog'; b.className = 'pn'; $('#s-duel').appendChild(b);
     b.onclick = e => { if (e.target.closest('.mlh')) { const f = SET.minilog === false || SET.minilog === 'min'; SET.minilog = f ? true : 'min'; saveSet(); S.play('click'); b.dataset.k = ''; miniLog(); muteChip(); } else if (e.target.closest('.mlwhy')) happenedOpen(+e.target.closest('.mlwhy').dataset.why); else if (e.target.closest('.mll')) $('#tLog').onclick(); }; }
+  fitMiniLog(b);
   const k = (folded ? 'min|' : '') + rows.map(x => x.l + (at.has(x.i) ? '\t' + at.get(x.i).id : '')).join('\n'); if (b.dataset.k === k) return; b.dataset.k = k; b.classList.toggle('min', folded);
   b.innerHTML = `<div class="mlh"><span>Recent plays</span><button class="mlx" title="${folded ? 'Show' : 'Minimize'} recent plays" aria-expanded="${!folded}"><svg><use href="#i-${folded ? 'tr' : 'tl'}"/></svg></button></div>${folded ? '' : rows.map(({ l, i: li }, i) => at.has(li) ? `<div class="mll wrow${i === lines.length - 1 ? ' new' : ''}"><span>${esc(l.replace(/\.$/, ''))}</span>${whyKey(at.get(li).id)}</div>` : `<div class="mll${i === lines.length - 1 ? ' new' : ''}" title="${esc(l)}">${esc(l)}</div>`).join('')}`;
   { const ip = $('#inspect'); if (ip && !ip.classList.contains('hidden')) fitInspect(ip); }   // a log that opened or grew keeps the card panel above it
