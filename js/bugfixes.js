@@ -6,6 +6,16 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195.1, date: 'Dec 15, 2026', items: [
+      { cards: ['Life Points'], group: 'Duels', bug: 'Life Points dropped before the damage number reached them, and online the bar fell before the attack played.', fix: 'They now count down as the damage slides in and finish with it.' },
+      { cards: ['Special Summons'], group: 'Online', bug: 'Online, each Special Summon waited about 4 seconds after the tap.', fix: 'It now happens at once.' },
+      { cards: ['Duel menu', 'Duel log', 'Graveyard view'], group: 'Duels', bug: 'The duel menu, report form, log and Graveyard view closed whenever the duel moved on.', fix: 'They stay open until you close them.' },
+      { cards: ['Jinzo - Returner'], group: 'The CPU', bug: 'The CPU aimed several Jinzo - Returner at the same Jinzo, so only one came back.', fix: 'Each one now takes a different Jinzo.' },
+      { cards: ['Magical Dimension'], group: 'Cards and rules', bug: 'Why? gave the wrong reason when Magical Dimension could not be used.', fix: 'It now names the real reason, like a card that stops DARK Special Summons, or no Spellcaster in hand.' },
+      { cards: ['Graveyard targets'], group: 'Duels', bug: 'With two copies of a card in the Graveyard, you could not tell which one an effect targeted.', fix: 'The targeted copy now glows and says Targeted.' },
+      { cards: ['Side Deck'], group: 'Screens', bug: 'On phones, every tap on the siding screen jumped the card list back to the top.', fix: 'The list now stays where you scrolled it.' },
+      { cards: ['Phase bar'], group: 'Duels', bug: 'A quick second tap on the phase bar could end the Battle Phase you had just entered.', fix: 'A second tap right after the first now does nothing.' },
+      { cards: ['Emotes'], group: 'Online', bug: 'The emote key E clashed with other keys and could not be changed.', fix: 'Emotes now has its own row in Duel keys, set to J.' },
+      { cards: ['Deck Builder'], group: 'Decks', bug: 'Sorting the Deck Builder by ATK or DEF did not change how your deck was shown.', fix: 'Your deck now shows in the order you pick.' },
       { cards: ['Next phase button'], group: 'Duels', bug: 'A tap on End turn or the next phase right after the button changed sometimes did nothing.', fix: 'The first tap always works; only a quick second tap is ignored, so a double tap never skips a phase.' },
       { cards: ['Home screen'], group: 'Screens', bug: 'The Collection tile always showed the same card.', fix: 'It shows a new monster on each visit, like the other tiles.' },
       { cards: ['Drastic Drop Off'], group: 'Cards and rules', bug: 'With Chain set to Auto, the game skipped Drastic Drop Off right after the CPU drew.', fix: 'You are now asked right after the draw.' },
