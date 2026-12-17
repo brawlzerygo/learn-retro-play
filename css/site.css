@@ -4071,7 +4071,7 @@ html.skdark #stage #tuChip b{color:#ff8a52}
 /* Settings groups (Zack, 2026-12-07): the old look's heading over each group */
 #setList .vgrp{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.7;padding:14px 12px 4px}
 /* Recent plays sits lower, right above your Life Points, so a tall card view above it doesn't run over it (Zack, 2026-12-07) */
-#stage:not(.m) #miniLog{bottom:160px}
+#stage:not(.m) #miniLog{bottom:184px}
 /* Life Points lost: the big number in the middle (Zack, 2026-12-07); in, a beat, then it slides toward whose Life Points they were and fades */
 #layer .lpdrop{position:absolute;left:50%;top:50%;z-index:40;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;transform:translate(-50%,-50%);animation:lpdrop var(--lpt,1.6s) cubic-bezier(.2,.8,.2,1) both;text-align:center}
 #layer .lpdrop b{font:800 150px/0.9 'Space Grotesk',sans-serif;letter-spacing:-.03em;color:#ff4d2e;-webkit-text-stroke:3px #1a0f0a;paint-order:stroke fill;text-shadow:0 6px 0 #1a0f0a,0 0 40px rgba(255,77,46,.55)}
