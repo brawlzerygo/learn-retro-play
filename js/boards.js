@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=837&b=1797517592';
+import { ICONS } from './icons.js?v=838&b=1797517592';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -50,12 +50,13 @@ const grid = (lane, piles, compact = false) => { const M = -(lane + CH / 2), S =
 };
 const LAYOUTS = {
   // Arena Lights: a narrow lane; Field and Extra on the left, GY and Deck on the right, Banished beside the GY (today's places)
-  arc: grid(0.2, { fz: [-3, 'M'], extra: [-3, 'S'], gy: [3, 'M'], deck: [3, 'S'], ban: [4, 'M'] }),
+// Banished sits a little closer to the GY (Zack, 2026-12-17: "move banished pile slightly closer to gy to lessen the overlap" with the card panel): column 3.9, not 4
+  arc: grid(0.2, { fz: [-3, 'M'], extra: [-3, 'S'], gy: [3, 'M'], deck: [3, 'S'], ban: [3.9, 'M'] }),
   // Rewind: a wide center lane for the dial and reels; Field and Extra on the left, GY and Deck on the right, Banished beside the GY
   // (Zack, 2026-11-26: the Extra Deck "needs to be under field spell")
-  rack: grid(0.32, { fz: [-3, 'M'], extra: [-3, 'S'], gy: [3, 'M'], deck: [3, 'S'], ban: [4, 'M'] }),
+  rack: grid(0.32, { fz: [-3, 'M'], extra: [-3, 'S'], gy: [3, 'M'], deck: [3, 'S'], ban: [3.9, 'M'] }),
   // Runestone: the rift between the fields; Field and Extra on the left, GY and Deck on the right, Banished beside the GY
-  hex: grid(0.3, { fz: [-3, 'M'], extra: [-3, 'S'], gy: [3, 'M'], deck: [3, 'S'], ban: [4, 'M'] }),
+  hex: grid(0.3, { fz: [-3, 'M'], extra: [-3, 'S'], gy: [3, 'M'], deck: [3, 'S'], ban: [3.9, 'M'] }),
 };
 
 export const MATS = {

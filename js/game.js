@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=837&b=1797517592';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=837&b=1797517592';
-import * as S from './sfx.js?v=837&b=1797517592';
-import * as FX from './fx.js?v=837&b=1797517592';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=837&b=1797517592';
+import { Table } from './table.js?v=838&b=1797517592';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=838&b=1797517592';
+import * as S from './sfx.js?v=838&b=1797517592';
+import * as FX from './fx.js?v=838&b=1797517592';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=838&b=1797517592';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=837&b=1797517592';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=838&b=1797517592';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -15,24 +15,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=837&b=1797517592';
-import { paintMenuBg } from './menubg.js?v=837&b=1797517592';
-import { initAccount, account as ACCT } from './account.js?v=837&b=1797517592';
-import * as BFX from './boardfx.js?v=837&b=1797517592';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=837&b=1797517592';
-import { initFriends } from './friends.js?v=837&b=1797517592';
-import { initCollection } from './collection.js?v=837&b=1797517592';
-import { initKari } from './kari.js?v=837&b=1797517592';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=837&b=1797517592';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=837&b=1797517592';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=837&b=1797517592';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=837&b=1797517592';
-import { initOnline } from './online.js?v=837&b=1797517592';
-import { metaGroup } from './meta.js?v=837&b=1797517592';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=837&b=1797517592';
-import { initGauntlet } from './gauntlet.js?v=837&b=1797517592';
-import * as GRUN from './gauntlet-run.js?v=837&b=1797517592';
-import { initStops, openStop } from './gauntlet-stops.js?v=837&b=1797517592';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=838&b=1797517592';
+import { paintMenuBg } from './menubg.js?v=838&b=1797517592';
+import { initAccount, account as ACCT } from './account.js?v=838&b=1797517592';
+import * as BFX from './boardfx.js?v=838&b=1797517592';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=838&b=1797517592';
+import { initFriends } from './friends.js?v=838&b=1797517592';
+import { initCollection } from './collection.js?v=838&b=1797517592';
+import { initKari } from './kari.js?v=838&b=1797517592';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=838&b=1797517592';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=838&b=1797517592';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=838&b=1797517592';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=838&b=1797517592';
+import { initOnline } from './online.js?v=838&b=1797517592';
+import { metaGroup } from './meta.js?v=838&b=1797517592';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=838&b=1797517592';
+import { initGauntlet } from './gauntlet.js?v=838&b=1797517592';
+import * as GRUN from './gauntlet-run.js?v=838&b=1797517592';
+import { initStops, openStop } from './gauntlet-stops.js?v=838&b=1797517592';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -308,7 +308,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=837&b=1797517592`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=838&b=1797517592`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -455,7 +455,7 @@ function keysPicker() {
           <p class="khelp">${PK} also does:</p><div class="${spOn ? '' : 'kgdim'}">${SPW.map(sprow).join('')}</div></div>
         <div class="klbl">Key labels on cards</div><div class="klist"><div class="krow"><span>Show the keys</span><button class="gb sm kkey" data-show>${SHOW[SET.keyCaps || 'off']}<span class="shine"></span></button></div></div>
         ${glbl('More keys', 'fix')}<div class="klist kfixed kgbody${gdim('fix')}"><div class="krow"><span>Menu, or back out</span><span class="kfix">Esc</span></div>${KEYFIX.map(row).join('')}</div></div></div>
-      <p class="kmsg">${esc(msg || (MOVED.length ? `E, S and F pick zones, so ${MOVED.join(', ')}.` : ''))}</p><div class="btns"><button class="gb" data-reset>Reset to defaults<span class="shine"></span></button><button class="gb pri" data-x>Done<span class="shine"></span></button></div>`; };
+      <p class="kmsg">${esc(msg || (MOVED.length ? `E, S and F pick zones, so ${MOVED.join(', ')}.` : ''))}</p><div class="btns"><button class="gb" data-left title="Every duel key on the left half of the keyboard">Left hand<em class="ktag">New</em><span class="shine"></span></button><button class="gb" data-reset>Reset to defaults<span class="shine"></span></button><button class="gb pri" data-x>Done<span class="shine"></span></button></div>`; };
   const close = () => { document.removeEventListener('keydown', key, true); d.remove(); v.remove(); hintButton(); undoButton(); renderSettings(); keyLabels(); };
   const key = e => { e.preventDefault(); e.stopImmediatePropagation();
     if (!wait) { if (e.key === 'Escape' || e.key === 'Enter') close(); return; }
@@ -470,6 +470,10 @@ function keysPicker() {
     if (e.target.closest('[data-space]')) { SET.spaceDo = SPDO(); SET.spaceAll = SET.spaceAll === 'off' ? false : 'off'; saveSet(); S.play('click'); draw(); return; }
     const sw = e.target.closest('[data-spw]'); if (sw) { if (SET.spaceAll === 'off') return; const w = sw.dataset.spw; SET.spaceDo = { ...SPDO(), [w]: !SPDO()[w] }; if (SET.spaceAll === true) SET.spaceAll = false; saveSet(); S.play('click'); draw(); return; }
     if (e.target.closest('[data-show]')) { const o = Object.keys(SHOW), c = SET.keyCaps || 'off'; SET.keyCaps = o[(o.indexOf(c) + 1) % o.length]; saveSet(); S.play('click'); draw(); return; }
+    /* Left hand layout (in-game report R-1940, Zack: "Yes, build it", 2026-12-17): one click puts every duel key on the left half of the keyboard,
+       so the right hand stays on the mouse: Space starts your turn and also Confirms, Attacks and says Yes; ` goes to the next phase. Cards keep
+       1-5, QWERT and ASDFG. Only those keys change; Reset to defaults undoes it */
+    if (e.target.closest('[data-left]')) { if (HKOFF()) return; SET.keys = { ...(SET.keys || {}), start: ' ', next: '`' }; SET.spaceDo = { ...SPDO(), atk: true, ok: true, yes: true }; SET.spaceAll = false; saveSet(); wait = null; msg = 'Left hand: Space starts your turn, confirms, attacks and says Yes. ` goes to the next phase.'; S.play('click'); draw(); return; }
     if (e.target.closest('[data-reset]')) { delete SET.keys; delete SET.kgOff; delete SET.spaceDo; SET.spaceAll = false; saveSet(); wait = null; msg = 'Back to the default keys.'; S.play('click'); draw(); return; } if (e.target.closest('[data-x]')) close(); };
   v.onclick = close; draw(); document.addEventListener('keydown', key, true); stage.append(v, d); S.play('select');
 }
@@ -591,7 +595,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=837&b=1797517592' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=838&b=1797517592' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -5530,7 +5534,18 @@ function inspect(id) {
   el.classList.remove('hidden'); if (D.menu && D.menu.place) D.menu.place();   // an open Summon menu moves off the panel
   const x = el.querySelector('.ix'); if (x) x.onclick = e => { e.stopPropagation(); S.play('click'); hideInspect(); };
   if (inspPin != null) readNav(el, id, nid => { inspPin = nid; inspect(nid); });
-  fitInspect(el);
+  dodgePiles(el); fitInspect(el);
+}
+/* the card panel never covers a pile (Discord, 2026-12-17: "the opponents banish pile is hidden by the card pop ups"; a player's report R-1917): when
+   a Deck, Extra, GY or Banished pile sits beside it, the panel narrows to end short of the pile, so its card and its Ban count stay visible and clickable */
+function dodgePiles(el) {
+  if (MOBILE || !el) return; el.style.width = ''; const st = $('#stage'); if (!st || !st.offsetWidth) return;
+  const z = st.getBoundingClientRect().width / st.offsetWidth, a = el.getBoundingClientRect(); let right = Infinity;
+  for (const t of Object.values(pileEls)) { if (!t || t.hidden || !t.isConnected) continue; const r = t.getBoundingClientRect(); if (!r.width) continue;
+    const cx = r.left + r.width / 2, half = 75 * z, tall = 175 * z;   // a pile card is about 110 x 160 on the 1920 stage; its count tag sits on its rim
+    if (r.bottom + tall < a.top || r.top - tall > a.bottom || cx + half < a.left || cx - half > a.right) continue;
+    right = Math.min(right, cx - half); }
+  if (right < a.right) el.style.width = Math.max(240, Math.min(340, (right - a.left) / z - 4)) + 'px';
 }
 /* the card panel stops above the duel log (Zack, 2026-12-10: "monster overlaps here", a long card on a touch screen ran over the log):
    its text box shortens and scrolls instead */
@@ -6662,7 +6677,7 @@ function duelKey(e) {
   if (pr.type === 'choose' && SPACE(e, 'pos') && !$('.askd')) { const o = pr.opts.find(x => x.label === 'Attack Position'); if (o) { e.preventDefault(); return send([o.key]); } }
   if (pr.type === 'idle' && keyIs(e, 'next')) { const k = nextPhaseKey(); if (k) { e.preventDefault(); return send([k]); } }
   if (pr.type === 'idle' && keyIs(e, 'mp2') && D.phase === 'main1' && phJump('main2')) return e.preventDefault();   // jump to a phase (I-1369)
-  if (pr.type === 'idle') { const k = keyIs(e, 'bp') ? 'bp' : keyIs(e, 'end') ? (pr.opts.some(o => o.key === 'endbp') ? 'endbp' : 'end') : keyIs(e, 'mp2') && D.phase === 'battle' ? 'endbp' : null; if (k && pr.opts.some(o => o.key === k)) return send([k]); }
+  if (pr.type === 'idle') { const k = keyIs(e, 'bp') ? 'bp' : keyIs(e, 'end') ? (pr.opts.some(o => o.key === 'endbp') ? (D.phGo = { t: 'end', turn: D.turn }, 'endbp') : 'end') : keyIs(e, 'mp2') && D.phase === 'battle' ? 'endbp' : null; if (k && pr.opts.some(o => o.key === k)) return send([k]); }
   if (D.menu && (keyIs(e, 'attack') || SPACE(e, 'atk'))) { const o = D.menu.os.find(x => x.kind === 'atk'); if (o) { e.preventDefault(); return choose(o); } }
   if (D.menu && SPACE(e, 'act')) { const o = D.menu.os.find(x => x.kind === 'act'); if (o) { e.preventDefault(); return choose(o); } }
   if (D.menu && /^[1-9]$/.test(e.key)) { const o = D.menu.os[+e.key - 1]; if (o) return choose(o); }

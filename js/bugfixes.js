@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195.1, date: 'Dec 15, 2026', items: [
+      { cards: ['Phase keys'], group: 'Duels', bug: 'In the Battle Phase, the End Phase key (X) only went to Main Phase 2.', fix: 'It goes straight to the End Phase, like the phase bar.' },
+      { cards: ['Card panel', 'Banished'], group: 'Duels', bug: "On computers, the card panel covered the opponent's Banished pile.", fix: 'The panel stops short of any pile beside it, and Banished sits closer to the GY.' },
+      { cards: ['Rewatch'], group: 'Replays', bug: "The replay panel's faint text was hard to read.", fix: 'Its text is brighter.' },
       { cards: ['Deck Builder'], group: 'Decks', bug: "Removing a card, or moving it to the Side Deck, did nothing in some decks (it made a copy instead of moving it).", fix: 'Remove and Move to Side Deck work in every deck again.' },
       { cards: ['Recent plays'], group: 'Duels', bug: 'On computers, the Recent plays box could cover your Extra Deck after the board refresh.', fix: 'It now stops short of your Extra Deck.' },
       { cards: ['Card sleeves'], group: 'Duels', bug: "An opponent's face-down card on your side (equipped by Relinquished or Thousand-Eyes Restrict, or taken by Change of Heart) wore your sleeve.", fix: "Face-down cards now always show their owner's sleeve." },
