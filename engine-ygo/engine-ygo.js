@@ -792,7 +792,8 @@ function apply(g, m) {
     case 'CHAIN_SOLVING': { const L = g.chain[m.chain_size - 1]; g.solving = L ? { L, out: new Set() } : null; if (L) { L.snap = boardSnap(g); L.fx = []; L.log1 = g.log.length; if (g.cfg && g.cfg.nofind && L.c && searchFrom(L.c)) L.cat = effCat(g, m.chain_size); } break; }
     case 'CHAIN_SOLVED': { const L = g.chain[m.chain_size - 1]; if (L) { keepPlay(g, L, m.chain_size); note(g, { type: 'resolve', L }); noFind(g, L); later(g, L); } g.solving = null; break; }
     case 'CHAIN_END': for (let i = 0; i < g.chain.length; i++) if (!g.chain[i].kept) keepPlay(g, g.chain[i], i + 1); g.chain = []; g.eotD = false; break;
-    case 'ATTACK': { const a = findAt(g, m.card), d = m.target ? findAt(g, m.target) : null; if (!a) break; g.aw = { a, t: d }; (g.atkd = g.atkd && g.atkd.t === g.turnNo ? g.atkd : { t: g.turnNo, u: [] }).u.push(a.u); // who attacked this turn (the computer saves a one-target attack Trap for a bigger attacker still to come)
+    case 'ATTACK': { const a = findAt(g, m.card), d = m.target ? findAt(g, m.target) : null; if (!a) break; g.aw = { a, t: d }; // Simulation clones share the old record. Never append into the parent duel.
+      g.atkd = { t: g.turnNo, u: g.atkd?.t === g.turnNo ? [...g.atkd.u, a.u] : [a.u] }; // who attacked this turn (the computer saves a one-target attack Trap for a bigger attacker still to come)
       log(g, d ? `${E.name(a)} attacks ${d.pos === 'set' ? 'a face-down monster' : E.name(d)}.` : `${E.name(a)} attacks directly.`);
       ev(g, { type: 'attack', a, t: d, p: a.ctrl }); g.lastEv = 'attack'; g.lastBy = a.ctrl; g.lastAtk = a; break; }
     case 'BATTLE': g.inBattle = true; g.lastEv = 'battle'; break;
@@ -1503,6 +1504,16 @@ E.why = function (g, p, u, opts = {}) {
       if (R.length) return R;
     }
     if (st.opt) { add('once_per_turn'); return R; }
+    // R-2010/11. Explain unavailable actions only, using public targets and the acting player's hand.
+    if (d.n === 'Snatch Steal') {
+      const faceUp = g.p[1-p].m.filter(x => x && x.pos !== 'set');
+      if (faceUp.length && faceUp.every(x => active(x, 'Mataza the Zapper'))) {
+        add('mataza_control', source(faceUp[0])); return R;
+      }
+    }
+    if (d.n === 'Abyss Soldier' && c.zone === 'm' && !P.hand.some(x => D(x)?.a === 'WATER')) {
+      add('abyss_water'); return R;
+    }
     const lp = txt.match(RULE_TEXT.lp); if (lp && P.lp < +lp[1]) add('cost_cant_pay', null, { what: 'lp', need: +lp[1], have: P.lp });
     const dc = txt.match(RULE_TEXT.discard); if (dc && /\bcost\b|discard[^.]*;|^discard/i.test(txt) && P.hand.length - (c.zone === 'hand' ? 1 : 0) < NUM(dc[1])) add('cost_cant_pay', null, { what: 'discard', need: NUM(dc[1]), have: P.hand.length - (c.zone === 'hand' ? 1 : 0) });
     // Goat's Burning Land needs a Field Spell on the field (goatformat.com's ruling, scripts/goat/c504700043.lua): say so (a player's report,

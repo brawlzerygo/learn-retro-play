@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=843&b=1797620330';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=843&b=1797620330';
+import {playerGuides} from './playerGuides.js?v=844';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=844';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=843&b=1797620330';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=843&b=1797620330';
-import * as S from './sfx.js?v=843&b=1797620330';
-import * as FX from './fx.js?v=843&b=1797620330';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=843&b=1797620330';
+import { Table } from './table.js?v=844';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=844';
+import * as S from './sfx.js?v=844';
+import * as FX from './fx.js?v=844';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=844';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=843&b=1797620330';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=844';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=843&b=1797620330';
-import { paintMenuBg } from './menubg.js?v=843&b=1797620330';
-import { initAccount, account as ACCT } from './account.js?v=843&b=1797620330';
-import * as BFX from './boardfx.js?v=843&b=1797620330';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=843&b=1797620330';
-import { initFriends } from './friends.js?v=843&b=1797620330';
-import { initCollection } from './collection.js?v=843&b=1797620330';
-import { initKari } from './kari.js?v=843&b=1797620330';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=843&b=1797620330';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=843&b=1797620330';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=843&b=1797620330';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=843&b=1797620330';
-import { initOnline } from './online.js?v=843&b=1797620330';
-import { metaGroup } from './meta.js?v=843&b=1797620330';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=843&b=1797620330';
-import { initGauntlet } from './gauntlet.js?v=843&b=1797620330';
-import * as GRUN from './gauntlet-run.js?v=843&b=1797620330';
-import { initStops, openStop } from './gauntlet-stops.js?v=843&b=1797620330';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=844';
+import { paintMenuBg } from './menubg.js?v=844';
+import { initAccount, account as ACCT } from './account.js?v=844';
+import * as BFX from './boardfx.js?v=844';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=844';
+import { initFriends } from './friends.js?v=844';
+import { initCollection } from './collection.js?v=844';
+import { initKari } from './kari.js?v=844';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=844';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=844';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=844';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=844';
+import { initOnline } from './online.js?v=844';
+import { metaGroup } from './meta.js?v=844';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=844';
+import { initGauntlet } from './gauntlet.js?v=844';
+import * as GRUN from './gauntlet-run.js?v=844';
+import { initStops, openStop } from './gauntlet-stops.js?v=844';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -325,7 +325,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=843&b=1797620330`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=844`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -676,7 +676,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=843&b=1797620330' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=844' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -4528,13 +4528,13 @@ function goLite() { try { const n = +(localStorage.getItem('lrplay:gldrops') || 
 // 2026-12-06: drop, rebuild, drop again = empty field): it now waits for the window to end and rebuilds then; 3 drops in 2 minutes offer a reload
 let glRebuiltAt = 0, glLater = 0, glDrops = [], glAsked = false;
 addEventListener('lr:gllost', () => {
-  if (!table) return;
+  if (!table || table.dead || !table.lost) return;
   const wait = glRebuiltAt + 10000 - Date.now();
   if (wait > 0) { if (!glLater) glLater = setTimeout(() => { glLater = 0; if (table && table.lost && !table.dead) dispatchEvent(new CustomEvent('lr:gllost')); }, wait + 50); return; }
   glRebuiltAt = Date.now(); glDrops = glDrops.filter(t => glRebuiltAt - t < 120000); glDrops.push(glRebuiltAt);
   goLite(); toast('Reloading the board…', 3000);
   if (glDrops.length >= 3 && !glAsked && cur === 'duel') { glAsked = true; ask("This device keeps dropping the board's graphics. Reload the game? Your duel is saved and picks up where you left it.", 'Reload', 'Keep playing').then(y => { if (y) location.reload(); }); }
-  rebuildTable();
+  rebuildTable().catch(err => console.error(err));
 });
 // a phone that just dropped the 3D context (low memory, or the app sent to the background) can refuse a new one for a while: building the
 // table then throws and left table = null for good, so the next board update crashed and the duel screen stayed blank (a player's report
@@ -4563,7 +4563,8 @@ let glLostAt = 0;
 document.addEventListener('webglcontextlost', e => { if (!e.target || e.target.id !== 'gl' || !table) return; e.preventDefault();
   const now = Date.now(); if (now - glLostAt < 4000) return; glLostAt = now;
   crashNote({ what: 'graphics lost', msg: D ? `turn ${D.turn || '?'}, ${D.fmt || D.format || ''}` : 'menu' });
-  setTimeout(() => { if (table) rebuildTable().catch(err => console.error(err)); }, 400); }, true);
+  // Table waits for native restoration before requesting one rate-limited rebuild.
+}, true);
 async function rebuildTable() {
   const old = table; table = null; old.dispose();
   const c = document.createElement('canvas'); c.id = 'gl'; $('#gl').replaceWith(c);
@@ -4692,7 +4693,12 @@ async function resumeDuel(r) {
   await ensureTable();
   D = { seen: new Set(), fmt: f, you: youDeck.name, cpu: cpuDeck.name, youDeck, cpuDeck, first: r.first, q: [], busy: false, prompt: null, view: null, disp: null, lp: [r.data.setup.lp || 8000, r.data.setup.lp || 8000], lp0: r.data.setup.lp || 8000, turn: 0, phase: '', tp: r.first,
     chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null, skip: [0, 0], resuming: true }; D.xpt = xpTrack(r.xpt);
-  SEL.level = r.data.setup.level || SEL.level; MATCH = r.match || null; if (r.gx) { D.gx = r.gx; D.rewound = true; $('#s-duel').classList.toggle('gxpeek', !!(r.gx.peek && r.gx.peek[0])); } if (r.practice) { D.practice = r.practice; D.rewound = true; D.recorded = true; }
+  SEL.level = r.data.setup.level || SEL.level; MATCH = r.match || null; if (r.gx) {
+    // A restored duel may not send a fresh worker snapshot until the next move.
+    D.gx = r.gx; D.gxRes = r.data; D.rewound = true;
+    $('#s-duel').classList.toggle('gxpeek', !!(r.gx.peek && r.gx.peek[0]));
+  }
+  if (r.practice) { D.practice = r.practice; D.rewound = true; D.recorded = true; }
   table.clearField(new Set()); for (const side of [1, -1]) for (const k of ['deck', 'extra', 'gy', 'ban']) table.setPile(side, k, 0, null); table.pruneTex(); if (table.board) table.board.reset();
   $('#s-duel').classList.remove('lbox');   // the cinematic bars could stay on from the last duel and cover your Life Points
   $('#hand').innerHTML = ''; $('#ohand').innerHTML = ''; $('#ov').innerHTML = ''; $('#layer').innerHTML = ''; BFX.clearEnd(); $('#chainp').classList.add('hidden'); $('#inspect').classList.add('hidden');
@@ -4922,7 +4928,7 @@ function rpFileName(r) { const d = new Date(r.at || Date.now()).toISOString().sl
 function rpDownload(r) {
   const body = JSON.stringify({ lrReplay: 1, meta: { you: r.you, cpu: r.cpu, fmt: r.fmt, level: r.level, result: r.result, at: r.at, turns: r.turns }, data: r.data });
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' })); a.download = rpFileName(r); document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); S.play('click'); toast('Replay file saved. Open it any time with Open a replay file in Stats.');
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); S.play('click'); toast('Replay data saved as JSON. Use Open a replay file in Stats to watch it.');
 }
 // a replay file: picked with Open a replay file, or dropped anywhere on the game
 function rpOpenFile(f) {
@@ -4945,7 +4951,7 @@ async function rpShare(r) {
   const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 79; const p = document.createElement('div'); p.className = 'pn dlg rpshare'; p.style.zIndex = 80;
   p.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-x aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Share this replay</h3><p class="mute">Anyone with the link can watch this duel. It shows the board the way you saw it.</p>
     <div class="rplink"><input readonly value="${esc(link)}" aria-label="Replay link"><button class="gb pri" data-copy><svg><use href="#i-copy"/></svg>Copy<span class="shine"></span></button></div>
-    <div class="rpkeep"><span>Want your own copy?</span><button class="gb sm" data-dl><svg><use href="#i-download"/></svg>Download file<span class="shine"></span></button></div>`;
+    <div class="rpkeep"><span>Want your own copy?</span><button class="gb sm" data-dl><svg><use href="#i-download"/></svg>Save JSON<span class="shine"></span></button></div>`;
   stage.append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close; phoneSheet(p, close);
   p.onclick = async e => { if (e.target.closest('[data-x]')) return close(); if (e.target.closest('[data-dl]')) return rpDownload(r);
     if (e.target.closest('[data-copy]')) { const inp = p.querySelector('input'); try { await navigator.clipboard.writeText(link); toast('Link copied.'); } catch (x) { inp.select(); toast('Select the link and copy it.'); } S.play('click'); } };
@@ -5091,7 +5097,20 @@ function replayBar(rp) {   // the player, built once the duel host has started t
     <div class="rpspd" role="group" aria-label="Speed">${[1, 2, 4].map(s => `<button data-spd="${s}" class="${s === 1 ? 'on' : ''}">${s}x</button>`).join('')}</div>
     ${rp.online ? '' : `<div class="rpsw"><button class="sw" role="switch" aria-checked="false" data-rp="reveal"><i></i></button><span>Show both hands <small>for study</small></span></div>`}<div class="rpset"></div>
     <small class="rpk">Moves</small><div class="rpmoves"></div>
-    <div class="rpfoot">${!rp.shared && !rp.online ? `<button class="gb" data-rp="dl">${ic('download')}<span>Download</span></button>` : ''}${rpCanReport(rp) ? `<button class="gb" data-rp="report">${ic('bug')}<span>Report a problem</span></button>` : ''}${rp.meta && !rp.online && (rp.meta.id || rp.meta.remote) && SET.share !== false ? `<button class="gb" data-rp="share">${ic('share')}<span>Share</span></button>` : ''}</div>`;
+    <div class="rpfoot">${!rp.shared && !rp.online ? `<button class="gb" data-rp="dl">${ic('download')}<span>Save JSON</span></button>` : ''}${rpCanReport(rp) ? `<button class="gb" data-rp="report">${ic('bug')}<span>Report a problem</span></button>` : ''}${rp.meta && !rp.online && (rp.meta.id || rp.meta.remote) && SET.share !== false ? `<button class="gb" data-rp="share">${ic('share')}<span>Share</span></button>` : ''}</div>`;
+  if (!MOBILE) {
+    const toggle = document.createElement('button');
+    toggle.className = 'gb sm rpFold';
+    toggle.textContent = 'Hide controls';
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.onclick = () => {
+      const folded = el.classList.toggle('folded');
+      toggle.textContent = folded ? 'Show controls' : 'Hide controls';
+      toggle.setAttribute('aria-expanded', String(!folded));
+      toggle.blur(); // Space continues to control playback.
+    };
+    el.prepend(toggle);
+  }
   $('#s-duel').appendChild(el);
   el.addEventListener('click', e => { const s = e.target.closest('[data-spd]'); if (s) { RP.speed = +s.dataset.spd; el.querySelectorAll('[data-spd]').forEach(b => b.classList.toggle('on', b === s)); S.play('click'); return; }
     const mv = e.target.closest('[data-mi]'); if (mv) return rpSeek(RP.moves[+mv.dataset.mi].to);
@@ -5181,7 +5200,7 @@ function rpRender() {
 // phones: the ⋯ sheet holds the moves, Share, Download and Show both hands
 function rpSheet() { S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg rpsheet'; p.style.zIndex = 70;
   p.innerHTML = `${RP.online ? '' : `<div class="rpsw"><button class="sw" role="switch" aria-checked="${!!RP.reveal}" data-rp="reveal"><i></i></button><span>Show both hands <small>for study</small></span></div>`}<div class="rpset"></div><small class="rpk">Moves</small><div class="rpmoves"></div>
-    <div class="rpfoot">${RP.meta && !RP.online && (RP.meta.id || RP.meta.remote) && SET.share !== false ? `<button class="gb" data-rp="share"><svg><use href="#i-share"/></svg><span>Share link</span></button>` : ''}${!RP.shared ? `<button class="gb" data-rp="dl"><svg><use href="#i-download"/></svg><span>Download file</span></button>` : ''}${rpCanReport(RP) ? `<button class="gb" data-rp="report"><svg><use href="#i-bug"/></svg><span>Report a problem</span></button>` : ''}<button class="gb" data-rp="close"><svg><use href="#i-x"/></svg><span>Close replay</span></button></div>`;
+    <div class="rpfoot">${RP.meta && !RP.online && (RP.meta.id || RP.meta.remote) && SET.share !== false ? `<button class="gb" data-rp="share"><svg><use href="#i-share"/></svg><span>Share link</span></button>` : ''}${!RP.shared ? `<button class="gb" data-rp="dl"><svg><use href="#i-download"/></svg><span>Save JSON</span></button>` : ''}${rpCanReport(RP) ? `<button class="gb" data-rp="report"><svg><use href="#i-bug"/></svg><span>Report a problem</span></button>` : ''}<button class="gb" data-rp="close"><svg><use href="#i-x"/></svg><span>Close replay</span></button></div>`;
   $('#s-duel').append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close; phoneSheet(p, close);
   p.onclick = e => { const mv = e.target.closest('[data-mi]'); if (mv) { close(); return rpSeek(RP.moves[+mv.dataset.mi].to); } const k = e.target.closest('[data-rp]'); if (!k) return; if (k.dataset.rp !== 'reveal') close(); replayCmd(k.dataset.rp); };
   rpRender(); }
@@ -6690,8 +6709,11 @@ function promptRespond(pr) {
   /* your own End Phase with a card muted "on my turn": that mute promises the End Phase still asks, so this window is never passed for you
      (a player's ask, Discord 2026-12-10: Super Rejuvenation and Mystical Space Typhoon wait for the end of the turn) */
   const mineEnd = myEnd() && pr.opts.some(o => o.id != null && ((D.muteM && D.muteM.has(+o.id)) || (D.muteT && D.muteT.turn === D.turn && D.muteT.early && D.muteT.early.has(+o.id)))) || endOnlyOpt(pr);   /* a Spell or Trap that can only be used in your End Phase (Volcanic Eruption, Super Rejuvenation): this window is its only chance, so it is always asked (a player's report R-1648, 2026-12-12: Skip minor chances passed it every turn) */   // a "this turn" mute made earlier in the turn makes the same promise
-  if (!AUTO && !reopen && !held && !pr.trig && !pr.tstep && !freshCard && !mineEnd && !eventStop(pr) && ((CH === 'auto' && quiet && !prio && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
-  if (pr.minor && !mineEnd && SET.autoPass !== false && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
+  // R-2015. Clearing your back row can enable Treeborn Frog in this same Standby Phase.
+  const frogWindow = D.tp === 0 && D.phase === 'standby' && quiet &&
+    D.view?.p[0].gy.some(c => +c.id === 12538374) && (D.view.p[0].st.some(Boolean) || D.view.p[0].fz);
+  if (!frogWindow && !AUTO && !reopen && !held && !pr.trig && !pr.tstep && !freshCard && !mineEnd && !eventStop(pr) && ((CH === 'auto' && quiet && !prio && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
+  if (pr.minor && !frogWindow && !mineEnd && SET.autoPass !== false && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   /* Don't ask again this turn (a player's video, 2026-12-03: Super Rejuvenation asked at every chance; "hover the card, mute interaction"):
      cards muted on the bar are not offered again until the turn ends; a window where every option is muted passes by itself */
   muteTidy();
@@ -7020,6 +7042,8 @@ function whyWords(w, res) {
   const n = w.n || {}, by = w.by, who = by ? (by.p === 0 ? 'Your' : "Your opponent's") : '', B = by ? `${who} <b>${esc(by.n)}</b>` : '', me = `<b>${esc(res.n)}</b>`;
   const r = res.id != null ? rec(whyFmt(), res.id) : null;
   switch (w.code) {
+    case 'mataza_control': return { t: `Control of <b>Mataza the Zapper</b> cannot switch. Your opponent has no other face-up monster for ${me} to take.` };
+    case 'abyss_water': return { t: `To activate ${me}, discard 1 WATER monster from your hand. You have no WATER monster in hand.` };
     case 'extra_none': { const nm = (n.names || []).map(x => `<b>${esc(x)}</b>`).join(' and '); return { t: nm ? `${nm} must be ${n.kind === 'Synchro' ? 'Synchro' : 'Fusion'} Summoned, so ${me} can't Special Summon ${(n.names || []).length > 1 ? 'them' : 'it'}. You have no other ${esc(n.kind)} Monster in your Extra Deck.` : `You have no ${esc(n.kind)} Monster in your Extra Deck for ${me} to Special Summon.` }; }
     case 'ns_blocks_effect': return { t: `You already Normal Summoned this turn. ${me} can't be used the turn you Normal Summon or Set.` };
     case 'ns_used': return { t: 'You already used your Normal Summon or Set this turn. You get one each turn.' };
@@ -8529,7 +8553,7 @@ async function rpMore(id, games) {
   const gs = games.length > 1 ? games.map((g, k) => RPIDS.has(g) ? `<button class="gb wide" data-o="watch" data-id="${g}"><svg><use href="#i-play"/></svg><span class="lbl">Watch game ${k + 1}</span><span class="shine"></span></button>` : '').join('') : '';
   p.innerHTML = `<h3 class="disp">${esc(r.you)} vs ${esc(r.cpu)}</h3><div class="opts">${gs}
     ${SET.share !== false ? '<button class="gb wide" data-o="share"><svg><use href="#i-share"/></svg><span class="lbl">Share link</span><span class="shine"></span></button>' : ''}
-    <button class="gb wide" data-o="dl"><svg><use href="#i-download"/></svg><span class="lbl">Download</span><span class="shine"></span></button>
+    <button class="gb wide" data-o="dl"><svg><use href="#i-download"/></svg><span class="lbl">Save JSON</span><span class="shine"></span></button>
     ${m.summary ? '<button class="gb wide" data-o="review"><svg><use href="#i-chart"/></svg><span class="lbl">Review</span><span class="shine"></span></button>' : ''}</div><div class="btns"><button class="gb" data-x>Close<span class="shine"></span></button></div>`;
   stage.append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close; phoneSheet(p, close);
   p.onclick = e => { const b = e.target.closest('[data-o],[data-x]'); if (!b) return; close(); const o = b.dataset.o;
@@ -10170,7 +10194,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797620330 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
