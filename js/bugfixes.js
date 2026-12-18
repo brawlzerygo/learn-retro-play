@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 196, date: 'Dec 18, 2026', items: [
+      { cards: ['Online results'], group: 'Online', bug: 'The online results panel could shrink, and the coin toss buttons sat off center.', fix: 'The results panel fits its content and the coin toss is centered again.' },
+      { cards: ['E - Emergency Call', 'Reinforcement of the Army', 'Hero Signal', "Gravekeeper's Servant"], group: 'Rules check', bug: 'Rules check did not explain why these cards could not be used.', fix: "It now explains searches blocked by Rai-Oh, why Hero Signal needs a battle, and why Gravekeeper's Servant has no cost to pay under Macro Cosmos or Dimensional Fissure." },
       { cards: ['Gauntlet'], dc: 'Space and Enter no longer interrupt the second duel', group: 'Gauntlet', bug: 'Pressing Space or Enter at the start of the second duel could open the CPU results screen and interrupt the duel.', fix: 'Gauntlet XP no longer opens the results screen, and the keys only answer the duel.' },
       { cards: ['Magical Stone Excavation'], dc: 'Cancel on Magical Stone Excavation works', group: 'Gauntlet', bug: 'Cancel on the discard choice did nothing.', fix: 'Cancel backs out of the card and gives you your moves back.' },
       { cards: ['Arcade'], dc: 'the Leave bar no longer covers the Arcade', group: 'Gauntlet', bug: 'The Leave the Arcade bar covered the wheel payout and Spin again.', fix: 'The Arcade scrolls above the bar, so everything stays reachable.' },

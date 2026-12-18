@@ -1371,6 +1371,14 @@ const NUM = w => ({ one: 1, a: 1, two: 2 })[String(w).toLowerCase()] || +w || 1;
 E.why = function (g, p, u, opts = {}) {
   let c = null; for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'extra']) for (const x of P[z]) if (x && x.u === u) c = x;
   for (const P of g.p) if (P.fz && P.fz.u === u) c = P.fz;
+  // Rules Check can be opened from either the attacking monster or the opponent's Servant.
+  const active = (x, name) => x && x.pos !== 'set' && !x.negated && D(x)?.n === name;
+  const servant = g.p[1-p].st.find(x => active(x, "Gravekeeper's Servant"));
+  const redirect = servant && g.p.flatMap(side => side.st).find(x =>
+    active(x, 'Macro Cosmos') || active(x, 'Dimensional Fissure'));
+  const source = x => ({ u: x.u, n: nameFor(x, p), p: x.ctrl, zone: x.zone });
+  if (redirect && c === servant) return { u, n: D(c).n, zone: c.zone, attackCost: true,
+    acts: [{ act: 'atk', ok: false, why: [{code:'servant_cost', by:source(redirect)}] }] };
   if (!c || c.ctrl !== p) return null;
   const d = D(c) || {}, k = d.k === 'spell' || d.k === 'trap' ? d.k : 'monster', txt = TXT(c), pr = g.prompt;
   let kinds = c.zone === 'hand' ? WHY_KINDS.hand[k] : (WHY_KINDS[c.zone] || []);
@@ -1457,6 +1465,7 @@ E.why = function (g, p, u, opts = {}) {
       if (!myTurn) { add('not_your_turn'); return R; }
       if (g.phase !== 'battle') { add('wrong_phase', null, { phase: g.phase, need: 'battle' }); return R; }
       if (g.turnNo === 1 && !g.cfg.board) { add('first_turn_attack'); return R; }
+      if (redirect) add('servant_cost', source(redirect));
       for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv });
       if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
       if (st.attacked) add(d.n === 'Chimeratech Overdragon' && !g.p[1-p].m.some(Boolean) ? 'attacks_monsters_only' : 'already_attacked');
@@ -1515,7 +1524,12 @@ E.why = function (g, p, u, opts = {}) {
     // R-1845, Dec 15: "Michizure doesn't work"; their Jinzo went to Dark Hole, which left no monster to destroy)
     if (c.zone !== 'm' && /when (?:a|your|1 of your) monsters? (?:you control )?(?:is|are) sent from the field to the (?:GY|Graveyard)/i.test(txt)) { add('sent_timing', null, { dest: /destroy 1 monster/i.test(txt) }); return R; }
     if (/when your opponent adds a card[^.;]*from their deck to their hand/i.test(txt)) { add('search_timing', null, { draw: /including drawing/i.test(txt) }); return R; }   // Drastic Drop Off outside a search (a player's report R-1831, Dec 15)
-  if (/(?:when|only when)[^.;]*monster declares an attack/i.test(txt) && !(g.phase === 'battle' && g.aw && g.aw.a)) {
+    if (d.n === 'Hero Signal' && g.phase !== 'battle') { add('hero_signal_window'); return R; }
+    if (d.n === 'E - Emergency Call' || d.n === 'Reinforcement of the Army') {
+      const rai = g.p.flatMap(side => side.m).find(x => active(x, 'Thunder King Rai-Oh'));
+      if (rai) { add('search_blocked', source(rai)); return R; }
+    }
+    if (/(?:when|only when)[^.;]*monster declares an attack/i.test(txt) && !(g.phase === 'battle' && g.aw && g.aw.a)) {
       add('attack_timing', null, { opp: /opponent'?s? monster declares an attack/i.test(txt) }); return R; }
     // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
     // Book of Life under Kycoo listed the opponent's field monsters as 'not the right kind')
