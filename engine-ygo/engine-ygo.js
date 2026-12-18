@@ -134,7 +134,9 @@ const SHARED_LUA9 = `
 local eqop=Auxiliary.EquipOperation
 Auxiliary.EquipOperation=function(op) local f=eqop(op) return function(e,tp,eg,ep,ev,re,r,rp) if Duel.GetChainInfo(0,CHAININFO_DISABLE_REASON) then return end return f(e,tp,eg,ep,ev,re,r,rp) end end
 `;
-/* revision 10, every format: a monster you control but don't own that leaves the field (sent to the GY, destroyed, banished) has its
+/* Replay compatibility ONLY. Revision 11 restores the core's owner prompt and attribution.
+   GoatFormat rulings6 (Pyramid Turtle, Creature Swap) and rulings7 (Sangan), R-1979.
+   Historical revision 10, every format: a monster you control but don't own that leaves the field (sent to the GY, destroyed, banished) has its
  "when this card is sent / destroyed / leaves" trigger activated by you, the player who controlled it, not its owner (a player's report
  R-1920, 2026-12-17, Goat: the player's Amazoness Chain Master took Shining Angel from the computer's hand, it was destroyed in battle
  and the computer summoned from its Deck; the period ruling is Change of Heart on Sangan: the controller searches). The core hands a
@@ -289,7 +291,7 @@ E.newDuel = function (cfg) {
   // revision 4: Goat's rules (game-engine, 2026-12-01; goat-engine's sweep, GOAT_RULES.md)
   if (GOATLIKE() && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
   if (g.yv >= 9) LIB.loadScript(g.h, 'shared-rules-9.lua', SHARED_LUA9);   // both formats: a negated equip Spell doesn't equip (R-1624)
-  if (g.yv >= 10) LIB.loadScript(g.h, 'shared-rules-10.lua', SHARED_LUA10);   // every format: a leave-field trigger of a monster you control but don't own is yours (R-1920)
+  if (g.yv === 10) LIB.loadScript(g.h, 'shared-rules-10.lua', SHARED_LUA10);   // every format: a leave-field trigger of a monster you control but don't own is yours (R-1920)
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
   // a site id YGOPro doesn't know (an alternate art id like Barrel Dragon's 81480461) plays as YGOPro's card of the same name (2026-12-01)
@@ -581,10 +583,10 @@ for _,e in ipairs({Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON
   const code = +m[1], d = code && ydata(code);
   const nm = (d && (d.name || d.n)) || (Y().N && Y().N[code]) || ''; return nm ? String(nm).replace(/\s*\((?:GOAT|Edison|PC|Perfect Circle)\)\s*$/i, '') : 'A card';
 }
-// the card stopping this hand card (by its hand position) from being Special Summoned right now (its name), or null (Magical Dimension's reason, R-1900)
-function spLockFor(g, p, seq) {
+// the card stopping this card (by its zone and sequence) from being Special Summoned right now (its name), or null (Magical Dimension's reason, R-1900)
+function spLockFor(g, p, seq, location = LOC.HAND) {
   let out; try { out = probe(g, `local tp=${coreOf(g, p)}
-local c=Duel.GetFieldGroup(tp,LOCATION_HAND,0):Filter(function(x) return x:GetSequence()==${seq} end,nil):GetFirst() if not c then return end
+local c=Duel.GetFieldGroup(tp,${location},0):Filter(function(x) return x:GetSequence()==${seq} end,nil):GetFirst() if not c then return end
 for _,e in ipairs({Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
   if e~=nil and type(e)~='boolean' and type(e)~='number' then local f=e:GetTarget() local hit=true
     if f then local s,r=pcall(f,e,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,nil) hit=(not s) or r end
@@ -730,7 +732,7 @@ function apply(g, m) {
       if (!GOATLIKE() && g.yv >= 3 && g.phase === 'end' && fz === 'hand' && tz === 'gy' && (m.reason & 0x400)) g.eotD = true;
       if (!c) { c = newCard(g, m.card, to ? seatOf(g, to.controller) : 0); }
       const prevCtrl = c.ctrl;
-      if (g.yv >= 10 && (fz === 'm' || fz === 'st' || fz === 'fz')) { c.leftCtrl = prevCtrl; c.leftAt = g.history.length; }   // revision 10 (R-1920): who controlled it as it left, for its trigger's log line
+      if (g.yv === 10 && (fz === 'm' || fz === 'st' || fz === 'fz')) { c.leftCtrl = prevCtrl; c.leftAt = g.history.length; }   // revision 10 (R-1920): who controlled it as it left, for its trigger's log line
       // take it out of where it was, put it where it goes (sync() checks this against the core right after)
       if (fz) { const P = g.p[seatOf(g, from.controller)]; if (fz === 'm' || fz === 'st') { const i = P[fz].indexOf(c); if (i >= 0) P[fz][i] = null; } else if (fz === 'fz') { if (P.fz === c) P.fz = null; } else { const i = P[fz].indexOf(c); if (i >= 0) P[fz].splice(i, 1); } }
       if (tz) { const p = seatOf(g, to.controller), P = g.p[p]; c.ctrl = p; c.zone = tz; if (tz === 'm' || tz === 'st') { P[tz][to.sequence] = c; c.turnIn = g.turnNo; } else if (tz === 'fz') P.fz = c; else P[tz].splice(Math.min(to.sequence, P[tz].length), 0, c);
@@ -780,7 +782,7 @@ function apply(g, m) {
       const wasSet = !!c && c.pos === 'set'; if (c && c.pos === 'set') c.pos = c.zone === 'm' ? 'atk' : 'up';
       const L = { c: c || newCard(g, m.code, p), p, t: [], negated: false }; L.id = g.playN = (g.playN || 0) + 1; L.at = g.history.length; /* the move that led to it: a judge's Go back rewinds to before it */ L.ctx = playCtx(g, L.c, m.chain_size, wasSet); L.turn = g.turnNo; L.phase = g.phase; L.log0 = g.log.length; g.chain.push(L);
       if (g.lastAct && c && g.lastAct.u === c.u && g.lastAct.p !== p) L.p = g.lastAct.p;   // the opponent used this player's card (Royal Oppression)
-      else if (!g.lastAct && c && g.yv >= 10 && c.leftAt === g.history.length && c.leftCtrl != null && c.leftCtrl !== p && (c.zone === 'gy' || c.zone === 'ban')) L.p = c.leftCtrl;   // a mandatory trigger of a monster the other player controlled when it left (Sangan, R-1920)
+      else if (!g.lastAct && c && g.yv === 10 && c.leftAt === g.history.length && c.leftCtrl != null && c.leftCtrl !== p && (c.zone === 'gy' || c.zone === 'ban')) L.p = c.leftCtrl;   // a mandatory trigger of a monster the other player controlled when it left (Sangan, R-1920)
       g.lastAct = null;
       log(g, `${PN(g, L.p)} activated ${L.p !== p && c ? `${PN(g, p) === 'You' ? 'your' : PN(g, p) + "'s"} ` : ''}${E.name(L.c)}${D(L.c) && D(L.c).k !== 'spell' && D(L.c).k !== 'trap' ? "'s effect" : ''}${m.chain_size > 1 ? ` (Chain Link ${m.chain_size})` : ''}.`);
       note(g, { type: 'chain', L }); g.lastEv = 'chain'; g.lastBy = p; g.lastChain = L; break; }
@@ -1379,6 +1381,7 @@ E.why = function (g, p, u, opts = {}) {
   if (unionHand) kinds = kinds.filter(a => a !== 'sp');
   if (c.zone === 'm') kinds = kinds.filter(a => a !== 'act' || /\byou can\b|once per turn/i.test(txt) && !/^(?:[^.]*\.)?\s*when this card is (?:normal |flip |special )?summoned/i.test(txt));
   if (c.zone === 'gy') kinds = kinds.filter(a => (a === 'sp' && k === 'monster' && /special summon this card from (?:your |the )?(?:graveyard|GY)|from your (?:graveyard|GY).*special summon this card/i.test(txt)) || (a === 'act' && /(?:banish|remove) this card from (?:your |the )?(?:graveyard|GY)/i.test(txt)));
+  if (c.zone === 'gy' && d.n === 'Plaguespreader Zombie') kinds = ['act'];
   if ((c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set' && !/\byou can\b|once per turn/i.test(txt)) kinds = [];
   if (c.zone === 'm') { if (c.pos === 'set') kinds = ['flip', ...kinds.filter(a => a !== 'pos' && a !== 'act')]; if (d.k === 'synchro' || /fusion|ritual/.test(d.k)) { /* same as other monsters */ } }
   const offered = new Set(pr && pr.p === p ? pr.opts.filter(o => o.u === u).map(o => o.kind === 'syn' ? 'syn' : o.kind) : []);
@@ -1386,6 +1389,9 @@ E.why = function (g, p, u, opts = {}) {
   const has = a => offered.has(a) || (a === 'pos' && offered.has('pos')) || (a === 'flip' && offered.has('flip')) || (a === 'sp' && selfSp && offered.has('act'));
   const res = { u, n: E.name(c), zone: c.zone, acts: [] }, need = kinds.filter(a => !has(a));
   for (const a of kinds) if (has(a)) res.acts.push({ act: a, ok: true });
+  if (d.n === 'Elemental HERO Bubbleman' && c.zone === 'm' && c.pos !== 'set' && !has('act')) {
+    res.acts.push({ act: 'act', ok: false, why: [{ code: 'bubbleman_draw' }] });
+  }
   if (unionHand) res.acts.push({ act: 'equip', ok: false, why: [{ code: 'union_field' }] });
   if (!need.length) return res;
   // what the core says: locks by card (with whose card), the card's own state, and what effects could target
@@ -1453,7 +1459,7 @@ E.why = function (g, p, u, opts = {}) {
       if (g.turnNo === 1 && !g.cfg.board) { add('first_turn_attack'); return R; }
       for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv });
       if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
-      if (st.attacked) add('already_attacked');
+      if (st.attacked) add(d.n === 'Chimeratech Overdragon' && !g.p[1-p].m.some(Boolean) ? 'attacks_monsters_only' : 'already_attacked');
       return R; }
     // activations: from the hand, a Set card, a face-up card's effect, a monster's effect
     const isTrap = d.k === 'trap', qp = /quick-play/i.test(d.sub || d.ty || ''), counter = /counter/i.test(d.sub || '');
@@ -1466,6 +1472,22 @@ E.why = function (g, p, u, opts = {}) {
     if (k === 'spell' && c.zone === 'hand' && !myTurn) { add('not_your_turn'); return R; }
     if (k === 'spell' && !qp && !main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return R; }
     if (c.zone === 'hand' && k === 'spell' && d.sub !== 'Field' && !freeST) { add('zones_full', null, { zone: 'spelltrap' }); return R; }
+    // R-1991–3. Explain an unavailable activation using the actual summon candidates.
+    if (d.n === 'The Flute of Summoning Dragon') {
+      if (!g.p.some(q => q.m.some(x => x && x.pos !== 'set' && E.name(x) === 'Lord of D.'))) {
+        add('flute_lord'); return R;
+      }
+      if (!P.hand.some(x => D(x)?.r === 'Dragon')) { add('hand_needed', null, { type:'Dragon' }); return R; }
+    }
+    if (d.n === 'D.D.R. - Different Dimension Reincarnation' || (c.zone === 'gy' && d.n === 'Plaguespreader Zombie')) {
+      const self = c.zone === 'gy';
+      const targets = self ? [c] : P.ban.filter(x => x.pos !== 'set' && D(x)?.k && !['spell','trap'].includes(D(x).k));
+      if (!targets.length) { add('ddr_target'); return R; }
+      const locks = targets.map(x => self ? spLockFor(g,p,P.gy.indexOf(x),LOC.GRAVE) : spLockFor(g,p,P.ban.indexOf(x),LOC.REMOVED));
+      if (locks[0] && locks.every(name => name === locks[0])) {
+        add('summon_blocked', null, { by:locks[0], cards:[...new Set(targets.map(x => E.name(x)))].join(', ') }); return R;
+      }
+    }
     if (d.n === 'Scapegoat') {
       if (freeM < 4) add('sheep_zones', null, { have: freeM });
       if (st.summoned) add('sheep_summoned');
@@ -1549,6 +1571,9 @@ E.why = function (g, p, u, opts = {}) {
       const out = g.p.some(Q => [...Q.m, ...Q.st, Q.fz, ...(Q.hand || []), ...(Q.gy || []), ...(Q.ban || [])].some(x => x && TC.test((D(x) || {}).n || '')));
       if (!out) { add('turn_count', null, { cards: E.format && E.format() === 'edison' ? 'Swords of Revealing Light, Lightforce Sword, Final Countdown or Deck Devastation Virus' : 'Swords of Revealing Light, Lightforce Sword or Final Countdown' }); return R; } }
     { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }
+    if (d.n === 'O - Oversoul' && !gyMon.some(x => x.k === 'normal' && /^Elemental HERO /i.test(x.n))) {
+      add('oversoul_normal'); return R;
+    }
     // "Target 2 of your banished cards" (Primal Seed, R-1744): too few banished cards was read as field cards being the wrong kind
     { const bm = txt.match(/target (\d+) of your (?:banished|removed from play) cards/i); if (bm && P.ban.length < +bm[1]) { add('ban_needed', null, { need: +bm[1], have: P.ban.length }); return R; } }
     /* "Target ... monster in your opponent's GY" (Book of Life, a player's report R-1877, 2026-12-16) with none there: field monsters were
