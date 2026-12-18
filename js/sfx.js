@@ -83,7 +83,7 @@ MAP.lpdrain = ['x_lpdrain', 1, .55];
 const MENU = new Set(['click', 'nav', 'open', 'select', 'toggle', 'back', 'confirm', 'error']), MENU_LEN = .15;
 let lastMenu = -1e9;
 // bump when a sound file changes, so browsers don't keep playing a saved copy of the old one
-const SFX_V = 10;
+const SFX_V = 11;   // 11: new addresses after the Gauntlet tracks first reached the preview half-deployed (2026-12-16)
 export async function load() {
   effectsRequested = true;
   if (muted || vol <= 0) return;
@@ -132,7 +132,11 @@ const PL = {
   menu: ['m3_bgm01hero', 'm3_bgm06adventure1', 'm3_bgm00hero', 'm3_bgm04town0', 'm3_bgm05castle1'],
   duel: ['m3_bgm07battle1', 'm3_bgm07battle2', 'm3_bgm14chase', 'm3_bgm07battle3', 'm3_bgm07battle4'],
   tense: ['m3_bgm08boss1', 'm3_bgm08boss2'],
-}, MUS = { win: 'm2_win', lose: 'm2_lose' }, mpos = { menu: 0, duel: 0, tense: 0 }, mbuf = {}, mreq = {}, XF = 3;
+  // the Gauntlet (Zack, 2026-12-15: the 16-bit RPG pack, CC0 by HydroGene): a map and a duel track per stage that build up stage by stage,
+  // a boss track per stage, the Card Shop and Arcade, and the run's end. Each file is the pack's intro plus its loop, stitched to 150 s or more
+  gmap0: ['g16_map1'], gmap1: ['g16_map2'], gmap2: ['g16_map3'], gduel0: ['g16_duel1'], gduel1: ['g16_duel2'], gduel2: ['g16_duel3'],
+  gboss0: ['g16_boss1'], gboss1: ['g16_boss2'], gboss2: ['g16_boss3'], gshop: ['g16_shop'], garcade: ['g16_arcade'], gchamp: ['g16_champ'], gover: ['g16_over'],
+}, MUS = { win: 'm2_win', lose: 'm2_lose' }, mpos = {}, mbuf = {}, mreq = {}, mfail = {}, XF = 3;
 let mvol = 0.5, mOut = null, mWant = null, mCur = null, mLoading = null, mTimer = 0;   // mCur: { name, file, src, g, end, next }
 /* one song at a time, always (Zack, 2026-12-08: "still playing double music PLEASE fix"): LIVE holds every music source this page started.
    A new song fades out anything still in it; a second open copy of the game (an old page the phone kept alive) goes quiet when this
@@ -159,8 +163,8 @@ document.addEventListener('visibilitychange', () => { if (!ctx || ctx.state === 
   if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
   else if (tapped && ctx.state !== 'running') ctx.resume().then(() => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); }).catch(() => {}); });
 function mnode() { const c = ac(); if (!mOut) { mOut = c.createGain(); mOut.gain.value = muted ? 0 : mvol * .9; mOut.connect(c.destination); } return c; }
-const mfile = name => PL[name] ? PL[name][mpos[name] % PL[name].length] : MUS[name];
-const mnext = name => PL[name][(mpos[name] + 1) % PL[name].length];
+const mfile = name => PL[name] ? PL[name][(mpos[name] = mpos[name] || 0) % PL[name].length] : MUS[name];
+const mnext = name => PL[name][((mpos[name] || 0) + 1) % PL[name].length];
 function mload(f) {
   if (mbuf[f]) return Promise.resolve(mbuf[f]);
   return mreq[f] || (mreq[f] = fetch(`assets/music/${f}.mp3?v=${SFX_V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
@@ -232,7 +236,10 @@ export function music(name, fade = 1) {
   if (mCur) { if (PL[mCur.name]) mpos[mCur.name]++; clearTimeout(mTimer); mstop(mCur, fade); mCur = null; }
   if (!name) return;
   const file = mfile(name), b = mbuf[file];
-  if (!b) { mload(file).then(() => { if (mWant === name && !mCur && ctx && ctx.state === 'running') music(name, fade); }); return; }
+  /* a track that failed to load (a dropped connection, a half-finished deploy) tries again after a short wait, up to 4 times, instead of
+     staying silent until you leave the screen and come back (Zack, 2026-12-16: "needs to be consistent") */
+  if (!b) { mload(file).then(got => { if (mWant !== name || mCur) return; const go = () => { if (mWant === name && !mCur && ctx && ctx.state === 'running') music(name, fade); };
+    if (got) return go(); mfail[file] = (mfail[file] || 0) + 1; if (mfail[file] <= 4) setTimeout(go, 1500 * mfail[file]); }); return; }
   for (const o of [...LIVE]) { mstop(o, fade); LIVE.delete(o); }   // nothing left over keeps playing under the new song
   const x = mplay(name, file, b, ctx.currentTime, fade); mCur = x; mlog(x); mprune(); mclaim();
   if (PL[name]) mchain(x);

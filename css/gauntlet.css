@@ -66,6 +66,9 @@
 #stage#stage #s-gauntlet .gx .g-ops.g-c4{grid-template-columns:repeat(4,minmax(0,1fr))}
 #stage#stage #s-gauntlet .gx .g-note{display:flex;align-items:center;gap:8px;margin-top:12px;font:500 15px 'Space Grotesk';color:#7a3a20}
 #stage#stage #s-gauntlet .gx .g-note .g-gi{width:18px;height:18px;color:var(--or)}
+/* a note straight on the city map (Pick a starter deck) reads light, like on phones; the dark rust is for cream panels (2026-12-15 playtest: it was near invisible) */
+#stage#stage #s-gauntlet .gx .g-wrapc > .g-note{color:#f3e6cf;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#stage#stage #s-gauntlet .gx .g-wrapc > .g-note .g-gi{color:#ffb21f}
 #stage#stage #s-gauntlet .gx .g-side{display:flex;flex-direction:column;gap:22px}
 #stage#stage #s-gauntlet .gx .g-side .g-pl{padding:26px 26px 24px}
 #stage#stage #s-gauntlet .gx .g-sum{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;margin-top:14px;font:500 17px 'Space Grotesk'}
@@ -246,12 +249,7 @@
 #stage#stage #s-gauntlet .gx .g-mfoot .g-mb .g-k{width:100%;height:56px;font-size:20px}
 #stage#stage #s-gauntlet .gx .g-mfoot .g-mb .g-k.g-half{flex:1}
 #stage#stage #s-gauntlet .gx .g-mfoot .g-mb .g-k+.g-k{margin-left:10px}
-#stage#stage #s-gauntlet .gx .g-tabs{display:flex;height:64px;background:linear-gradient(#8b4a24,#6e3a1c);border-top:3px solid #2a1c12}
-#stage#stage #s-gauntlet .gx .g-tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#f1d9b8;font:700 13px 'Space Mono';letter-spacing:.02em;text-transform:uppercase}
-#stage#stage #s-gauntlet .gx .g-tabs div .g-gi{width:22px;height:22px}
-#stage#stage #s-gauntlet .gx .g-tabs div.g-on{color:#ffb21f}
-#stage#stage #s-gauntlet .gx .g-tabs div.g-on .g-ic{width:40px;height:40px;border-radius:50%;background:var(--or);border:2px solid #2a1c12;display:flex;align-items:center;justify-content:center;color:#fff7ec;margin-top:-16px;box-shadow:0 0 0 3px #ff9a5c}
-#stage#stage #s-gauntlet .gx .g-tabs div.g-on .g-ic .g-gi{width:20px;height:20px}
+#stage#stage #s-gauntlet .gx [data-main-tabs]{height:58px;pointer-events:none}
 #stage#stage.m #s-gauntlet .gx .g-cap{font-size:12px;letter-spacing:.14em}
 #stage#stage #s-gauntlet .gx .g-msec{margin-top:16px}
 #stage#stage #s-gauntlet .gx .g-msec>.g-cap{display:flex;align-items:center;gap:8px;color:#ffb21f;margin-bottom:8px}
@@ -349,6 +347,7 @@
 #stage#stage.m #s-gauntlet .gx .g-sidek b{margin-left:auto;font:700 14px 'Space Mono';color:#8a7660}
 #stage#stage.m #s-gauntlet .gx .g-cutt{font-size:12px;padding:2px 6px;top:42%}
 #stage#stage.m #s-gauntlet .gx .g-cutt .g-gi{width:12px;height:12px}
+#stage#stage #s-gauntlet .gx .g-dcount{display:flex;gap:8px;flex-wrap:wrap}
 #stage#stage.m #s-gauntlet .gx .g-dcount{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 #stage#stage.m #s-gauntlet .gx .g-dcount span{font:700 12px 'Space Mono';color:#cdbb98;letter-spacing:.06em}
 #stage#stage.m #s-gauntlet .gx .g-endtop{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 0 4px}
@@ -430,7 +429,7 @@
 #stage#stage #s-gauntlet .gx .g-stg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,#2a1f18,#0d0a08 72%)}
 #stage#stage #s-gauntlet .gx .g-stcap{font:700 15px 'Space Mono';letter-spacing:.24em;text-transform:uppercase;color:#ffb21f;margin-bottom:22px}
 #stage#stage #s-gauntlet .gx .g-stimg{width:1300px;filter:drop-shadow(0 26px 40px rgba(0,0,0,.6))}
-#stage#stage #s-gauntlet .gx .g-stl{display:flex;gap:14px;margin-top:30px}
+#stage#stage #s-gauntlet .gx .g-stl{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:30px}
 #stage#stage #s-gauntlet .gx .g-stl span{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:9px;background:#2a1c12;border:2px solid #5a4a3e;color:#f3ead9;font:700 16px 'Space Grotesk'}
 #stage#stage #s-gauntlet .gx .g-stl .g-gi{color:#ffc54a}
 #stage#stage #s-gauntlet .gx .g-stgo{display:flex;align-items:center;gap:22px;margin-top:34px}
@@ -442,9 +441,9 @@
 #stage#stage #s-gauntlet .gx .g-stg.g-m .g-stgo{flex-direction:column;gap:12px;width:100%;margin-top:24px}
 #stage#stage #s-gauntlet .gx .g-stg.g-m .g-stgo .g-k{width:100%;height:56px}
 #stage#stage #s-gauntlet .gx .g-rv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,#2a1f18,#0a0806 70%);overflow:hidden;color:#fbf4e4;text-align:center}
-#stage#stage #s-gauntlet .gx .g-rv .g-rays{position:absolute;left:50%;top:42%;width:2400px;height:2400px;margin:-1200px 0 0 -1200px;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 30%,transparent) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);opacity:.9}
+#stage#stage #s-gauntlet .gx .g-rv .g-rays{position:absolute;left:50%;top:42%;width:2400px;height:2400px;margin:-1200px 0 0 -1200px;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 30%,transparent) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);opacity:.9;pointer-events:none}
 #stage#stage #s-gauntlet .gx .g-rv>*:not(.g-rays){position:relative}
-#stage#stage #s-gauntlet .gx .g-rvskip{position:absolute!important;right:40px;top:34px;font:700 16px 'Space Grotesk';color:#cdbb98;border:2px solid #5a4a3e;border-radius:9px;padding:12px 18px}
+#stage#stage #s-gauntlet .gx .g-rvskip{position:absolute!important;z-index:3;cursor:pointer;right:40px;top:34px;font:700 16px 'Space Grotesk';color:#cdbb98;border:2px solid #5a4a3e;border-radius:9px;padding:12px 18px}
 #stage#stage #s-gauntlet .gx .g-rvc{position:absolute!important;left:40px;top:40px;font:700 14px 'Space Mono';letter-spacing:.18em;color:#ffb21f;text-transform:uppercase}
 #stage#stage #s-gauntlet .gx .g-rvq{display:flex;gap:10px;margin-bottom:26px}
 #stage#stage #s-gauntlet .gx .g-rvq span{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:8px;border:2px solid #4a3c31;color:#8a7660;font:700 14px 'Space Grotesk'}
@@ -495,6 +494,8 @@
 #stage#stage #s-gauntlet .gx .g-rwl b{font:700 16px 'Space Grotesk'}
 #stage#stage #s-gauntlet .gx .g-rwl span:last-child{margin-left:auto;font:500 12px 'Space Mono';color:var(--mut)}
 #stage#stage #s-gauntlet .gx .g-rwl .g-rr{width:96px;justify-content:center}
+#stage#stage #s-gauntlet .gx .g-rwl.g-all{max-height:330px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage#stage #s-gauntlet .gx .g-rwmore b{color:var(--or,#ff5b1f)}
 #stage#stage #s-gauntlet .gx .g-pl .g-k.g-sm{height:44px;font-size:16px;padding:0 16px;align-self:flex-start}
 #stage#stage.m #s-gauntlet .gx .g-hero{width:100%;height:280px;border-radius:14px}
 #stage#stage.m #s-gauntlet .gx .g-hcap{left:16px;top:118px;font-size:11px}
@@ -672,8 +673,10 @@
 #stage#stage.m #s-gauntlet .gx .g-rv .g-rvitem.g-sv{width:200px}
 /* the game's stage sets the size: the layer fills the screen */
 #stage#stage #s-gauntlet .gx{position:absolute;inset:0;width:auto;height:auto;z-index:5}
-/* the Gauntlet draws its own header keys, phone tab bar and Back key (the mock-up's), so the game's own hide on this screen */
-#stage[data-scr="gauntlet"] #mTabs,#stage[data-scr="gauntlet"] #gBack,#stage[data-scr="gauntlet"] > .acctk.cnr,#stage[data-scr="gauntlet"] > #pfHr,#stage[data-scr="gauntlet"] .gbackbar{display:none!important}
+/* Reserve room for the shared phone bar and its raised Duel button. */
+#stage.m[data-scr="gauntlet"].gx-main-tabs #mTabs{display:flex!important}
+#stage.m[data-scr="gauntlet"].gx-main-tabs:has(#s-gstop) #mTabs{display:none!important}
+#stage[data-scr="gauntlet"] #gBack,#stage[data-scr="gauntlet"] > .acctk.cnr,#stage[data-scr="gauntlet"] > #pfHr,#stage[data-scr="gauntlet"] .gbackbar{display:none!important}
 #s-gauntlet .gx [data-a],#s-gauntlet .gx [data-tab]{cursor:pointer}
 /* a reward fork (Zack, 2026-12-13): two options, pick one */
 #stage#stage #s-gauntlet .gx .g-gn-o.g-fk{cursor:pointer}
@@ -737,17 +740,17 @@
 .g-gdev>span{font:700 11px/1 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#ffd21f;margin-right:4px}
 .g-gdev .g-k{flex:1;justify-content:center}
 .g-gdevmap{position:absolute;z-index:30;left:50%;top:84px;transform:translateX(-50%);padding:6px 12px;border:2px dashed #ffd21f;border-radius:8px;background:rgba(20,12,6,.88);color:#ffd21f;font:700 12px/1.2 'Space Mono',monospace;pointer-events:none;white-space:nowrap}
-#stage.m .g-gdevmap{top:58px;font-size:10px}
+#stage.m .g-gdevmap{top:124px;font-size:10px;padding:3px 7px;animation:gxPreviewHint 3s forwards}
+@keyframes gxPreviewHint{0%,75%{opacity:1}100%{opacity:0}}
 /* Your deck from the map: the picked side and deck cards */
 #stage#stage #s-gauntlet .g-deckg .g-cd.g-on{outline:4px solid #ff7a3d;outline-offset:2px;border-radius:6px}
-#stage#stage #s-gauntlet .g-ehint{color:#f3ead9}
+#stage#stage #s-gauntlet .g-ehint,#stage#stage #s-gauntlet .gx .g-sub.g-ehint{color:#f3ead9;text-shadow:0 1px 2px rgba(0,0,0,.75)}
 #stage#stage #s-gauntlet .g-sidev{margin-top:10px;justify-content:center}
 /* map progress after a win: the beaten stop stamps, the road rolls up, the next stop pops in */
 #s-gauntlet .g-beat{transform-box:fill-box;transform-origin:center;animation:gBeat .7s cubic-bezier(.2,1.6,.4,1) both}
-#s-gauntlet .g-wait{opacity:.35}
 #s-gauntlet .g-arrive{transform-box:fill-box;transform-origin:center;animation:gArrive .8s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes gBeat{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
-@keyframes gArrive{0%{opacity:.35;transform:scale(.7)}60%{opacity:1;transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes gArrive{0%{transform:scale(.96)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 /* the drop case shows a crown (boss) or trophy (run end), so it isn't an empty box (Zack, 2026-12-13) */
 #s-gauntlet .g-rvcase{display:flex;align-items:center;justify-content:center}
 #s-gauntlet .g-rvcrown{position:relative;z-index:2;width:46%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle,rgba(255,197,74,.28),rgba(255,197,74,0) 70%);animation:rvCrown 2.4s ease-in-out infinite}
@@ -812,7 +815,7 @@
 /* draft: the picks so far, the card reader on web, the Retro City background (2026-12-13) */
 #stage#stage #s-gauntlet .gx .g-dpicks{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:12px;padding:8px 8px 8px 16px;font:500 15px 'Space Grotesk';color:var(--ink)}
 #stage#stage #s-gauntlet .gx .g-dpicks .g-lbl{font:700 11px 'Space Mono';text-transform:uppercase;letter-spacing:.08em;color:#8a7660;margin-right:6px}
-#stage#stage #s-gauntlet .gx .g-dpicks b{font-size:17px}#stage#stage #s-gauntlet .gx .g-dpicks i{opacity:.4;font-style:normal}#stage#stage #s-gauntlet .gx .g-dpicks small{color:#8a7660}
+#stage#stage #s-gauntlet .gx .g-dpicks .g-dn{white-space:nowrap}#stage#stage #s-gauntlet .gx .g-dpicks b{font-size:17px}#stage#stage #s-gauntlet .gx .g-dpicks i{opacity:.4;font-style:normal}#stage#stage #s-gauntlet .gx .g-dpicks small{color:#8a7660}
 #stage#stage #s-gauntlet .gx .g-dpicks .g-dgoal{font:700 12px 'Space Mono';color:#8a7660;margin-left:8px}#stage#stage #s-gauntlet .gx .g-dpicks .g-k{margin-left:auto;height:38px;padding:0 14px;font-size:15px}
 #stage#stage.m #s-gauntlet .gx .g-dpicks{font-size:13px;padding:6px 6px 6px 10px;margin-top:8px}#stage#stage.m #s-gauntlet .gx .g-dpicks b{font-size:14px}
 #stage#stage.m #s-gauntlet .gx .g-dpicks .g-dgoal{display:none}#stage#stage.m #s-gauntlet .gx .g-dpicks .g-k{height:32px;font-size:13px;padding:0 10px}
@@ -834,3 +837,217 @@
 /* phone pass (Zack, 2026-12-13: "Starter deck broken on mobile"): an older .g-stile phone rule made each tile a 128px grid and crushed the text */
 #stage#stage.m #s-gauntlet .gx .g-sgrid .g-stile{display:flex;flex-direction:column;margin-top:0}
 #stage#stage #s-gauntlet .gx .g-stile.g-dis{opacity:.5}   /* a saved deck that breaks a deck rule (Bring your own deck, 2026-12-15) */
+/* the deck screen from the approved mock-up (2026-12-16, mockups/gauntlet-deck-swap/): one cream panel, the whole deck in one grid, the Side Deck in a dark tray under it, one bar at the bottom */
+#stage#stage #s-gauntlet .gx .g-dsw{position:absolute;left:40px;right:40px;top:120px;bottom:30px;z-index:2;display:flex;flex-direction:column;gap:14px;padding:30px 30px 20px;background:#f6ecda;border:2px solid #1d130c;border-radius:12px;box-shadow:0 8px 0 #0d0805,0 18px 40px rgba(0,0,0,.5);overflow:hidden;color:#2a1c12}
+#stage#stage #s-gauntlet .gx .g-dsw::before{content:'';position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(#ff5b1f 0 50%,#ffb21f 50% 100%)}
+#stage#stage #s-gauntlet .gx .g-dhd{display:flex;align-items:center;gap:12px;flex:none}
+#stage#stage #s-gauntlet .gx .g-dhd>i{flex:1}
+#stage#stage #s-gauntlet .gx .g-dmt{font:700 24px 'Space Grotesk';white-space:nowrap}
+#stage#stage #s-gauntlet .gx .g-dhd .g-chip{font:700 12px 'Space Mono';color:#5a4636;background:#eadcc4;border:0;border-radius:6px;padding:4px 9px;white-space:nowrap;height:auto;box-shadow:none}
+#stage#stage #s-gauntlet .gx .g-dlb{font:700 12px 'Space Mono';letter-spacing:.14em;text-transform:uppercase;color:#7a6250;white-space:nowrap}
+#stage#stage #s-gauntlet .gx .g-dlb b{color:#e8521a}
+#stage#stage #s-gauntlet .gx .g-dgrid{display:grid;gap:10px;align-content:start;flex:none}
+#stage#stage #s-gauntlet .gx .g-dgrid .g-cd{position:relative;width:auto;min-width:0;cursor:pointer;touch-action:none;transition:transform .12s}
+#stage#stage #s-gauntlet .gx .g-dgrid .g-cd img{display:block;width:100%;height:auto;aspect-ratio:421/614;border-radius:5px;border:0;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+#stage#stage #s-gauntlet .gx .g-dgrid .g-cd.g-on{outline:4px solid #ff5b1f;outline-offset:2px;border-radius:5px;transform:translateY(-6px);box-shadow:0 0 22px rgba(255,91,31,.7)}
+#stage#stage #s-gauntlet .gx .g-dgrid .g-cd.g-drop{outline:4px solid #2f9e5a;outline-offset:2px;border-radius:5px}
+#stage#stage #s-gauntlet .gx .g-dgrid .g-cd.g-dsrc{opacity:.35}
+#stage#stage #s-gauntlet .gx .g-dtag{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);z-index:2;font:700 10px 'Space Mono';letter-spacing:.08em;background:#ff5b1f;color:#fff;padding:2px 6px;border-radius:3px;white-space:nowrap}
+#stage#stage #s-gauntlet .gx .g-dside{background:#241a13;border-radius:10px;box-shadow:inset 0 3px 0 rgba(0,0,0,.35);padding:14px 16px 16px;margin-top:4px;flex:none}
+#stage#stage #s-gauntlet .gx .g-dside .g-dlb{color:#cdbb98;margin-bottom:10px;display:flex;gap:12px;align-items:center}
+#stage#stage #s-gauntlet .gx .g-dside .g-dlb span{text-transform:none;letter-spacing:0;font-size:13px}
+#stage#stage #s-gauntlet .gx .g-dslot{aspect-ratio:421/614;border-radius:5px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+#stage#stage #s-gauntlet .gx .g-dbar{margin-top:auto;flex:none;display:flex;align-items:center;gap:14px;background:#fff6e6;border:2px solid #1d130c;border-radius:10px;box-shadow:0 4px 0 #0d0805;padding:10px 14px;min-height:72px}
+#stage#stage #s-gauntlet .gx .g-dmini{width:44px;aspect-ratio:421/614;border-radius:4px;object-fit:cover;flex:none}
+#stage#stage #s-gauntlet .gx .g-dar{color:#e8521a;display:flex}
+#stage#stage #s-gauntlet .gx .g-dar svg{width:22px;height:22px}
+#stage#stage #s-gauntlet .gx .g-dtx{flex:1;font:400 16px/1.3 'Space Grotesk';min-width:0}
+#stage#stage #s-gauntlet .gx .g-dbar .g-k{flex:none}
+.g-dghost{transition:none!important;outline:4px solid #ff5b1f;border-radius:5px;box-shadow:0 18px 34px rgba(0,0,0,.55)}
+.g-dghost img{display:block;width:100%;height:auto;border-radius:5px}
+.g-dghost .g-dtag{display:none}
+/* phone: 8 across, everything on one screen */
+#stage#stage.m #s-gauntlet .gx .g-ms.g-nofoot{bottom:calc(12px + env(safe-area-inset-bottom,0px));overflow:hidden;padding:4px 10px 0}
+#stage#stage.m #s-gauntlet .gx .g-dsw{position:relative;left:auto;right:auto;top:auto;bottom:auto;height:100%;padding:18px 10px 10px;gap:8px}
+#stage#stage.m #s-gauntlet .gx .g-dmt{font-size:16px}
+#stage#stage.m #s-gauntlet .gx .g-dhd{gap:6px}
+#stage#stage.m #s-gauntlet .gx .g-dhd .g-chip{font-size:10px;padding:3px 6px}
+#stage#stage.m #s-gauntlet .gx .g-dgrid{gap:5px 4px}
+#stage#stage.m #s-gauntlet .gx .g-dgrid .g-cd.g-on{transform:translateY(-3px)}
+#stage#stage.m #s-gauntlet .gx .g-dtag{font-size:9px;bottom:-9px;padding:1px 4px}
+#stage#stage.m #s-gauntlet .gx .g-dside{padding:8px 8px 10px;margin-top:2px}
+#stage#stage.m #s-gauntlet .gx .g-dside .g-dlb{font-size:10px;margin-bottom:6px}
+#stage#stage.m #s-gauntlet .gx .g-dbar{padding:8px 10px;gap:10px;min-height:64px}
+#stage#stage.m #s-gauntlet .gx .g-dtx{font-size:13px}
+#stage#stage.m #s-gauntlet .gx .g-dbar .g-k{height:40px;font-size:14px;padding:0 12px}
+#stage#stage:not(.m) #s-gauntlet .gx .g-dsw{left:50%;right:auto;width:min(1500px,calc(100% - 80px));transform:translateX(-50%)}
+/* a short phone (or a deck over 40) scrolls the deck grid only; the Side Deck and the bar stay put */
+#stage#stage #s-gauntlet .gx .g-dsw>.g-dgrid{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px 12px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage#stage #s-gauntlet .gx .g-dsw>.g-dgrid .g-cd{touch-action:pan-y}
+/* the Binder under the Side Deck (Zack, 2026-12-16): no limit, a shorter strip that scrolls once it holds more than two rows */
+#stage#stage #s-gauntlet .gx .g-dbind{background:#1d1610;margin-top:6px}
+#stage#stage #s-gauntlet .gx .g-dbind>.g-dgrid{max-height:220px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage#stage #s-gauntlet .gx .g-dbempty{grid-column:1/-1;color:#9c8466;font-size:14px;padding:6px 2px}
+#stage#stage.m #s-gauntlet .gx .g-dbind>.g-dgrid{max-height:120px}
+#stage#stage.m #s-gauntlet .gx .g-dbempty{font-size:12px}
+/* a picked Binder card sits flat with a snug outline, and the strip has room for it and its tag, so nothing is cut off by the scroll edge (Zack, 2026-12-16: "the highlights... are bleeding above and below the selected area") */
+#stage#stage #s-gauntlet .gx .g-dbind>.g-dgrid{padding:6px 6px 14px;margin:-6px -6px 0}
+#stage#stage #s-gauntlet .gx .g-dbind .g-dgrid .g-cd.g-on{transform:none;box-shadow:none;outline:3px solid #ff5b1f;outline-offset:1px}
+#stage#stage.m #s-gauntlet .gx .g-dbind>.g-dgrid{padding:5px 5px 11px;margin:-5px -5px 0}
+
+/* Draft, district and reward layouts */
+#stage#stage #s-gauntlet .gx{
+ .g-opt.g-on{box-shadow:0 0 0 2px #ffbe49,0 4px 0 #391704;background-color:#ffefd5}
+ .g-opt.g-on .g-ck{background:#ed5517}
+ .g-dprog .g-big small,.g-rd .g-meta,.g-dpicks .g-dgoal{color:#684725}
+ .g-pbar i{background:linear-gradient(90deg,#ec4219,#ff9b1a)}
+ .g-forkhint{background:#231811f5;margin:0 auto 6px;color:#ffe9bc;font:700 13px 'Space Grotesk';width:fit-content;padding:5px 12px;border:1px solid #926033;border-radius:7px}
+ .g-fkgo [data-a="go:arcade"]{background:linear-gradient(#864eae,#562384);box-shadow:inset 0 2px #cca3eb,0 4px #210936;color:white}
+ .g-p3 .g-cd.g-on,.g-dpick .g-cd.g-on{filter:drop-shadow(0 0 6px #ffb73688)}
+ .g-p3 .g-cd,.g-dpick .g-cd{transition:transform .14s}
+ .g-k:active{transform:translateY(2px)}
+}
+#stage#stage.m #s-gauntlet .gx{
+ .g-rv .g-rays{width:900px;height:900px;margin:-450px 0 0 -450px}
+ .g-dprog{gap:7px;padding:11px 14px 9px}
+ .g-dprog .g-big{display:flex;width:100%;align-items:center;justify-content:space-between;font-size:21px}
+ .g-dprog .g-big small{letter-spacing:0;font-size:12px}
+ .g-dpicks{gap:5px;justify-content:space-between}
+ .g-dpicks .g-lbl,.g-dpicks i{display:none}
+ .g-dpicks .g-k{margin:0;height:38px;padding:0 7px}
+ .g-dpicks .g-dn small{display:block}
+ .g-rd{margin-top:10px}
+ .g-ms{scrollbar-width:thin;scrollbar-color:#ffac50 transparent}
+ .g-ms::-webkit-scrollbar{display:block;width:4px}
+ .g-ms::-webkit-scrollbar-thumb{background:#ffad4e;border-radius:5px}
+ .g-msec{margin-top:10px}
+ .g-msec>.g-cap{margin-bottom:6px}
+ .g-msec .g-opt:not(.g-fopt){padding:8px;min-height:52px}
+ .g-msec .g-opt .g-tag{margin-top:3px}
+ .g-msec .g-opt .g-ck{width:19px;height:19px;right:-4px;top:-5px}
+ .g-msec .g-fopt .g-ck{right:3px;top:3px}
+ .g-msec .g-note{font-size:13px;line-height:1.25}
+ .g-msec .g-fopt .g-art{height:68px}
+ .g-msec .g-ops .g-opt span{line-height:1.15}
+ .g-msec .g-ops .g-opt b{line-height:1.1}
+ .g-ms:has(.g-dprog){padding-top:0}
+}
+@media(max-height:710px){
+ #stage#stage.m #s-gauntlet .gx[data-screen="draft"]{
+ .g-p3{margin-top:10px;gap:6px}
+ .g-p3 .g-cd{max-width:86px;justify-self:center}
+ .g-p3 .g-cn{display:none}
+ .g-rd{padding:8px 10px}
+ .g-dprog{padding:7px 10px;gap:4px}
+ .g-dprog .g-pbar{height:7px}
+ .g-dpicks{padding:3px 5px}
+ }}
+@media(prefers-reduced-motion:reduce){#stage#stage #s-gauntlet .gx *{animation-duration:.001ms!important;transition:none!important}}
+#stage#stage.m #s-gauntlet .gx .g-msec .g-ops .g-opt.g-on{box-shadow:0 0 0 1px #ffbd4f,0 2px 0 #431e0d}
+#stage#stage.m #s-gauntlet .gx .g-msec{margin-top:9px}
+#stage#stage.m #s-gauntlet .gx .g-msec .g-note{margin-top:5px}
+#stage#stage.m #s-gauntlet .gx .g-msec .g-opt .g-tag{font-size:10px}
+.g-finishline{grid-column:1/-1;width:100%;padding:28px 22px;background:#281925;color:#fff0d2;border:2px solid #e59025;border-radius:12px}
+.g-finishline b{display:flex;gap:10px;align-items:center;color:#ffcd58;font:700 28px 'Space Grotesk'}
+.g-finishline span{display:block;margin-top:8px;font:500 20px 'Space Grotesk'}
+.g-finishline div{display:flex;gap:5px;margin-top:15px}.g-finishline i{background:#65515d;flex:1;height:9px;border-radius:3px}.g-finishline .g-cleared{background:#ff9837}.g-finishline .g-up{background:#ffdf76;box-shadow:0 0 6px orange}
+.m .g-finishline{padding:14px}.m .g-finishline b{font-size:18px}.m .g-finishline span{font-size:14px}
+/* Gauntlet district art and route. Motion only on screen entry. */
+#stage#stage #s-gauntlet .gx {
+ .g-rival{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:21px 14px;margin:-16px -14px 10px;color:#fff8ee;background:linear-gradient(90deg,#1c1110f5,#1c1110b0 58%,#1c111028),var(--venue) center/cover;border-bottom:3px solid #f6ae32}
+ .g-rival h2{font:700 25px/1.03 'Space Grotesk';letter-spacing:-.03em;margin:6px 0;color:#fff8ee}
+ .g-seal{display:flex;align-items:center;gap:5px;text-transform:uppercase;color:#ffd572;font:700 11px 'Space Mono'}
+ .g-seal svg{width:16px;height:16px}
+ .g-byline{font:500 14px/1.15 'Space Grotesk';color:#ffebd5}
+ .g-intro .g-who.g-rivalwide{background:linear-gradient(#1c11102b,#1c111088 36%,#1c1110 63%),var(--venue) center/cover;color:#fff8ea}
+ .g-intro .g-rivalwide .g-cap{color:#ffcf62}
+ .g-intro .g-rivalwide .g-ti{color:#f2debf}
+ .g-intro .g-rivalwide h1{color:white}
+ .g-stg{background:radial-gradient(ellipse at 50% 42%,#492e1c,#130c09 70%)}
+ .g-stg .g-stimg{max-height:44%;width:auto;max-width:90%;border-radius:15px;border:2px solid #e5ac5c;filter:none;object-fit:contain}
+ .g-stg.g-m .g-stimg{max-width:100%;max-height:32%;width:auto}
+ .g-stg.g-m .g-stcap{font-size:12px;letter-spacing:.09em;margin-bottom:12px}
+ .g-stg.g-m .g-stl{margin-top:10px;gap:0}
+ .g-stg.g-m .g-stl span{height:26px;font-size:13px}
+ .g-stg.g-m .g-stgo{margin-top:14px;gap:6px}
+ .g-stg.g-m .g-sttap{font-size:11px;color:#cbb299}
+ .g-routeMarks{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:22px;font:700 19px 'Space Grotesk';color:#c5b6a6}
+ .g-routeMarks span{display:flex;align-items:center;gap:7px}
+ .g-routeMarks b{display:grid;place-items:center;border-radius:50%;width:30px;height:30px;border:2px solid currentColor;font:700 14px 'Space Mono'}
+ .g-routeMarks .g-cleared{color:#86dfac}
+ .g-routeMarks .g-current{color:#ffca5e}
+ .g-routeMarks b svg{width:65%;height:65%}
+ .g-record{display:flex;align-items:center;justify-content:space-between;width:1252px;padding:13px 20px;background:#221813;border:2px solid #704725;border-radius:12px;margin-top:16px;color:#fff1db;font:500 17px 'Space Mono'}
+ .g-record .g-routeMarks{margin-top:0}
+ .g-end2{overflow-y:auto;justify-content:flex-start;gap:0;padding-bottom:8px}
+ .g-end2>*{flex-shrink:0}
+ .g-end2 .g-hero{height:336px}
+ .g-end2 .g-hero h1{top:112px;font-size:68px}
+ .g-end2 .g-hcap{top:80px}
+ .g-end2 .g-acts{padding-top:16px}
+ .g-end2 .g-ecards{margin-top:14px}
+ .g-compare{display:flex;gap:12px;align-items:center;color:#2a1c12;font:700 17px/1.12 'Space Grotesk'}
+ .g-compare img{width:42px;height:auto}
+ .g-compare small{display:block;font:700 12px 'Space Mono';text-transform:uppercase;color:#ac4212}
+ .g-compare svg{width:20px;flex:none}
+ .g-compare span{max-width:230px}
+ .g-hero.g-victory{border-color:#ffbd47}
+ @media(prefers-reduced-motion:no-preference){
+  &:not(.g-still) .g-rival .g-med,&:not(.g-still) .g-rivalwide .g-med{animation:districtIn .42s ease-out both}
+  .g-stg .g-routeMarks span,.g-victory .g-hb3 i{animation:stampIn .38s ease-out both}
+  .g-stg .g-routeMarks span:nth-child(2),.g-victory .g-hb3 i:nth-child(2){animation-delay:.16s}
+  .g-stg .g-routeMarks span:nth-child(3),.g-victory .g-hb3 i:nth-child(3){animation-delay:.32s}
+ }
+}
+#stage#stage.m #s-gauntlet .gx {
+ .g-routeMarks{font-size:13px;gap:12px}
+ .g-routeMarks span{gap:4px}
+ .g-routeMarks b{width:20px;height:20px;font-size:11px;border-width:1px}
+ .g-record{width:100%;flex-direction:column;gap:10px;font-size:11px;padding:12px 5px;margin-top:10px}
+ .g-compare{height:66px;padding:7px 14px;gap:7px;background:#241710;color:#fff3dd;border-top:2px solid #e99031;font-size:12px}
+ .g-compare img{width:32px}
+ .g-compare span{flex:1;overflow-wrap:anywhere}
+ .g-compare small{font-size:10px;color:#ffcb70}
+ .g-compare svg{width:16px}
+}
+@keyframes districtIn{from{transform:translateX(15px) scale(.88);opacity:.4}}
+@keyframes stampIn{0%{transform:scale(.75);opacity:0}68%{transform:scale(1.07)}100%{transform:scale(1);opacity:1}}
+
+#stage#stage #s-gauntlet .gx .g-draftfit{font:600 13px/1.35 'Space Grotesk';color:#754011;margin:0 0 6px;border-left:3px solid #e96522;padding-left:7px}
+#stage#stage.m #s-gauntlet .gx[data-screen="draft"] .g-mfoot .g-mb .g-k{
+  font-size:clamp(15px,4.6vw,19px);line-height:1.1;white-space:normal;overflow-wrap:anywhere;text-align:center;padding:0 9px
+}
+@media(max-height:610px){
+ #stage#stage.m #s-gauntlet .gx[data-screen="draft"]{
+  .g-dprog .g-big{font-size:17px}
+  .g-dprog .g-big small{font-size:10px}
+  .g-p3 .g-cd{max-width:72px}
+  .g-rd b{font-size:16px}
+  .g-rd .g-meta{font-size:11px;margin:1px 0 3px}
+  .g-rd .g-draftfit{margin-bottom:3px}
+ }
+}
+
+/* Between-duel reward destinations. */
+#stage#stage #s-gauntlet .gx .g-savechoices{display:grid;gap:10px}
+#stage#stage.m #s-gauntlet .gx .g-savechoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+#stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek{margin:0;font-size:14px;padding:0 5px;gap:5px;justify-content:center;height:44px}
+#stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek b{font-size:11px;margin:0}
+#stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek:only-child{grid-column:1/-1}
+#stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek svg{width:16px;height:16px}
+#stage#stage #s-gauntlet .gx .g-dhd button.g-extraLink{background:#422c1c;color:#fff3dc;min-height:34px;padding:0 9px;cursor:pointer}
+/* Fill the scroll clearance below Locals without changing the road's stop coordinates. */
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-scroll{padding-bottom:0}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-r3col::after{content:"";display:block;height:150px;flex:none;background:url(../assets/gauntlet-art/locals-edge-phone.png) center/100% 100% no-repeat;image-rendering:pixelated}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-mshade.g-bot{height:145px;background:linear-gradient(transparent,#100b0873)}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-go .g-k{height:44px;font-size:17px}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-go{bottom:calc(var(--mtb,58px) + 19px - var(--sab,10px))}
+#stage#stage.m #s-gauntlet .gx .g-mapActions{display:flex;align-items:center;gap:10px}
+#stage#stage.m #s-gauntlet .gx .g-mapActions .g-fkgo{width:100%}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-mapActions .g-gn-back{width:auto;flex:none;gap:5px;font-size:14px;padding:0 10px}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-mapActions .g-gn-back+.g-k{flex:1;min-width:0;padding:0 5px;gap:6px;font-size:16px;white-space:normal;line-height:1.08;text-align:center}
+#s-gauntlet .g-roadStatus{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fff5e6;font-size:20px}
+
+/* long card names on the Take button end in ... instead of running off the button (QA 2026-12-18) */
+#s-gauntlet .g-k:has(>.g-tknm){max-width:100%;overflow:hidden}
+#s-gauntlet .g-k .g-tknm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

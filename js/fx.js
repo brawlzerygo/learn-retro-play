@@ -255,9 +255,11 @@ export async function shatter(u) {
 export async function turn(mine, n) {
   if (!on()) return false;
   if (bd()) { B.turn(mine, n); await sleep(1250); return true; }
-  if (STYLE === 'a') { const d = el(`rewind ${mine ? '' : 'op'}`, `<i>◀◀</i><b>${mine ? 'Your turn' : (self.__lrOpp || 'Computer') + "'s turn"}</b><span>Turn ${n}</span>`); kill(d, 1500); await sleep(950); return true; }
+  if (STYLE === 'a') { const d = el(`rewind ${mine ? '' : 'op'}`, `<i><svg class="uiIcon ui-rewind" aria-hidden="true"><use href="#i-rewind"/></svg></i><b>${mine ? 'Your turn' : (self.__lrOpp || 'Computer') + "'s turn"}</b><span>Turn ${n}</span>`); kill(d, 1500); await sleep(950); return true; }
   if (STYLE === 'b') { letterbox(true); const d = el(`turnc ${mine ? '' : 'op'}`, `<span>Turn ${n}</span><b>${mine ? 'Your turn' : (self.__lrOpp || 'Computer') + "'s turn"}</b>`); kill(d, 1700); await sleep(1250); letterbox(false); return true; }
   const d = el(`turnarc ${mine ? '' : 'op'}`, `<b>${mine ? 'Your turn!' : 'Their turn!'}</b><span>Turn ${n}</span>`); kill(d, 1300); await sleep(850); comboN = 0; return true;
 }
 
 function confetti(pt, col) { if (!pt) return; for (let i = 0; i < (MOBILE ? 12 : 22); i++) { const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 160; kill(el('cf', '', `left:${pt.x}px;top:${pt.y}px;--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d - 60}px;--r:${Math.random() * 720 - 360}deg;background:${i % 3 ? col : '#fff'}`), 1300); } }
+
+export function setReduced(value) { REDUCED = value; }

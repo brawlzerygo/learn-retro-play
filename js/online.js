@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=838&b=1797527732';
-import { xpRank } from './xp.js?v=838&b=1797527732';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=838&b=1797527732';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=839';
+import { xpRank } from './xp.js?v=839';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=839';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -390,7 +390,7 @@ function xpLine(m, big) {
   /* the opponent conceded or dropped and you stayed (Zack's card, 2026-12-16): say so on the XP line */
   const ld = m.duels[m.duels.length - 1] || {}, left = ld.won === true && (ld.how === 'concede' || ld.how === 'disconnect') ? 'Opponent left · ' : '';
   const why = !sum ? esc(left + (c.why || 'No XP for this duel.')) : `${left}+${sum} XP · Level ${last.level}`;
-  return `<div style="margin:12px auto 0;max-width:${big ? 420 : 320}px"><div class="mono" style="font-size:${big ? 15 : 13}px;color:#ffb27a;font-weight:700">${why}</div>${sum ? `<div style="height:8px;border-radius:4px;background:#3a2a20;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#e8501a,#ff7a2a,#f5c33b)"></i></div><div class="mono" style="font-size:11px;color:#d9c8b0;margin-top:5px">${Number(last.into || 0).toLocaleString('en-US')} / ${Number(last.need || 0).toLocaleString('en-US')} XP to level ${(last.level || 0) + 1} · online x1.5</div>` : ''}</div>`;
+  return `<div style="margin:12px auto 0;max-width:${big ? 420 : 320}px"><div class="mono" style="font-size:${big ? 15 : 13}px;color:#ffb27a;font-weight:700">${why}</div>${sum ? `<div style="height:8px;border-radius:4px;background:#3a2a20;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#e8501a,#ff7a2a,#f5c33b)"></i></div><div class="mono" style="font-size:11px;color:#d9c8b0;margin-top:5px">${last.need>0?Math.max(0,last.need-(last.into||0)).toLocaleString('en-US')+' XP to level '+(last.level+1)+' · ':''}Online ×1.5</div>` : ''}</div>`;
 }
 const repLink = () => API.canReport && API.canReport() ? `<button type="button" data-a="oreport" class="mono" style="align-self:center;background:none;border:0;color:#d9c8b0;font-size:12px;letter-spacing:.12em;text-decoration:underline;padding:10px 12px;min-height:44px;cursor:pointer">REPORT PLAYER</button>` : '';   // AFK or stalling (2026-12-13)
 function limResH(big, b) {
@@ -423,12 +423,21 @@ const limKeysH = () => { const mode = limMode(), sent = ON.rematchSent;
   <div style="display:flex;gap:12px"><button type="button" data-a="limnew" class="k" style="flex:1;height:50px">Draft again</button><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div>${repLink()}`
   : `<button type="button" data-a="limnew" class="k o${sent ? ' off' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch with new packs</button>
   <div style="display:flex;gap:12px"><button type="button" data-a="limsave" class="k" style="flex:1;height:50px">Save my deck</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div>${repLink()}`; };
+// Room display names alone do not verify an account. Match against the
+// signed-in player's recent opponents before offering to send a request.
+function resultFriend(m,b){
+  if (!signedIn() || !b?.name || /^(guest|opponent|you)$/i.test(b.name)) return '';
+  const known=G.friends?.state?.data;
+  const same=p=>p.name?.toLowerCase()===b.name.toLowerCase();
+  const label=m.friendLabel||(known?.friends?.some(same)?'Friends':known?.outgoing?.some(same)?'Request sent':known?.incoming?.some(same)?'Request received':'');
+  return `<button type="button" class="k" data-a="friendResult" style="width:100%;min-height:42px;margin-top:12px" ${label||m.friendBusy?'disabled':''}>${esc(label||(m.friendBusy?'Checking…':'Add friend'))}</button>`;
+}
 function resultH(M) {
   const m = ON.match || { duels: [], fmt: 'goat', bo3: true }, mine = m.duels.filter(d => d.won).length, theirs = m.duels.filter(d => d.won === false).length;
   const head = m.final === 'draw' ? 'DRAW' : (m.final != null ? m.final : mine > theirs) ? 'YOU WIN' : 'YOU LOSE', big = !M;
   const a = m.me || meSeat() || me(), b = m.them || themSeat() || { name: 'Opponent' };
   const body = `<div style="text-align:center"><div class="mono" style="font-size:${big ? 16 : 14}px;letter-spacing:.3em;color:#f5c33b;font-weight:700">${head}</div><div style="font:700 ${big ? 80 : 72}px/1 'Space Grotesk';color:#fff7ec;margin-top:6px">${m.bo3 ? `${mine} - ${theirs}` : head === 'YOU WIN' ? '1 - 0' : head === 'DRAW' ? '0 - 0' : '0 - 1'}</div>${endWhy(m, b) ? `<div style="font-size:${big ? 17 : 15}px;color:#fff7ec;margin-top:8px;font-weight:600">${endWhy(m, b)}</div>` : ''}${xpLine(m, big)}<div class="mono" style="font-size:12px;color:#d9c8b0;margin-top:6px;letter-spacing:.1em">${m.bo3 ? 'BEST OF THREE' : 'SINGLE DUEL'} · ${fmtUp(isFmt(m.fmt) ? m.fmt : 'goat')}${limMode() ? ' ' + limMode().toUpperCase() : ''}</div></div>
-  <div class="pn"><div class="pb" style="padding:${big ? '18px 26px' : '12px 16px'}"><div style="display:flex;align-items:center;gap:12px">${frame(a, big ? 64 : 48)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:12px;white-space:nowrap">${tname(a)}</div></div><b class="mono" style="font-size:${big ? 20 : 16}px;color:#b83a06">vs</b><div style="flex:1;min-width:0;text-align:right"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:12px;white-space:nowrap">${tname(b)}</div></div>${frame(b, big ? 64 : 48)}</div>
+  <div class="pn"><div class="pb" style="padding:${big ? '18px 26px' : '12px 16px'}"><div style="display:flex;align-items:center;gap:12px">${frame(a, big ? 64 : 48)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:12px;white-space:nowrap">${tname(a)}</div></div><b class="mono" style="font-size:${big ? 20 : 16}px;color:#b83a06">vs</b><div style="flex:1;min-width:0;text-align:right"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:12px;white-space:nowrap">${tname(b)}</div></div>${frame(b, big ? 64 : 48)}</div>${resultFriend(m,b)}
   <div style="margin-top:10px">${m.duels.map((d, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #e2d6c2;font-size:16px"><span>Duel ${i + 1}</span><span class="mono" style="font-size:12px;color:#7a6250">${d.turn ? 'Turn ' + esc(d.turn) : ''}${d.xp > 0 ? ` · <b style="color:#b83a06">+${d.xp} XP</b>` : ''}</span><b class="mono" style="color:${d.won ? '#2f8a5a' : '#b83a06'};width:50px;text-align:right">${d.won ? 'Won' : d.won === false ? 'Lost' : 'Draw'}</b>${d.rid ? `<button type="button" data-a="rewatch" data-i="${i}" class="k" style="height:36px;padding:0 12px;margin-left:10px;font-size:13px">${lu('eye')}Watch</button>` : ''}</div>`).join('')}</div></div></div>
   ${limMode() && M ? limResH(big, b) : ''}<div style="display:flex;flex-direction:column;gap:12px">${limMode() ? limKeysH() : ON.room && ON.room.mm ? `<button type="button" data-a="mmagain" class="k o" style="height:54px;font-size:18px">${lu('refresh')}Find another match</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">Same format and deck, back in line</div>
   <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="mmhome" class="k d" style="flex:1;height:50px">Online home</button></div>${repLink()}</div>` : `<button type="button" data-a="rematch" class="k o${ON.rematchSent ? ' off' : ''}${ON.rematchIn && !ON.rematchSent ? ' pulse' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">${ON.rematchSent ? `Rematch ask sent to ${nm(b)}` : ON.rematchIn ? `<b style="color:#ffb27a">${nm(b)} wants a rematch. Tap Rematch to play again.</b>` : `Sends ${nm(b)} a rematch ask`}</div>
@@ -499,6 +508,20 @@ function onClick(e) {
 }
 async function act(a, el) {
   const N = net(); play('click');
+  if (a === 'friendResult') {
+    const m=ON.match,name=m?.them?.name||themSeat()?.name;
+    if(!m||!name||m.friendBusy||m.friendLabel||!signedIn())return;
+    m.friendBusy=true;el.disabled=true;
+    try{
+      if(TESTNET){m.friendLabel='Request sent';return}
+      const friends=G.friends;
+      if(!friends?.requestRecent)return toast('Friends unavailable. Try again later.');
+      const result=await friends.requestRecent(name,()=>m===ON.match&&ON.scr==='result');
+      if(result)m.friendLabel=result;
+    }catch{toast('Could not check the request. Try again.')}
+    finally{m.friendBusy=false;if(m===ON.match&&ON.scr==='result')paint()}
+    return;
+  }
   if (a === 'back') return back();
   if (a === 'dark') { if (G.dkToggle) G.dkToggle(); return paint(); }
   if (a === 'friends') return G.show('friends');   // Friends' key (1.95: the Collection tile took Friends' spot on home)
@@ -839,31 +862,47 @@ const sideOn = () => !!ON.side;
 function sidePaint() {
   let el = document.getElementById('sideBar');
   // the siding screen's own clock (two players' reports R-1699, R-1701, 2026-12-13: the floating bar sits under that screen, so they saw no countdown)
-  const sc = document.querySelectorAll('[data-sdclk]');
-  if (sc.length) { const n = Date.now(), l = Math.max(0, Math.ceil((SIDE.at - n) / 1000)), id = Math.max(0, Math.ceil((SIDE.idleAt - n) / 1000)), mine = SIDE.done[0];
-    const t = !sideOn() ? '' : mine ? `Game starts by ${mmss(l)}` : !SIDE.done[0] && id <= 30 ? `Still there? ${mmss(id)} before you forfeit` : `${mmss(l)} left to side`;
-    sc.forEach(e => { e.textContent = t; e.classList.toggle('warn', !mine && id <= 30); }); }
-  // the big clock at the top of the siding screen (a player's ask, Dec 15: "make the side board 3 minute timer larger and more obvious. It's small and almost off screen")
-  document.querySelectorAll('[data-sdbig]').forEach(e => { if (!sideOn()) { e.innerHTML = ''; return; } const n = Date.now(), l = Math.max(0, Math.ceil((SIDE.at - n) / 1000)), id = Math.max(0, Math.ceil((SIDE.idleAt - n) / 1000)), mine = SIDE.done[0], away = !mine && id <= 30;
-    e.innerHTML = `<b>${mmss(away ? id : l)}</b><span>${mine ? 'until the next game starts' : away ? 'Still there? Tap anywhere' : 'left to side'}</span>`; e.classList.toggle('warn', !mine && (l <= 30 || away)); });
+  const now = Date.now(), seconds = deadline => Math.max(0, Math.ceil((deadline - now) / 1000));
+  const left = seconds(SIDE.at), idle = seconds(SIDE.idleAt), [me, opp] = SIDE.done;
+  // Both clocks and the floating bar must agree on which deadline comes first.
+  const warn = sideOn() && !me && SIDE.idleAt < SIDE.at && idle <= 30;
+  const text = !sideOn() ? '' : me ? `Game starts by ${mmss(left)}`
+    : warn ? `Still there? ${mmss(idle)} before you forfeit` : `${mmss(left)} left to side`;
+  document.querySelectorAll('[data-sdclk]').forEach(e => {
+    e.textContent = text;
+    e.classList.toggle('warn', warn);
+  });
+  document.querySelectorAll('[data-sdbig]').forEach(e => {
+    const label = me ? 'until the next game starts' : warn ? 'Still there? Tap anywhere' : 'left to side';
+    const html = sideOn() ? `<b>${mmss(warn ? idle : left)}</b><span>${label}</span>` : '';
+    if (e.innerHTML !== html) e.innerHTML = html;
+    e.classList.toggle('warn', sideOn() && !me && (left <= 30 || warn));
+  });
   const stg = G.stage || document.getElementById('stage'), show = sideOn() && !inDuel(); if (stg && !ON.mm) stg.classList.toggle('mmbar', show);
   if (!show) { if (el) el.remove(); return; }
   if (!el) { el = mmHost('sideBar'); }
-  const M = MOB(), now = Date.now(), left = Math.max(0, Math.ceil((SIDE.at - now) / 1000)), idle = Math.max(0, Math.ceil((SIDE.idleAt - now) / 1000));
-  const me = SIDE.done[0], opp = SIDE.done[1], warn = !me && idle <= 30;
+  const M = MOB();
   const txt = me ? (opp ? 'Both ready' : 'Waiting on your opponent') : warn ? `Still there? ${mmss(idle)} before you forfeit` : `Siding · ${mmss(left)} left`;
   const sub = opp ? 'Opponent is done siding' : 'Opponent is still siding';
   el.innerHTML = pfx(`<div class="sbar sidebar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'left:50%;transform:translateX(-50%);top:18px;width:440px'}${warn ? ';border-color:#e5484d' : ''}"><div style="flex:1;min-width:0;text-align:center"><div style="font-weight:700;font-size:${M ? 15 : 17}px">${txt}</div><div class="mono" style="font-size:${M ? 11 : 12}px;color:${opp ? '#7fd8a4' : '#d9c8b0'}">${me ? `Game starts by ${mmss(left)}` : sub}</div></div></div>`);
 }
-function sideStart(m) { ON.side = true; const now = Date.now(); SIDE.at = now + (m.left || 0); SIDE.idleAt = now + (m.idle || 0); SIDE.done = m.done || [false, false];
+function sideStart(m) { const first = !sideOn(); ON.side = true; const now = Date.now(); SIDE.at = now + (m.left || 0); SIDE.idleAt = now + (m.idle || 0); SIDE.done = m.done || [false, false];
+  if (first) { SIDE.lastAct = -Infinity; sideHere(0, true); }
   if (!SIDE.t) SIDE.t = setInterval(() => { if (!sideOn()) { clearInterval(SIDE.t); SIDE.t = null; return; } sideHere(); sidePaint(); }, 1000); sidePaint(); }
 /* reading and thinking count as being here: while the siding screen is open and in front, tell the room every 20 s, so only the 3-minute clock
    ends siding, never the 90-second no-taps rule (a player's ask, Dec 15: "if we need all three don't punish us by a forfeit 90 seconds in").
    A hidden tab or a closed screen sends nothing, so someone who walked away is still caught. */
-function sideHere() { const now = Date.now(); if (SIDE.done[0] || now - SIDE.lastAct < 20000 || document.visibilityState !== 'visible' || !document.getElementById('sideScr')) return; SIDE.lastAct = now; const N = net(); if (N && N.here) N.here(); }
+function sideHere(interval = 20000, activity = false) {
+  if (!sideOn() || SIDE.done[0] || document.visibilityState !== 'visible') return;
+  if (!activity && !document.getElementById('sideScr')) return;
+  const now = Date.now();
+  if (now - SIDE.lastAct < interval) return;
+  const N = net();
+  if (N && N.here && N.here() !== false) SIDE.lastAct = now;
+}
 function sideStop() { ON.side = false; if (SIDE.t) { clearInterval(SIDE.t); SIDE.t = null; } sidePaint(); }
-// any tap, key or scroll while siding tells the room you're still there (at most every 10 s)
-for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { if (!sideOn()) return; const now = Date.now(); if (now - SIDE.lastAct < 10000) return; SIDE.lastAct = now; const N = net(); if (N && N.here) N.here(); }, { capture: true, passive: true });
+for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => sideHere(10000, true), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => sideHere(0));
 function bindNet(N) {
   if (!N || bound === N) return; bound = N;
   N.on('lobby', m => { const was = ON.room; ON.room = { ...m, live: true, rules: { ...DEF_RULES, ...(m.rules || {}) } };
@@ -880,7 +919,7 @@ function bindNet(N) {
     if (ON.scr === 'room' || ON.scr === 'join' || ON.scr === 'home') { if (ON.scr !== 'room' && onScreen()) return onlineShow('room'); paint(); } });
   // your friend tapped Rematch: say so on the result screen; it never showed, so each side waited on the other (2026-12-10 online pass)
   N.on('rematch', r => { if (r && r.seat === 1) { ON.rematchIn = true; if (onScreen()) paint(); if (!ON.rematchSent) toast(nm(themSeat() || { name: 'Your opponent' }) + ' wants a rematch.'); } });
-  N.on('siding', m => { if (!sideOn() && N.here) N.here(); sideStart(m); });   // the first 'here' tells the room this copy keeps it posted
+  N.on('siding', sideStart);   // the first 'here' tells the room this copy keeps it posted
   // the match ended between games: someone ran out of siding time, went idle while siding or left (2026-12-12)
   N.on('emote', p => onlineHud.emoteIn(p.seat, p.id));
   N.on('emoteWait', w => onlineHud.emoteWait(w.ms));
@@ -959,7 +998,7 @@ export function initOnline(g) {
 
 /* ---------- testing: ?test exposes __lr.online.demo(screen, variant): any screen with sample data and a fake G.net ---------- */
 let DEMO = null;
-const S_ME = { name: 'brawlzer', tname: 'Comeback Kid', tc: '', r: 'r2', ic: 'comeback', level: 12 }, S_FR = { name: 'tboned', tname: 'Grinder', tc: 'e', r: 'r3', ic: 'hundred', level: 30 };
+const S_ME = { name: 'brawlzer', tname: 'Comeback Kid', tc: '', r: 'r2', ic: 'comeback', level: 12 }, S_FR = { name: 'tboned', tname: 'Centurion', tc: 'e', r: 'r3', ic: 'hundred', level: 30 };
 const S_RECENT = [{ uid: 'u1', name: 'GoatQueen', r: 'r3', ic: 'bonus', played: 'Played Dec 7' }, { uid: 'u2', name: 'AirmanAndy', r: 'r2', ic: 'p2', played: 'Played Dec 5' }, { uid: 'u3', name: 'Pharaoh_99', r: 'r1', ic: 'first', played: 'Played Nov 30' }];
 const S_DECK = { name: 'Goat Control', fmt: 'goat', size: 40, cards: [72989439, 71413901, 26202165] };
 const S_PLAYS = [['T5', 'You attacked with Black Luster Soldier'], ['T5', 'You activated Mystical Space Typhoon'], ['T5', 'You Summoned Breaker the Magical Warrior'], ['T5', 'You drew a card'], ['T4', 'tboned Set 2 cards']];
@@ -986,7 +1025,8 @@ async function demo(screen = 'home', variant = '') {
   if (screen === 'room' && (variant === 'sealed' || variant === 'draft')) {   // Sealed and Draft rooms, as in their mock-ups
     ON.room = { you: 0, code: 'K7Q4PM', host: S_ME, guest: S_FR, seats: variant === 'draft' ? [true, false] : [false, true], rules: { ...DEF_RULES, mode: variant, fmt: variant === 'draft' ? 'edison' : 'goat', pool: variant === 'draft' ? 'edison' : 'goat', packs: 'box' } }; ON.recent = []; }
   if (screen === 'join') ON.code = 'K7Q4';
-  if (screen === 'result') ON.match = { duels: [{ won: true, turn: 7 }, { won: false, turn: 9 }, { won: true, turn: 6 }], fmt: isFmt(variant) ? variant : 'goat', bo3: true, me: S_ME, them: S_FR };
+  if (screen === 'result') ON.match = { duels: [{ won: true, turn: 7, rid: 'D-1005', seat: 1 }, { won: false, turn: 9, rid: 'D-1006', seat: 0 }, { won: true, turn: 6, rid: 'D-1007', seat: 1 }], fmt: isFmt(variant) ? variant : 'goat', bo3: true, me: S_ME, them: S_FR };
+  if (screen === 'result' && variant === 'left') ON.match = { duels: [{ won: true, turn: 2, how: 'concede', xp: 75, xpr: { claimed: [{ xp: 75, lines: [{ k: 'OL', label: 'Opponent left', n: 50 }] }], level: 12, into: 310, need: 500 } }], fmt: 'goat', bo3: false, me: S_ME, them: S_FR };   // the opponent left before turn 4
   if (!DEMO.duel) { ON.scr = screen; section(); if (G.show) G.show('online'); return paint(); }
   // the duel screens: the mock-up's still of the real game behind the HUD, plus the board pieces the game itself draws (demo only)
   ON.scr = screen; section(); if (G.show) G.show('online'); paint();

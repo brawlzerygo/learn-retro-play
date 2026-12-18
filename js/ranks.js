@@ -1,9 +1,10 @@
+import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=839';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=838&b=1797527732';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=839';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -13,9 +14,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=838&b=1797527732';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=838&b=1797527732';
-import { PC_ON } from './formats.js?v=838&b=1797527732';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=839';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=839';
+import { PC_ON } from './formats.js?v=839';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -216,7 +217,7 @@ const myPfp = () => { try { return JSON.parse(localStorage.getItem('lrplay:pfp')
 // the profile picture in its rank frame (the mock-up's person outline when there's no picture)
 function frame(rank, s, pfp, stars) {
   const v = RANKV[rank] || RANKV['Player 1'], st = pfp && G.pfp ? G.pfp.style(pfp) : '';
-  return `<div class="xv-fr xv-${v[0]}" style="--s:${s}px"><div class="xv-ring"><i${st ? ` class="xv-pic" style="${st}"` : ''}></i></div><div class="xv-chip">${ico(v[1])}</div>${stars ? `<div class="xv-stars">${'★'.repeat(Math.min(stars, 9))}</div>` : ''}</div>`;
+  return `<div class="xv-fr xv-${v[0]}" style="--s:${s}px"><div class="xv-ring"><i${st ? ` class="xv-pic" style="${st}"` : ''}></i></div><div class="xv-chip">${ico(v[1])}</div>${stars ? `<div class="xv-stars">${'<svg aria-hidden="true"><use href="#i-star"/></svg>'.repeat(Math.min(stars, 9))}</div>` : ''}</div>`;
 }
 // the wrapper draws the outline and drop shadow around the cut shape (Zack, 2026-12-08: badges were "squares sitting over their frame")
 const badge = (id, w, off) => { const v = BADGEV[id]; return `<div class="xv-bdw${off ? ' xv-off' : ''}" style="--b:${w}px"><div class="xv-bd" style="--c:${v[1]};--b:${w}px">${ico(v[0])}</div></div>`; };
@@ -380,13 +381,14 @@ function paint(host, d, r, before, state) {
   const L = r.lines.map((l, i) => [l.label, l.k === 'ST' && l.pct ? `+${l.pct}%` : i === 0 ? num(l.n) : `+${num(l.n)}`]);
   if (r.mult !== 1 && r.xp) L.splice(r.lines.findIndex(l => l.k === 'WL') < 0 ? L.length : r.lines.findIndex(l => l.k === 'WL'), 0, [`${G.levelName ? G.levelName(d.level) : d.level} computer`, `x${r.mult}`]);
   const v = RANKV[b.rank] || RANKV['Player 1'];
-  const cap = up ? `<div class="xv-cap" style="color:${v[2]}">Level up${newRank ? ' · new rank' : ''}</div>` : `<div class="xv-cap">${b.rank}</div>`;
+  const nextRank=RANKS.find(([,from])=>from>b.level);
+  const cap = up ? `<div class="xv-cap"  style="color:${v[2]}">Level up${newRank ? ' · new rank' : ''}</div>` : `<div class="xv-cap">${b.rank}</div>`;
   const bdg = (r.badges || []).filter(id => BADGEV[id]).map(id => `<div style="display:flex;gap:12px;align-items:center;border-top:1px solid #e2d6c2;padding:12px 16px">${badge(id, 46)}<div><div class="xv-cap">New badge</div><b>${esc(BNAME[id])}</b><div style="font-size:12px;color:#7a6250">${BADGE_GOT[id]}</div></div></div>`).join('');
   const note = state === 'offline' ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">Couldn't reach your profile, so this duel's XP wasn't added.</div>` : r.why && !/turn 5/.test(r.why) ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">${esc(r.why)}</div>` : ''   /* no turn-5 line on the card (Zack, 2026-12-08: "remove the losses before turn 5 text") */;
   o.innerHTML = `<div class="xv-bg"></div><div class="xv-body" style="top:24px;bottom:24px;justify-content:center">
     <div class="xva" style="--i:0;text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${head}</div><div style="font-size:44px;font-weight:700">+<span data-cnt="${r.xp}">${anim ? 0 : num(r.xp)}</span> XP</div></div>
     <div class="xv-pn xva" style="--i:1"><div class="xv-pb">${L.map(([x, y], i) => `<div class="xv-how xva" style="--i:${i + 1.5}"><span>${esc(x)}</span><b>${y}</b></div>`).join('')}<div class="xv-how xva" style="--i:${L.length + 1.5};font-weight:700;font-size:16px"><span>Total</span><b style="font-size:16px">+<span data-cnt="${r.xp}">${anim ? 0 : num(r.xp)}</span></b></div></div></div>
-    <div class="xv-pn xva${up ? ' xv-up' : ''}" style="--i:${L.length + 2.5}"><div class="xv-pb" style="display:flex;gap:14px;align-items:center">${frame(b.rank, 70, pfp, b.stars)}<div style="flex:1">${cap}<div style="font-size:24px;font-weight:700">Level ${b.level} · ${b.rank}</div><div class="xv-bar" style="margin-top:8px"><i data-to="${Math.round(b.into / b.need * 100)}" style="width:${anim ? (up ? 0 : Math.round(a.into / a.need * 100)) : Math.round(b.into / b.need * 100)}%"></i></div><div class="xv-mono" style="font-size:11px;color:#7a6250;margin-top:5px">${num(b.into)} / ${num(b.need)} XP to level ${b.level + 1}</div></div></div>${bdg}</div>
+    <div class="xv-pn xva${up ? ' xv-up' : ''}" style="--i:${L.length + 2.5}"><div class="xv-pb" style="display:flex;gap:14px;align-items:center">${frame(b.rank, 70, pfp, b.stars)}<div style="flex:1">${cap}<div style="font-size:24px;font-weight:700">Level ${b.level} · ${b.rank}</div><div class="xv-bar" style="margin-top:8px"><i data-to="${Math.round(b.into / b.need * 100)}" style="width:${anim ? (up ? 0 : Math.round(a.into / a.need * 100)) : Math.round(b.into / b.need * 100)}%"></i></div><div class="xv-mono" style="font-size:11px;color:#7a6250;margin-top:5px">${num(b.need-b.into)} XP to level ${b.level+1}${nextRank?' · '+esc(nextRank[0])+' at Lv '+nextRank[1]:''}</div></div></div>${bdg}</div>
     ${note}${keys(false)}</div>`;
   o.hidden = false; if (anim) xvPlay(o, L.length);
 }
@@ -447,8 +449,9 @@ function boardSheet(host) {
     if (b.dataset.board !== RK.board) { RK.board = b.dataset.board; RK.menu = false; reloadBoard(host); } };
 }
 async function reloadBoard(host) {
-  RK.data = null; draw(host);
+  const selection=RK.board+RK.period;RK.data = null; draw(host);
   const bd = await call(`/xp/board?board=${RK.board}&period=${RK.period}`);
+  if(selection!==RK.board+RK.period)return;
   RK.data = bd && bd.status === 200 ? bd : { rows: [], err: true }; if (RK.data.me) RK.places[RK.board + RK.period] = RK.data.me.place;
   if (RK.board === 'total' && RK.period === 'week') RK.top = RK.data; draw(host);
 }
@@ -464,9 +467,22 @@ function rowsH(D, n, nogap) {
 /* a redraw on the same screen (a tab, This week / All time, a board chip, dark mode) keeps the scroll spot; a new screen starts at the top
    (Zack, 2026-12-08: "clicking between challenges next badges recent xp kicks back to the top of the screen, needs to stay in same spot") */
 let lastView = null, lastPane = 'lb';
+const wiredRanks=new WeakSet();
 function draw(host) {
+  const focused=host.querySelector('.rankSelect:focus')?.dataset.filterKey;
+  dismissRanks();
+  if(!wiredRanks.has(host)){
+    wiredRanks.add(host);
+    bindRanks(host,(key,value)=>{
+      G.S?.play?.('click');
+      if(key==='period'||key==='board'){
+        RK[key]=value;RK.menu=false;reloadBoard(host)
+      }else if(key==='lv'||key==='sort')metaChange({dataset:{mr:key},value});
+      else metaClick({dataset:{mr:key,v:value}})
+    })
+  }
   const SC = '.xv-body,[data-hscroll],.mr-rows,.mr-plist', same = host && lastView === RK.view && lastPane === RK.pane, keep = same ? [...host.querySelectorAll(SC)].map(e => [e.scrollTop, e.scrollLeft]) : null;
-  const was = lastView; draw0(host); lastView = RK.view; lastPane = RK.pane;
+  const was = lastView; draw0(host); if(focused)host.querySelector('[data-filter-key="'+focused+'"]')?.focus({preventScroll:true}); lastView = RK.view; lastPane = RK.pane;
   /* moving between Ranks, Leaderboard and Badges slides the new page in (Zack, 2026-12-08: "transitions between ranks screens to leaderboard needs
      to be smooth not snappy", an app-wide rule): forward from the right, Back from the left */
   if (host && was && was !== RK.view && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -483,7 +499,8 @@ function draw0(host) {
   const menu = RK.menu ? `<div class="xv-menu" style="${M ? 'left:16px;right:16px;top:100px' : (swOn() ? 'left:300px;width:280px;top:112px' : 'left:24px;width:320px;top:104px')}">${smenu().map(m => !m ? '<hr>' : typeof m === 'string' ? `<div class="xv-gh">${m}</div>`
     : msoon(m) ? `<div class="xv-mi xv-soon">${m[1]}<small>Soon</small></div>`
     : `<button class="xv-mi${m[0] === RK.board ? ' xv-on' : ''}" style="display:flex;width:100%" data-board="${m[0]}">${m[1]}<small>${signed && RK.places[m[0] + RK.period] ? 'You #' + plc(RK.places[m[0] + RK.period]) : signed && (m[0] + RK.period) in RK.places ? 'Not ranked' : ''}</small></button>`).join('')}</div>` : '';
-  const tabs = `<div class="xv-tabs"${M ? ' style="margin-top:12px"' : ' style="width:300px"'}><button class="xv-k ${RK.period === 'week' ? 'xv-o' : 'xv-d'}" data-period="week">This week</button><button class="xv-k ${RK.period === 'all' ? 'xv-o' : 'xv-d'}" data-period="all">All time</button></div>`;
+  const tabs=filterKey('period','Time range',RK.period,[['week','This week'],['all','All time']]);
+  const boardKey=filterKey('board','Leaderboard',RK.board,smenu().filter(Array.isArray).map(m=>[m[0],m[1],msoon(m)]));
   const blurb = BDESC[RK.board] || `XP earned in ${bname(RK.board)}`;
   const guestLine = !signed ? `<div class="xv-mute" style="padding:8px 10px">Only signed-in players earn XP. <button class="xv-lnk" data-xv="signup">Create a profile</button></div>` : '';
   sec && sec.classList.add('xvon');
@@ -514,7 +531,7 @@ function draw0(host) {
     const pod = rows ? `<div class="xv-pod">${pc(top3[1], 1)}${pc(top3[0], 0)}${pc(top3[2], 2)}</div>` : '';
     const list = rows ? (rows.length > 3 ? `<div class="xv-lbl2">${rows.slice(3, 50).map(r => rowH(r, r.me)).join('')}</div>` : '') : `<div style="padding:8px 4px">${rowsH(D, 50)}</div>`;
     host.innerHTML = `${phd('Leaderboard', 'back')}<div class="xv-body xv-lbpage">
-      ${swOn() ? `<div style="margin-bottom:10px">${swH()}</div>` : ''}<div class="xv-lbrow"><button class="xv-lbd" data-xv="bpick" aria-label="Pick a leaderboard"><span>${bname(RK.board)}</span>${chev}</button>${tabs.replace(' style="margin-top:12px"', '')}</div>
+      ${swOn() ? `<div style="margin-bottom:10px">${swH()}</div>` : ''}<div class="xv-lbrow rankFilters">${boardKey}${tabs}</div>
       <div class="xv-pn"><div class="xv-pb" style="padding:6px 10px 0">${pod}</div>${list}${guestLine}${RK.period === 'week' || cnt(D) ? `<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:8px 14px 12px">${[cnt(D) && cnt(D) + ' ranked', RK.period === 'week' && 'Resets Monday.'].filter(Boolean).join(' · ')}</div>` : ''}</div>
       ${mine ? `<div class="xv-pin xv-pn"><div style="padding:4px 8px">${rowH(mine, 1)}</div>${cnt(D) ? `<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:0 16px 8px">#${plc(mine.place)} of ${cnt(D)} players</div>` : ''}</div>` : ''}</div>`;
   } else if (M) {
@@ -537,7 +554,7 @@ function draw0(host) {
         <div class="xv-pn" style="flex:1;min-height:0;display:flex;flex-direction:column"><div class="xv-pb" style="flex:1;min-height:0;overflow:auto">${tabPanel(owned, lv)}</div></div>
       </div>
       <div style="position:absolute;left:690px;right:40px;top:var(--rkTop,120px);bottom:40px" class="xv-pn"><div class="xv-pb" style="padding:18px 24px;position:relative;height:calc(100% - 9px);display:flex;flex-direction:column">
-        <div style="display:flex;gap:16px;align-items:flex-end">${swOn() ? `<div style="width:260px"><div class="xv-lbl">LEADERBOARD</div>${swH()}</div><div style="width:280px"><div class="xv-lbl">${isOnB(RK.board) ? 'FORMAT' : 'BOARD'}</div><button class="xv-lbd" style="flex:1.15" data-xv="menu"><span>${bname(RK.board)}</span>${chev}</button></div>${tabs}` : `<div style="width:320px"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div>${tabs}${cnt(RK.data) ? `<div class="xv-mono" style="font-size:12px;color:#7a6250;padding-bottom:12px;white-space:nowrap">${cnt(RK.data)} ranked</div>` : ''}`}<div class="xv-mono" style="font-size:12px;color:#7a6250;margin-left:auto;padding-bottom:12px">${blurb.replace('XP together', 'XP together')} · resets Monday</div></div>
+        <div style="display:flex;gap:16px;align-items:flex-end">${swOn()?`<div style="width:260px"><div class="xv-lbl">LEADERBOARD</div>${swH()}</div>`:''}<div style="width:280px"><div class="xv-lbl">${isOnB(RK.board)?'FORMAT':'BOARD'}</div>${boardKey}</div><div style="width:230px"><div class="xv-lbl">TIME RANGE</div>${tabs}</div><div class="xv-mono" style="font-size:12px;color:#7a6250;margin-left:auto;padding-bottom:12px">${blurb.replace('XP together', 'XP together')} · resets Monday</div></div>
         <div style="margin-top:16px;flex:1;overflow:auto">${rowsH(RK.data, 50)}${guestLine}</div>${signed ? spotH() : ''}${menu}
       </div></div>`;
   }

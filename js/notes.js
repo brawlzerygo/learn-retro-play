@@ -151,7 +151,22 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
-  N192,
+  { v: 196, date: 'Dec 18, 2026', popTitle: 'The Gauntlet is open', pop: [
+    ['Ten duels, three stages.', 'Go to Duel to start your run from Locals to Nationals.'],
+    ['Redesigned menus.', 'Explore the new Home, Duel and Settings screens on phone and web.'],
+    ['Quick Play.', 'Start a CPU duel from Home.'],
+    ['Build from Your Deck.', 'Find cards, adjust copies and drag to reorder.'],
+  ], items: [
+    { t: 'Gauntlet: choose a starting deck, earn rewards and face ten opponents across Locals, Regionals and Nationals.', shot: '196/gauntlet' },
+    { t: 'Explore the redesigned Home, Duel and Settings screens. Use Quick Play on Home to pick your deck, CPU opponent and difficulty.', shot: '196/quick' },
+    { t: 'Deck Builder: add cards directly from Your Deck, search by effect and rearrange cards on phone and web.', shot: '196/builder' },
+    { t: 'Hold a card to add copies or save an idea in Considering. Compare saved decks, check hand odds and practice siding.', noshot: 'Animated examples in Feature guides and Deck Builder picture above.' },
+    { t: 'New to the layout? Replay the Deck Builder tour or browse the feature guides. Reduce motion is in Board & visuals.', noshot: 'Navigation help for the features shown here.' },
+    { t: 'Browse 219 GOAT lists, including builds adapted from GoatFormat.com.', noshot: 'Part of the Deck Builder update above.' },
+    { t: 'Missing a duel? Find saved CPU replays from the Duels tab of your profile.', shot: '196/replays' },
+    { t: 'Clearer mode labels, smoother menus and fixes for online siding, tablet layouts and CPU decisions.', noshot: 'Bug fixes and transitions.' },
+  ] },
+  N1951, N194, N1931, N193, N1921, N192,
   // pop lines can be [bold lead, rest]; every version pop-up ends with the Discord row (layout A, Zack 2026-12-05: "always keep that discord banner in update popups")
   { v: 191, date: 'Dec 6, 2026', popTitle: 'A whole new look, and a new way to duel', pop: [
     ['A whole new look.', 'Every menu, the Deck Builder and the duel screens are redrawn, on the web and on phones.'],

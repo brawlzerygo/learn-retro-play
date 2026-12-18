@@ -12,7 +12,7 @@ let LAYER = null, END = null;
 
 export function initKari(ctx) {
   C = ctx;
-  if (!document.querySelector('link[data-kari]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/kari.css?v=838&b=1797527732'; l.dataset.kari = 1; document.head.appendChild(l); }
+  if (!document.querySelector('link[data-kari]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/kari.css?v=839'; l.dataset.kari = 1; document.head.appendChild(l); }
 }
 export const kariOn = () => !!(C && C.on());
 /* on the preview Kari always talks (Zack, 2026-12-13: "on preview always show karis dialogue"): what she has said is kept for this visit only, never saved, so every new visit plays every line again */
@@ -50,7 +50,7 @@ export function say(o) {
     lines.forEach((l, i) => {
       const who = l.who || KARI, kari = who.k === 'kari', right = two && !kari, last = i === lines.length - 1;
       const sz = o.big ? 0 : (o.ps || (ph ? (two ? 64 : o.small ? 60 : 72) : two ? 120 : o.small ? 100 : 130));
-      const role = ph && two && who.mrole ? who.mrole : who.role;
+      const role = ((ph && two) || o.small) && who.mrole ? who.mrole : who.role;   // the small corner box uses the short role, so the tag never runs past its edge
       const btns = last && o.btns ? `<div class="kbtns">${o.btns.map(b => `<button class="kk ${b.s || 'p'}" data-k="${b.k}">${esc(b.t)}</button>`).join('')}${o.note ? `<span class="knote">${esc(o.note)}</span>` : ''}${o.dots ? `<div class="kdots">${Array.from({ length: o.dots[0] }, (_, j) => `<i${j <= o.dots[1] ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}</div>` : '';
       const next = !btns ? `<div class="knext${right ? ' l' : ''}">Tap to continue${CHEV}</div>` : '';
       const side = two ? (kari ? 'right' : 'left') : 'left';
@@ -70,6 +70,15 @@ export function say(o) {
       if (o.big) { b.style.cssText += ph ? 'left:12px;right:12px;bottom:18px' : 'left:600px;right:110px;top:520px'; return; }
       if (o.small) { b.style.cssText += ph ? `left:12px;right:12px;bottom:${o.lift || 96}px` : `left:40px;width:640px;bottom:${o.lift || 40}px`; return; }
       if (ph) { b.style.cssText += 'left:12px;right:12px'; const bh = b.offsetHeight;
+        // The name tag sticks out above the box. Keep it and the buttons
+        // within the stop's safe area even when the highlighted grid is tall.
+        const stop = o.hole?.closest?.('#s-gstop');
+        if (stop && hole) {
+          const bounds = rectOf(stop), min = bounds.y + 28, max = bounds.y + bounds.h - bh - 14;
+          const below = hole.y + hole.h + 32, above = hole.y - bh - 14;
+          const top = below <= max ? below : above >= min ? above : hole.y < H / 2 ? max : min;
+          b.style.top = Math.round(Math.max(min,Math.min(top,max))) + 'px'; return;
+        }
         let top = hole ? hole.y + hole.h + 18 : H - bh - (o.lift || 96); if (top + bh > H - 12) top = hole ? Math.max(12, hole.y - bh - 18) : H - bh - 12; b.style.top = Math.round(top) + 'px'; return; }
       const w = o.w || 640; b.style.width = w + 'px'; const bh = b.offsetHeight;
       if (!hole) { b.style.left = Math.round((W - w) / 2) + 'px'; b.style.top = Math.round(H - bh - 80) + 'px'; return; }

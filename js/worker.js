@@ -331,7 +331,7 @@ const MISTAKE = 900;          // a clear mistake costs at least about one card's
 /* The Gauntlet's power-ups and curses (v1.96, game-engine 2026-12-13), saved in setup so undo, rewind and replays rebuild the same duel:
  lpp [you, cpu] starting LP, hand0 [you, cpu] opening hand size, peek [you see theirs, they see yours], shuf [your mulligans, 0],
  mull: you may redraw your opening hand once (the computer waits until you answer 'keep' or 'mulligan'). */
-const twistCfg = s => ({ ...(s && s.lpp ? { lpp: s.lpp } : {}), ...(s && s.hand0 ? { hand0: s.hand0 } : {}), ...(s && s.peek ? { peek: s.peek } : {}), ...(s && s.shuf ? { shuf: s.shuf } : {}) });
+const twistCfg = s => ({ ...(s && s.lpp ? { lpp: s.lpp } : {}), ...(s && s.hand0 ? { hand0: s.hand0 } : {}), ...(s && s.peek ? { peek: s.peek } : {}), ...(s && s.shuf ? { shuf: s.shuf } : {}), ...(s && s.disc ? { disc: s.disc } : {}) });
 let mullWait = false, syncKick = -1;   // syncKick: the spot a 'sync' last restarted the computer at (R-1771)
 let lite = false, noReview = false, frozen = false, showCpu = false;   // showCpu: Practice's Show hand switch, the computer's hand face up
    // frozen: Practice setup's live preview, the computer's seat never plays            // phones: the review runs in slower, smaller steps so it never keeps the processor busy (Zack, 2026-11-25: the phone ran hot)
@@ -653,14 +653,14 @@ function handle(m) {
       // Special Summon zone pick (Dec 4): the player's seat when Zone selection is on; a saved duel replays with what it was played under
       const ssZone = (m.replay ? m.replay.ssZone : m.ssZone) === 0 ? 0 : undefined;
       // yv: the YGOPro layer's rules revision (game-engine, 2026-12-01): new duels play revision 2; a replayed duel uses the one it was saved with (1 before)
-      const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([1-9])\b/.exec(self.location.search) || [])[1]) || 9);   // 9: pick the Spell & Trap zone for a Relinquished / Thousand-Eyes equip (I-1604) and a negated equip Spell no longer equips (R-1624), 2026-12-12   // 8: a summon by the resolving Chain Link 1 gets ignition priority (R-1543, 2026-12-11)   // 7: dice and coins well mixed from the first roll (R-1372, 2026-12-08); 6: each player's own Deck shuffle (R-1236, 2026-12-05)   // new duels play rules revision 5 (5: Edison trigger and Set Trap windows kept open, 2026-12-02); before: 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
+      const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([1-9]\d?)\b/.exec(self.location.search) || [])[1]) || 10);   // 10: a leave-field trigger of a monster you control but don't own is yours (R-1920)   // 9: pick the Spell & Trap zone for a Relinquished / Thousand-Eyes equip (I-1604) and a negated equip Spell no longer equips (R-1624), 2026-12-12   // 8: a summon by the resolving Chain Link 1 gets ignition priority (R-1543, 2026-12-11)   // 7: dice and coins well mixed from the first roll (R-1372, 2026-12-08); 6: each player's own Deck shuffle (R-1236, 2026-12-05)   // new duels play rules revision 5 (5: Edison trigger and Set Trap windows kept open, 2026-12-02); before: 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
       // an empty search (duel batch 2a, game-engine 2026-12-02): new duels tell the game when a search finds nothing, and pause for your
       // Fail to find; saved duels replay with the setting they were played under (older duels had none)
       const nofind = m.replay ? !!m.replay.nofind : true;
       // Starting Life Points (I-1294, Dec 6): 4000 duels carry lp in their setup; 8000 (every older duel) carries nothing
       const lp = (m.replay ? m.replay.lp : m.lp) === 4000 ? 4000 : 0;
       // the Gauntlet's twists (v1.96): each seat's own Life Points and opening hand; saved with the duel so it replays the same
-      const tw0 = m.replay || m, twist = { ...(Array.isArray(tw0.lpp) ? { lpp: tw0.lpp.map(x => +x || 0) } : {}), ...(Array.isArray(tw0.hand0) ? { hand0: tw0.hand0.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.peek) ? { peek: tw0.peek.map(x => x ? 1 : 0) } : {}), ...(Array.isArray(tw0.shuf) ? { shuf: tw0.shuf.map(x => +x | 0) } : {}) };
+      const tw0 = m.replay || m, twist = { ...(Array.isArray(tw0.lpp) ? { lpp: tw0.lpp.map(x => +x || 0) } : {}), ...(Array.isArray(tw0.hand0) ? { hand0: tw0.hand0.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.peek) ? { peek: tw0.peek.map(x => x ? 1 : 0) } : {}), ...(Array.isArray(tw0.shuf) ? { shuf: tw0.shuf.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.disc) ? { disc: tw0.disc.map(x => +x | 0) } : {}) };
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: HIDE ? [0, 1].map(i => i === ME ? 'You' : (m.replay.names || [])[i] || 'Opponent') : ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...twistCfg(twist), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
       setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(lp ? { lp } : {}), ...twist, ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(m.rule ? { rule: m.rule } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // rule: 'nobanlist' (No Banlist, v1.92)   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;
@@ -795,6 +795,11 @@ function handle(m) {
       if (!g || rp || frozen || mullWait || g.winner != null || !g.prompt) return;
       if (g.prompt.p === 0) { const vw = view(); self.postMessage({ type: 'sync', view: vw, prompt: promptFor0(), undo: canUndo(), endWin: !!endWinOk(), toks: tokenDefs(vw, []) }); return; }
       if (syncKick !== g.history.length) { syncKick = g.history.length; runComputer(); }
+    } else if (m.type === 'deckSummary') {
+      if (!g || rp || HIDE || ME !== 0 || g.winner != null) return;
+      const counts = new Map();
+      for (const c of g.p[0].deck) counts.set(c.id,(counts.get(c.id)||0)+1);
+      self.postMessage({type:'deckSummary',request:m.request,cards:[...counts].sort(([a],[b])=>String(a).localeCompare(String(b)))});
     } else if (m.type === 'hint') {
       // the play Tournament would make here, and why it beats the next best. AI.best is the same decision path as the computer's own
       // (must-do plays, the lookahead, the last checks; only slips and noise left out), so every rule the computer learns reaches the

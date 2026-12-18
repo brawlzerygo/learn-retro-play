@@ -3,7 +3,7 @@
    (sim-builder: Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card). Plain data, saved after every change, one run per format.
 
    Run = {
-     v: 1, fmt: 'goat'|'pc'|'edison', mode: 'casual'|'hardcore', bo: 1|3, level: 'beginner'|'intermediate'|'advanced',
+     v: 1, fmt: 'goat'|'pc'|'edison', mode: 'casual'|'hardcore', bo: 1|3, level: 'beginner'|'intermediate'|'advanced'|'tournament',
      theme: '<theme key>', start: 'draft'|'quick'|'pure'|'starter'|'sealed', heat: 0,
      deck: { main: [id...], extra: [id...] },      // always 40 Main once the start is built
      side: [id...],                                // the swap pile, up to 10
@@ -17,12 +17,19 @@
    rolls and saves, every later call (a reload) returns the saved result. */
 
 export const TICKETS = { win: 50, twist: 80, boss: 120, fast: 20, noHints: 10, hardcore: 1.5 };
-export const PRICES = { C: 30, R: 60, SR: 100, UR: 160, pack: 100, remove: 40, restock: 25, scout: 30, secondChance: 150 };
+export const PRICES = { C: 30, R: 60, SR: 100, UR: 160, pack: 75, remove: 40, restock: 25, scout: 30, secondChance: 150 };
 export const SIDE_MAX = 15, MAIN = 40;   // a real Side Deck size (Zack, 2026-12-13: "side deck should be 15 cards too")
 
 // the road, exactly as the map draws it (round7, 2026-12-12): 10 duels over 3 stages. d is the cast index in data/gauntlet-cast.js.
 // A reward stop with alt is a fork (Zack, 2026-12-13: "they have to choose between one or the other"): s and alt stand side by side,
 // the player takes one (run.pick[stop]) and here() reports that one. Every fork is Card Shop or Arcade; trading is the Card Shop's Trade a card (Zack, 2026-12-13).
+export const LEVELS = ['beginner', 'intermediate', 'advanced', 'tournament'];
+// Heat and Hardcore affect deck strength independently of the selected AI.
+export function levelOf(run, stop) {
+  const base = Math.max(0, LEVELS.indexOf(run.level));
+  return LEVELS[Math.min(LEVELS.length - 1, base + (ROAD[stop].boss ? 1 : 0))];
+}
+
 export const ROAD = [
   { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'shop', alt: 'arcade' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
   { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'arcade' }, { stage: 1, d: 5, n: 5 }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, s: 'shop', alt: 'arcade' }, { stage: 1, d: 7, n: 7, boss: true },
@@ -41,20 +48,80 @@ function rollTwists() {
 }
 export const STAGES = ['The Locals', 'Riverside Mall', 'Convention Center'];
 
-const KEY = f => `lrplay:gauntlet:${f}`;
-export function load(fmt) { try { const r = JSON.parse(localStorage.getItem(KEY(fmt)) || 'null'); return r && r.v === 1 ? r : null; } catch (e) { return null; } }
+// Runs are local. Keep the original guest keys and separate signed-in profiles.
+// A save loaded by one profile must never be written under another profile.
+let profileId=()=>'', warn=()=>{};
+export function configureStorage(profile,toast) {
+  profileId=profile || (()=>'');
+  warn=toast || (()=>{});
+}
+export function profileKey(base) {
+  const id=profileId();
+  return id ? base+':user:'+encodeURIComponent(id) : base;
+}
+const KEY=f=>profileKey('lrplay:gauntlet:'+f);
+const owners=new WeakMap(), pending=new Map(), batches=new WeakMap();
+export function load(fmt) {
+  const key=KEY(fmt);
+  try {
+    const r=JSON.parse(pending.get(key) || localStorage.getItem(key) || 'null');
+    if (!r || r.v!==1 || r.fmt!==fmt) return null;
+    if (!Array.isArray(r.binder)) r.binder=[];
+    owners.set(r,key);
+    return r;
+  } catch { return null; }
+}
+export function persist(run) {
+  const key=KEY(run.fmt);
+  if (owners.has(run) && owners.get(run)!==key) return false;
+  owners.set(run,key);
+  try {
+    localStorage.setItem(key,JSON.stringify(run));
+    pending.delete(key);
+    return true;
+  } catch { return false; }
+}
+// Nested synchronous updates, e.g. spending tickets and storing a pack, share
+// one write. UI transitions that load the next screen happen after the batch.
+export function batch(run,fn) {
+  if (batches.has(run)) return fn();
+  const tx={dirty:false};
+  batches.set(run,tx);
+  let result;
+  try { result=fn(); } finally { batches.delete(run); }
+  if (tx.dirty) save(run);
+  return result;
+}
+export function save(run) {
+  const tx=batches.get(run);
+  if(tx){tx.dirty=true;return run;}
+  if (!persist(run)) {
+    const key=KEY(run.fmt);
+    if (owners.get(run)!==key) {
+      warn('The active account changed. Reopen the game before continuing.');
+      return run;
+    }
+    const first=!pending.has(key);
+    pending.set(key,JSON.stringify(run));
+    if(first) warn('Run saved in this tab only. Free browser storage before closing.',8000);
+  }
+  return run;
+}
+export function clear(fmt) {
+  const key=KEY(fmt);
+  try { localStorage.removeItem(key); pending.delete(key); }
+  catch { warn('Could not remove this run from browser storage.'); }
+}
+
 /* forks (Zack, 2026-12-13): every fork is Card Shop or Arcade (Zack, 2026-12-13: "didnt we decide it would always be card shop and arcade? trading should be at the card shop for tickets").
    Cut a card is gone: removing a card is done in the Card Shop. */
 /* which side of the map the Card Shop sits on at each fork, rolled per run (Zack, 2026-12-13: "we can randomize which one is the left one each run") */
 function rollFlip() { const f = {}; ROAD.forEach((x, i) => { if (x.alt) f[i] = rint(2); }); return f; }
 export const flipped = (run, i) => !!(run && run.flip && run.flip[i]);
 export const forkOpts = x => x ? [x.s, x.alt, x.alt2].filter(Boolean) : [];
-export function save(run) { try { localStorage.setItem(KEY(run.fmt), JSON.stringify(run)); } catch (e) {} return run; }
-export function clear(fmt) { try { localStorage.removeItem(KEY(fmt)); } catch (e) {} }
-
 export function newRun(o) {
   return save({ v: 1, fmt: o.fmt, mode: o.mode === 'hardcore' ? 'hardcore' : 'casual', bo: +o.bo === 3 ? 3 : 1, level: o.level || 'beginner',
-    theme: o.theme, start: ['quick', 'pure', 'starter', 'sealed', 'own'].includes(o.start) ? o.start : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [],
+    theme: o.theme, start: ['quick', 'pure', 'starter', 'sealed', 'own'].includes(o.start) ? o.start : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [], binder: [],
     stop: 0, lives: o.mode === 'hardcore' ? 1 : 3, tickets: 0, done: {}, pend: {}, inDuel: null, log: [], tw: rollTwists(), flip: rollFlip() });
 }
 
@@ -65,7 +132,7 @@ export const pick = arr => arr[rint(arr.length)];
 export function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export const die = () => rint(6) + 1;
 export const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];   // a duel's shuffle seed (the engine needs one for replays and Undo)
-export function rollOnce(run, key, fn) { if (!(key in run.pend)) { run.pend[key] = fn(); save(run); } return run.pend[key]; }
+export function rollOnce(run, key, fn) { if (!(key in run.pend)) batch(run,()=>{ run.pend[key]=fn(); save(run); }); return run.pend[key]; }
 
 export function earn(run, n) { run.tickets += Math.round(n * (run.mode === 'hardcore' ? TICKETS.hardcore : 1)); save(run); return run.tickets; }
 export function spend(run, n) { if (run.tickets < n) return false; run.tickets -= n; save(run); return true; }
@@ -75,7 +142,10 @@ export function choose(run, kind) { const x = ROAD[run.stop]; if (!x || !x.s || 
 
 // deck edits every stop uses: add a card (cut one or send it to the Side Deck), remove, swap from the Side Deck
 export function addCard(run, id, cut) { const m = run.deck.main; if (cut != null) { const i = m.findIndex(x => String(x) === String(cut)); if (i >= 0) m.splice(i, 1); } m.push(String(id)); save(run); }
-export function toSide(run, id) { if (run.side.length >= SIDE_MAX) return false; run.side.push(String(id)); save(run); return true; }
+/* the Binder (Zack, 2026-12-16): the Side Deck stays at 15, and every card past that goes to the Binder, which has no limit, so nothing a player
+   collects is ever lost. Between duels cards move freely between the deck, the Side Deck and the Binder; a match's own siding uses the Side Deck only. */
+export function toSide(run, id) { if (run.side.length >= SIDE_MAX) return toBinder(run, id); run.side.push(String(id)); save(run); return true; }
+export function toBinder(run, id) { (run.binder = run.binder || []).push(String(id)); save(run); return true; }
 export function removeCard(run, id) { const m = run.deck.main; if (m.length <= MAIN) return false; const i = m.findIndex(x => String(x) === String(id)); if (i < 0) return false; m.splice(i, 1); save(run); return true; }
 export function swapSide(run, inId, outId) { const s = run.side.indexOf(String(inId)), m = run.deck.main.findIndex(x => String(x) === String(outId)); if (s < 0 || m < 0) return false; run.side[s] = String(outId); run.deck.main[m] = String(inId); save(run); return true; }
 
@@ -91,7 +161,8 @@ export const POWERUPS = { peek: { t: 'Peek', s: "See your opponent's hand all du
   short: { t: 'Short hand', s: 'Your opponent opens with 4', c: 150, i: 'layers' }, lp: { t: '+1000 LP', s: 'Start your next duel with 9000', c: 80, i: 'heart' },
   mull: { t: 'Mulligan', s: 'Redraw your opening hand once', c: 60, i: 'rotate' }, magnet: { t: 'Ticket magnet', s: 'Your next win pays double Tickets', c: 100, i: 'magnet' } };
 export const CURSES = { opplp: { t: 'Opponent starts with +1000 LP', s: '+1000 LP' }, opp6: { t: 'Opponent opens with 6', s: '6 cards' },
-  me4: { t: 'You open with 4', s: '4 cards' }, theypeek: { t: 'Opponent sees your hand', s: 'They peek' } };
+  me4: { t: 'You open with 4', s: '4 cards' }, theydisc: { t: 'Random discard', s: 'Lose a random card' },
+  theypeek: { t: 'Random discard', s: 'Lose a random card' } };   // theypeek is the old Peek curse, kept so a run that rolled it still loads; it now plays as the discard (Zack, 2026-12-16)
 export const POWER_COST = 150;   // was 300 (Zack, 2026-12-13: "300 is too much in arcade")
 export const coins = run => run.coins || 0;
 export function addCoins(run, n) { run.coins = Math.max(0, coins(run) + n); save(run); return run.coins; }
@@ -104,3 +175,24 @@ export const isPower = (run, id) => !!(run && run.power && run.power.includes(St
 /* streak guard (Zack: "not win, lose, win, lose", but no long wipeouts): after 4 losses in a row the next play can't lose, after 4 wins it can't win */
 export const guard = run => { const s = run.streak || 0; return s <= -4 ? 'win' : s >= 4 ? 'lose' : null; };
 export function streakAdd(run, won) { const s = run.streak || 0; run.streak = won ? Math.max(0, s) + 1 : Math.min(0, s) - 1; save(run); }
+
+// One starter line per Edison run. Preserve opened/saved lists and leave Arcade power cards as prizes.
+export function edisonExtra(run, { playable, LIMIT, rec }) {
+  if (run.fmt !== 'edison' || run.start === 'own' || run.extraKit || run.cut || run.match || run.inDuel != null || run.deck.main.length < MAIN) return false;
+  const extra = run.deck.extra || (run.deck.extra = []);
+  if (extra.length && ['starter','sealed'].includes(run.start)) return false;
+  const held = new Set([...run.deck.main, ...extra, ...run.side, ...run.binder].map(String));
+  const monsters = [...held].map(id => rec(run.fmt,id)).filter(Boolean);
+  const available = id => playable(run.fmt,id) && !held.has(String(id)) && LIMIT(rec(run.fmt,id)) > 0;
+  // Armory Arm, Magical Android, Gaia Knight, X-Saber Urbellum. Levels 4–7, generic materials.
+  const picks = [29071332,43385557,97204936,80108118];
+  if (monsters.some(r => r.tu && r.n.startsWith('Blackwing -'))) picks.push(76913983,69031175);
+  const added = picks.filter(available).slice(0,Math.max(0,15-extra.length));
+  if (!added.length) return false;
+  extra.push(...added.map(String));
+  // An optional Level 2 Tuner for builds without one. No forced Main or Side changes.
+  const tuner = !monsters.some(r => r.tu) && available(60410769);
+  if (tuner) run.binder.push('60410769');
+  run.extraKit = { count: added.length, tuner };
+  return true;
+}

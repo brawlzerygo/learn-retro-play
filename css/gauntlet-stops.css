@@ -65,7 +65,11 @@ html.m #stage .skh.sbx.pmx{overflow:hidden!important}
 #stage .sbx .gwin .gi{width:34px;height:34px;color:#ffd21f;flex:none}
 #stage .sbx html.m .gwin .gi{width:26px;height:26px}
 #stage .skh.sbx{position:absolute!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important}
-html.m #stage .skh.sbx{bottom:var(--mtb,74px)!important}
+/* Stops hide the map tabs. The outer screen already applies the safe insets. */
+html.m.sk #stage.m #s-gstop .skh.sbx{bottom:0!important}
+#stage #s-gstop .sb-packchoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:none}
+#stage#stage #s-gstop .sbx .sb-packchoices .k{height:54px;font-size:16px;padding:0 12px;justify-content:center;gap:6px}
+html.m #stage#stage #s-gstop .sbx .sb-packchoices .k{font-size:15px;padding:0 4px;white-space:normal;line-height:1.12}
 #stage .sbx .gsp) b{color:#fff7ec!important}
 #stage .sbx .r6rule .gi{width:16px;height:16px;padding:2px;border-radius:50%;background:#d9432f;color:#fff7ec;stroke:#fff7ec;box-sizing:border-box}
 #stage .sbx .gstrip.r6strip .gsm{border-left:0;padding-left:4px}
@@ -101,6 +105,7 @@ html.m #stage .skh.sbx{bottom:var(--mtb,74px)!important}
 #stage .sbx .sb-si b{display:block;font:700 17px/1.2 'Space Grotesk';margin-bottom:6px}
 #stage .sbx .sb-pkw{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 #stage .sbx .sb-pk{display:inline-flex;align-items:center;gap:7px;height:46px;padding:0 16px;border-radius:9px;background:#2a1c12;color:#ffc54a;border:2px solid #2a1c12;box-shadow:inset 0 2px 0 #4a3828,0 4px 0 #0b0705;white-space:nowrap}
+#stage .sbx .sb-pk.arm{background:#ff5b1f;border-color:#ff5b1f;color:#fff7ec;box-shadow:inset 0 2px 0 #ff8a5c,0 4px 0 #7a2a0c}
 #stage .sbx .sb-pk b{font:700 20px 'Space Grotesk';color:#fff7ec}
 #stage .sbx .sb-pk.off{background:#e3d8c4;color:#9a8670;border-color:#b8a68c;box-shadow:none}
 #stage .sbx .sb-pk.off b{color:#9a8670}
@@ -489,7 +494,7 @@ html.m #stage .sbx .sb-servs.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
 #stage .sbx .sb-servs.n5 .sb-svt b{font-size:15px}
 #stage .sbx .sb-servs.n5 .sb-sic{display:none}
 html.m #stage .sbx .sb-servs.n5{grid-template-columns:repeat(2,minmax(0,1fr))}
-html.m #stage .sbx .sb-servs.n5 .sb-sic{display:flex}
+html.m #stage .sbx .sb-servs.n5 .sb-sic{display:grid}
 #stage .sbx .sb-tnote{margin:16px 0 18px}
 html.m #stage .sbx .sb-tnote{margin:0 0 12px}
 /* pack opening (packFx) */
@@ -517,7 +522,7 @@ html.m #stage .sbx .sb-tnote{margin:0 0 12px}
 #stage .sbpo.fan .po-c{transform:translateX(calc((var(--i) - 2) * (var(--w) + 22px))) translateY(0) scale(1);transition-delay:calc(var(--i) * 60ms)}
 #stage .sbpo .po-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,1.3,.5,1)}
 #stage .sbpo .po-back,#stage .sbpo .po-face{position:absolute;inset:0;border-radius:6px;backface-visibility:hidden;background-size:100% 100%;box-shadow:0 8px 20px rgba(0,0,0,.5)}
-#stage .sbpo .po-back{background-image:url(img/back.webp)}
+#stage .sbpo .po-back{background-image:url(../img/back.webp)}
 #stage .sbpo .po-face{transform:rotateY(180deg)}
 #stage .sbpo .po-c.flip .po-in{transform:rotateY(180deg)}
 #stage .sbpo .po-glow{position:absolute;inset:-18%;border-radius:50%;opacity:0;z-index:-1}
@@ -537,10 +542,18 @@ html.m #stage .sbx .sb-tnote{margin:0 0 12px}
 #stage .sbpo.ph .po-top{height:36px}#stage .sbpo.ph .po-body{top:36px}
 #stage .sbpo.ph .po-art{width:150px;height:126px}
 #stage .sbpo.ph .po-band{font-size:15px}#stage .sbpo.ph .po-name{font-size:16px}
-#stage .sbpo.ph .po-c{--w:104px}
-#stage .sbpo.ph.fan .po-c{transform:translate(calc((var(--i) % 3 - 1) * 116px + (var(--i) > 2 ? 58px : 0px)), calc(var(--i) > 2 ? 100px : -90px)) scale(1)}
-#stage .sbpo.ph .po-rt{bottom:-24px;font-size:11px}
-#stage .sbpo.ph .po-skip{top:auto;bottom:24px;right:20px}
+/* Keep each pull in its own slot, with room for the foil pop and rarity. */
+#stage .sbpo.ph .po-cards{container-type:size}
+#stage .sbpo.ph .po-c{--w:96px;--step:calc(var(--w) + 12px);--rise:calc(var(--w)*.73 + 22px);--col:calc(var(--i) - 1);--row:-1}
+@supports (width:1cqw){
+  #stage .sbpo.ph .po-c{--w:min(120px,28cqw,calc((100cqh - 204px)/3))}
+}
+#stage .sbpo.ph .po-c:nth-child(n+4){--col:calc(var(--i) - 3.5);--row:1}
+#stage .sbpo.ph.fan .po-c{transform:translate(calc(var(--col)*var(--step)),calc(var(--row)*var(--rise) - 10px));transition-timing-function:ease-out}
+#stage .sbpo.ph .po-rt{bottom:-24px;font-size:11px;letter-spacing:.02em}
+#stage .sbpo.ph .po-skip{top:14px;bottom:auto;right:16px}
+#stage .sbpo.ph .po-hint{bottom:24px;font-size:14px}
+#stage .sbpo.done .po-skip{display:none}
 @keyframes poFade{from{opacity:0}}
 @keyframes poBlink{50%{opacity:.35}}
 @keyframes poDrop{from{transform:translateY(-120%) rotate(-12deg);opacity:0}}
@@ -634,6 +647,9 @@ html.m #stage .sbx .sb-die.roll{animation-name:sb-fall-m}
 #stage .arx .ar-felt.fwz{background:radial-gradient(ellipse at 50% 40%,#2d4a7a,#14213a);padding-top:0}
 #stage .arx .ar-gok{position:absolute;left:0;right:0;bottom:36px;display:flex;justify-content:center}
 #stage .arx .ar-gok .k{min-width:330px}
+/* the dice 6's two choices sit side by side, centered on the felt (2026-12-15 playtest: they stacked and hung off its left edge) */
+#stage .arx .ar-gok .sb-two{display:flex;gap:12px;justify-content:center}
+#stage .arx .ar-gok .sb-two .k{min-width:0;padding:0 22px;white-space:nowrap}
 #stage .arx .ar-dh{font:700 15px 'Space Mono';letter-spacing:.06em;color:#e9f3ec}
 #stage .sbx .sb-die.ar-dice{width:190px;height:190px;padding:26px;border-radius:30px;border:6px solid #2a1d15;background:linear-gradient(145deg,#fffaf0,#efe2c8);box-shadow:0 0 0 8px var(--gold),0 10px 0 #000;flex:none}
 #stage .sbx .sb-die.ar-dice i{width:34px;height:34px}
@@ -721,7 +737,7 @@ html.m #stage .sbx .sb-die.roll{animation-name:sb-fall-m}
 #stage .arx .ar-badge{position:absolute;top:66px;right:20px;z-index:2;background:var(--red);color:#fff;font:700 12px 'Space Mono';letter-spacing:.08em;padding:4px 8px;border-radius:7px;border:2px solid #2a1d15}
 #stage .arx .ar-fan{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 #stage .arx .ar-fan i{position:absolute;width:38%;aspect-ratio:421/614;background:center/cover;border-radius:5px;box-shadow:0 0 0 2px #2a1d15,0 6px 12px rgba(0,0,0,.5)}
-#stage .arx .ar-how{margin-top:30px;display:flex;align-items:center;gap:14px;background:#fbf6ec;border:2px dashed #cbb79c;border-radius:14px;padding:16px 20px}
+#stage .arx .ar-how{margin-top:30px;display:flex;align-items:center;gap:14px;background:#fbf6ec;border:2px solid #e6d6bd;border-radius:14px;padding:16px 20px}
 #stage .arx .ar-how>div{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;flex:1}
 #stage .arx .ar-how>div .gi{grid-row:span 2;width:30px;height:30px;color:var(--or)}
 #stage .arx .ar-how>div.co .gi{color:#a77a00}
@@ -973,3 +989,54 @@ html.m #stage .sbx .pm-bar .gsm{min-width:0;overflow:hidden}
 html.m #stage .sbx .pm-bar .gsm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.m #stage .sbx .pm-bar .gsm span{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.m #stage .arx .ar-gh .k.ar-bk{display:none!important}
+/* Time Wizard: the any-deck pick's tag and the Coins tile (2026-12-16) */
+#stage .arx .ar-card.sm{position:relative}
+#stage .arx .ar-any{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:4px;white-space:nowrap;background:#1d6b4a;color:#fff;font:700 11px 'Space Grotesk';padding:3px 7px;border-radius:5px;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+#stage .arx .ar-any .gi{width:12px;height:12px}
+#stage .arx .ar-cotile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:radial-gradient(circle at 40% 30%,#ffe9a8,#e0a91d 60%,#a86f00);color:#2a1d15}
+#stage .arx .ar-cotile .gi{width:34px;height:34px}
+#stage .arx .ar-cotile b{font:700 26px 'Space Grotesk'}
+#stage .arx .ar-cotile span{font:700 12px 'Space Mono';text-transform:uppercase;letter-spacing:.08em}
+#stage .arx .ar-rar.r-co{background:#5b3d8a}
+html.m #stage .arx .ar-any{font-size:9px;padding:2px 5px;bottom:4px}
+html.m #stage .arx .ar-cotile .gi{width:22px;height:22px}
+html.m #stage .arx .ar-cotile b{font-size:18px}
+html.m #stage .arx .ar-cotile span{font-size:9px}
+html.m #stage .arx .ar-wco .ar-rar{font-size:8px;padding:1px 4px}
+html.m #stage .arx .ar-wpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;margin-top:6px}
+html.m #stage .arx .ar-wpick .ar-card.sm{width:100%;height:auto;aspect-ratio:421/614}
+html.m #stage .arx .ar-wpick .ar-wof{min-width:0}
+html.m #stage .arx .ar-wpick .ar-rar{font-size:9px;padding:1px 5px;white-space:nowrap}
+/* while picking the grown-up form on a phone, the table shrinks so the picks sit above Take this card (2026-12-16) */
+html.m #stage .arx .ar-pwiz.pend{height:132px}
+html.m #stage .arx .ar-pwiz.pend .ar-stake .ar-card{width:58px;height:85px}
+html.m #stage .arx .ar-pwiz.pend .ar-stake .ar-lbl{font-size:9px}
+html.m #stage .arx .ar-pwiz.pend .ar-coinx{width:86px;height:86px}
+html.m #stage .arx .ar-pwiz.pend .ar-coinx i{width:56px;height:56px}
+
+/* A lone Scout uses the last row, including the opponent name. */
+html.m #stage .sbx .sb-servs.n5 .sb-serv:last-child {
+  grid-column:1 / -1;
+  flex-flow:row nowrap;
+  align-items:center;
+  text-align:left;
+}
+html.m #stage .sbx .sb-servs.n5 .sb-serv:last-child .sb-svt small { display:block; font-size:11px }
+html.m #stage .sbx .sb-servs.n5 .sb-serv:last-child .sb-pkw { min-width:30% }
+html.m #stage .sbx .sb-servs.n6 { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#stage #dlist.dl2.hasBinder .dseg button{min-width:0;gap:4px;font-size:13px}
+#stage.m #dlist.dl2.hasBinder .dseg button{height:40px;flex-direction:column;gap:0;line-height:1.1}
+#stage.m #dlist.dl2.hasBinder .dseg button i{font-size:11px}
+/* Center the lobby between its own toolbar and exit, with normal scrolling
+   if the safe area or a longer translation needs more room. */
+html.m #stage .arx .ar-lobby{display:flex;flex-direction:column;justify-content:center;min-height:100%;gap:12px}
+html.m #stage .arx .ar-lobby .ar-phost{margin:0}
+html.m #stage .arx .sb-ps:has(.ar-lobby){padding:8px 12px 12px;container-type:size}
+@supports (height:1cqh){
+  html.m #stage .arx .ar-lobby .ar-cv{max-height:clamp(78px,calc(50cqh - 130px),124px)}
+}
+#stage .arx button[data-a^="uinfo:"]{text-align:left;cursor:pointer;font-family:'Space Grotesk',sans-serif}
+#stage .arx .ar-pu .ar-ic{display:grid;color:var(--gold)}
+#stage .arx .ar-pu .ar-pulabel{flex:1;min-width:0;color:var(--ink)}
+#stage .arx .ar-pu .ar-price.no{cursor:pointer}
+#stage .arx button.ar-bi{color:var(--ink)}
