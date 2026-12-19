@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 196, date: 'Dec 18, 2026', items: [
+      { cards: ["Gauntlet"], dc: "The win screen no longer asks you to beat a boss after clearing a run with your own deck", group: "Gauntlet", bug: "After clearing a run with your own deck, the win screen still told you to beat a boss to earn its board and sleeve.", fix: "It now lists the rewards you earned." },
       { cards: ["Gauntlet"], dc: "You can pause again right after resuming a duel", group: "Gauntlet", bug: "After resuming a paused duel, you could not pause again until you made a move.", fix: "You can pause again right away." },
       { cards: ["Graceful Dice"], dc: "Rolling a 6 in Graceful Dice with your own deck pays Coins", group: "Gauntlet", bug: "Rolling a 6 with your own deck offered a card prize you could not take.", fix: "A 6 now pays your jackpot Coins automatically." },
       { cards: ["Raigeki Break", "Treeborn Frog"], group: "Prompts", bug: "Your own Standby Phase could pass without offering your Set cards while Treeborn Frog was in your Graveyard.", fix: "You now get the chance to clear your back row, so Treeborn Frog can return that same Standby Phase." },

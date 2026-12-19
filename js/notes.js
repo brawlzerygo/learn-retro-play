@@ -157,6 +157,7 @@ export const NOTES = [
     ['Quick Play.', 'Start a CPU duel from Home.'],
     ['Build from Your Deck.', 'Find cards, adjust copies and drag to reorder.'],
   ], items: [
+    { t: 'Gauntlet: runs with your own deck now earn Common and Rare rewards. Boards, the champion badge and better drops still come from starter deck and draft runs.', shot: '845/own-rewards' },
     { t: 'Gauntlet: choose a starting deck, earn rewards and face ten opponents across Locals, Regionals and Nationals.', shot: '196/gauntlet' },
     { t: 'Gauntlet: pick two upgrades that last the whole run, take eight cards that fit your deck after Locals, and choose Tickets or Arcade Coins instead of a card after any win.', noshot: 'New reward screens inside a run.' },
     { t: 'Gauntlet: spend 100 Arcade Coins on a five-card package for your deck, and edit your deck as soon as new cards arrive.', noshot: 'Part of the Arcade and reward screens.' },
