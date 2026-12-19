@@ -5,7 +5,14 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
-  { v: 196, date: 'Dec 18, 2026', items: [
+  { v: 196, date: 'Dec 19, 2026', items: [
+      {"cards":["Earthshaker"],"dc":"Earthshaker lets you declare two Attributes","group":"Card effects","bug":"Earthshaker only let you declare one Attribute.","fix":"You now declare two, then your opponent chooses one."},
+      {"cards":["Phase buttons"],"dc":"A fast second tap no longer presses the next phase button on phones","group":"Phone layouts","bug":"Battle and Main 2 sat close together on phones, and a double tap could hit the next phase.","fix":"The buttons are evenly spaced, and a quick second tap is ignored."},
+      {"cards":["Quick Match"],"dc":"You can search again after watching a replay","group":"Online","bug":"After a Quick Match, leaving through a replay blocked your next search.","fix":"A finished match no longer blocks a new search."},
+      {"cards":["Chat"],"dc":"The online search bar no longer covers Suggest a feature","group":"Online","bug":"On a computer, the online search bar covered the Suggest a feature button.","fix":"The search bar now sits in the middle."},
+      {"cards":["Future Fusion","Jinzo"],"dc":"The computer saves Future Fusion in its Jinzo deck until it can attack","group":"Computer","bug":"The computer used Future Fusion on the first turn with its Jinzo deck, when it could not attack.","fix":"It now waits for a turn when it can attack."},
+      {"cards":["Premature Burial","Brain Control","Blaze Accelerator","Black Illusion Ritual","Lighten the Load","Return of the Six Samurai","Ocean Dragon Lord - Neo-Daedalus"],"group":"Rules check","bug":"Rules check gave a wrong or unclear reason why these cards could not be used.","fix":"It now names what is missing, such as Life Points, a monster in your Graveyard or the card you need to Tribute."},
+      {"cards":["Graveyard and Extra Deck viewer"],"dc":"The card preview no longer covers the Graveyard or Extra Deck list","group":"Display","bug":"On a computer, the larger card view could cover the list you were reading.","fix":"The card view now sits beside the list."},
       { cards: ["Gauntlet"], dc: "The win screen no longer asks you to beat a boss after clearing a run with your own deck", group: "Gauntlet", bug: "After clearing a run with your own deck, the win screen still told you to beat a boss to earn its board and sleeve.", fix: "It now lists the rewards you earned." },
       { cards: ["Gauntlet"], dc: "You can pause again right after resuming a duel", group: "Gauntlet", bug: "After resuming a paused duel, you could not pause again until you made a move.", fix: "You can pause again right away." },
       { cards: ["Graceful Dice"], dc: "Rolling a 6 in Graceful Dice with your own deck pays Coins", group: "Gauntlet", bug: "Rolling a 6 with your own deck offered a card prize you could not take.", fix: "A 6 now pays your jackpot Coins automatically." },

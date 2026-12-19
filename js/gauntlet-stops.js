@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=845&b=1797645447';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=846';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
 
@@ -309,7 +309,14 @@ function diceRoll() { if (V.busy) return; const r0 = cur('dice'); if (r0 && r0.d
   keep(); animate('dice', res.d >= 4); }
 function animate(g, won) { E.sfx(g === 'dice' ? 'dice' : 'click');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { E.sfx(won ? 'win' : 'lose'); return draw(); }
-  V.busy = g; draw(); if (g === 'dice') tumble(); const my = V; setTimeout(() => { if (V !== my) return; V.busy = null; E.sfx(won ? 'win' : 'lose'); draw(); if (won) burst(); }, g === 'dice' ? 1750 : g === 'wheel' ? 5300 : 1500); }
+  V.busy = g; draw(); if (g === 'dice') tumble(); const my = V;
+  const finish = () => {
+    if (V !== my || my.finishSpin !== finish && g === 'wheel' || my.busy !== g) return;
+    clearTimeout(timer); delete my.finishSpin; V.busy = null;
+    E.sfx(won ? 'win' : 'lose'); draw(); if (won) burst();
+  };
+  const timer = setTimeout(finish, g === 'dice' ? 1750 : g === 'wheel' ? 5300 : 1500);
+  if (g === 'wheel') my.finishSpin = finish; }
 /* the die flips through faces while it rolls, and every win gets a burst (Zack, 2026-12-13: "Dice animation looks really bad", "need some animations for winning too") */
 function tumble() { const t = setInterval(() => { const e = document.querySelector('#s-gstop .ar-dice.roll'); if (!e || V.busy !== 'dice') return clearInterval(t);
   const n = 1 + Math.floor(Math.random() * 6); [...e.children].forEach((x, i) => x.classList.toggle('on', pips(n).includes(i + 1))); }, 110); }
@@ -384,7 +391,7 @@ SCR.wheel = () => { const r = V.busy ? null : cur('wheel'), last = cur('wheel'),
   const say = spinning ? 'Round and round...' : r ? m[2] : poor ? `You need ${SPIN} Tickets to spin.` : 'Eight rewards, four penalties. Spin?';
   const sz = PH() ? 210 : 360, wh = `<div class="ar-wheel${spinning ? ' spin' : ''}" style="--wfrom:${-2520 - 30 * ((A().wheel * 7) % 12)}deg">${wheelSvg(sz, landed)}</div>${ptr}`;
   const res = r ? `<div class="ar-res${good ? '' : ' bad'}">${I(good ? 'sparkles' : 'skull')}<div><b>${m[0]}</b><div class="ar-sub">${m[1]}</div></div></div>` : '';
-  const goK = pend ? key('Pick your card', 'sparkles', 'o ar-go', 'arcpick') : key(`${r && !PH() ? 'Spin again' : 'Spin'} · ${SPIN} Tickets`, 'again', 'o ar-go', 'spin', poor || spinning);
+  const goK = spinning ? key('Skip spin', 'again', 'ar-go', 'skipspin') : pend ? key('Pick your card', 'sparkles', 'o ar-go', 'arcpick') : key(`${r && !PH() ? 'Spin again' : 'Spin'} · ${SPIN} Tickets`, 'again', 'o ar-go', 'spin', poor || spinning);
   const rows = `<div class="ar-rows tight">${[['JACKPOT', `+${boosted(125)} Coins`, 'aw', 'jack'], [`+${boosted(50)} Coins`, 'two slices', 'aw', 'c100'], [`+${boosted(30)} Coins`, '', 'aw', 'c60'], ['Power-up', 'a random one, free', 'ap', 'pu'], ['Ultra Rare pick', '1 of 3', 'ap', 'sr'], ['Rare pick', '1 of 3, two slices', 'ap', 'rp']]
     .map(([a, b, c, k]) => `<div class="ar-row${r && r.k === k ? ' hit' : ''}"><span class="${c}">${a}</span><span class="ar-rs">${b}</span></div>`).join('')}
     ${[['Nightmare', 'a deck card turns Common', 'night'], ['Thief', 'lose a Power-up or 80 Coins', 'thief'], ['Curse x2', 'on your next duel', 'curse']].map(([a, b, k]) => `<div class="ar-row${r && (r.k === k || (k === 'curse' && r.curse)) ? ' hit' : ''}"><span class="al">${I('skull')}</span><span class="al">${a}</span><span class="ar-rs">${b}</span></div>`).join('')}</div>`;
@@ -683,6 +690,7 @@ function stopAction(e) { const z = e.target.closest('[data-z]'), t = e.target.cl
   if (a === 'droll') return diceRoll();
   if (a === 'six' && OWN() && arg !== 'coins') return draw();
   if (a === 'six') { const r = cur('dice'); if (!r || r.d !== 6 || r.six) return draw(); r.six = arg; if (arg === 'coins') { r.coins = boosted(HALF(3 * r.bet)); R().addCoins(RUN, r.coins); } keep(); return arg === 'pick' ? go('offer') : draw(); }
+  if (a === 'skipspin') return V.finishSpin?.();
   if (a === 'spin') return spin();
   if (a === 'winfo') { V.winfo = !V.winfo; return draw(); }
   if (a === 'wst') { V.stake = arg; return stakeDraw(); }
