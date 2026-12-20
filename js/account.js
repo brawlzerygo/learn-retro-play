@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=848&b=1797790651';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=848&b=1797790651';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=849';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=849';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -105,7 +105,7 @@ async function api(path, method = 'GET', body, keepalive) {
   const tok = path.startsWith('/username') ? null : await auth.currentUser.getIdToken(path === '/me' && method === 'POST');
   const json = body ? JSON.stringify(body) : undefined;   // keepalive (sending as the page closes) only fits under the browser's 64 KB cap; a bigger save goes the normal way
   const r = await fetch(API + path, { method, keepalive: !!keepalive && (!json || json.length < 60000), headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: json });
-  const j = await r.json().catch(() => ({})); j.status = r.status; if (r.status === 403 && j.banned === true) lockOut('uid'); return j;
+  const j = await r.json().catch(() => ({})); j.status = r.status; if (r.status === 403 && j.banned === true) { try { const pid = localStorage.getItem('lrplay:pid'); if (pid && tok) await Promise.race([fetch(API + '/reports/mine', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ pid }) }), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} lockOut('uid'); } return j;   // the call tells the server which browser this is, so it's refused from now on too
 }
 
 /* ---------- saved data: collect, merge, apply ---------- */
@@ -162,7 +162,13 @@ function merge(base, add, addWins) {
 function apply(d) {
   for (const k of SYNC) {
     let v = d ? d[k] : null;
-    if (k === 'lrplay:set') { const mine = parse(raw(k), {}); v = { ...(v || {}) }; for (const x of LOCAL_ONLY_SET) if (mine[x] != null) v[x] = mine[x]; }
+    if (k === 'lrplay:set') {
+      const mine = parse(raw(k), {}) || {};
+      v = { ...(v || {}) };
+      // A legacy save without a language is not a request to switch to English.
+      if (v.lang == null && mine.lang) v.lang = mine.lang;
+      for (const x of LOCAL_ONLY_SET) if (mine[x] != null) v[x] = mine[x];
+    }
     put(k, v == null ? null : JSON.stringify(v));
   }
 }
@@ -515,7 +521,7 @@ function renderProfile() {
     return `<div class="pduel" data-m="${esc(m.id)}"><em class="${res}">${res === 'won' ? 'Won' : res === 'lost' ? 'Lost' : 'Draw'}${sc ? ` ${sc[0]}–${sc[1]}` : ''}</em><div><b>${esc(m.you)} vs ${esc(m.cpu)}</b><small>${fmtName(m.fmt)} · ${esc(G.levelName(m.level))} · ${r.games ? r.games.length + ' games' : m.turns + ' turns'} · ${when(m.at)}</small></div>${watch}</div>`; };
   const duelList = n => rows.length ? `<div class="pduels">${rows.slice(0, n).map(line).join('')}</div>` : all.length ? '<p class="amute">No duels in this format. <button class="plink" data-f="all">Show all formats</button></p>' : '<p class="amute">No duel history in this browser yet.</p>';
   const scope = '<p class="amute sm">Duels against the computer' + (!guest && G.player ? ' · <button type="button" class="plink" data-a="onlineRecord">View online record</button>' : '') + '</p>';
-  const duelNote = `<p class="amute sm">Missing a computer duel? <button class="plink" type="button" data-a="findreplays">Find saved CPU replays</button></p>`
+  const duelNote = `<p class="amute sm">Saved replays · <button class="plink" type="button" data-a="findonline">Online</button> · <button class="plink" type="button" data-a="findreplays">Computer</button></p>`
     + (guest ? '' : `<div class="psync">${key('Bring in this browser\'s decks and stats', { d: 'syncb', ic: 'cloud', cls: 'wide' })}</div>`);
   const acct = `<div class="alist">
       ${user && user.email ? `<div class="arow">${ic('mail')}<span>${esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••'))}<small>Only you see this</small></span></div>` : ''}
@@ -553,7 +559,7 @@ function renderProfile() {
     const body = pfTab === 'stats' && G.H192 ? `<div class="pseg pstseg">${[['all', 'All'], ...FMTS.map(f => [f, fmtName(f)])].map(([k, l]) => `<button data-sf="${k}" class="${G.stFmt() === k ? 'on' : ''}" type="button"${G.MOBILE ? ' style="flex:1 1 auto;padding:0 7px;font-size:13px"' : ''}>${l}</button>`).join('')}<button data-sbx type="button" aria-label="Choose the stat boxes"><svg><use href="#i-filter"/></svg></button></div><div class="pstats"></div>`
       : pfTab === 'rewards' && G.rewardsHTML ? G.rewardsHTML(true)
       : pfTab === 'reports' ? rpBody(true)
-      : pfTab === 'duels' ? `${scope}${fseg}${duelList(30)}${duelNote}`
+      : pfTab === 'duels' ? `${scope}${fseg}${duelNote}${duelList(30)}`
       : pfTab === 'account' ? `<div class="pacct">${acct}</div>`
       : `${scope}<div class="psec">By format</div>${fmtTiles}<div class="psec">By computer level</div><div class="pbars">${levels}</div><div class="psec">Top decks</div>${deckRows(F.decks, 3)}`;
     // the mock-up's tab keys (.tabs5): dark keys, the open tab orange; six tabs sit three to a row
@@ -575,7 +581,7 @@ function renderProfile() {
     const main = pfTab === 'stats' || pfTab === 'settings' ? ''   /* 1.92: the real Stats and Settings screens sit over this pane (game.js pf192) */
       : pfTab === 'rewards' && G.rewardsHTML ? G.rewardsHTML(false)
       : pfTab === 'reports' ? box('My reports', rpBody(false), '', 'pfull mrbox')
-      : pfTab === 'duels' ? box('Duels and replays', scope + duelList(30) + duelNote, fseg, 'pfull')
+      : pfTab === 'duels' ? box('Duels and replays', scope + duelNote + duelList(30), fseg, 'pfull')
       : pfTab === 'decks' ? box('Deck stats', deckRows(F.decks, 40), fseg, 'pfull')
       : pfTab === 'account' ? box('Account', `<div class="pacct">${acctWeb}</div>`, '', 'pfull pacctbox')
       : `<div class="pgrid">${box('Overview', `${scope}<div class="pov">${ring(pct(F.wins, F.rec), F.rec)}<div class="povr"><div class="ptiles">${tile('Duels', F.n, `${F.wins}-${F.losses}`)}${tile('Best streak', F.best, 'in a row')}</div>${last10 ? `<div class="psec">Last ${F.last.length} duels</div>${last10}` : ''}${F.last20.length >= 5 ? `<p class="amute sm">Last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div></div>`, fseg)}
@@ -601,6 +607,7 @@ function pfClick(e, host) { const M = G.MOBILE; if (pfTab === 'rewards' && G.rew
     const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
     if (b.dataset.a === 'pfp') return pfpPicker();
     if (b.dataset.a === 'mrsend') { const side = b.closest('.mrside'); return rpSend(side, b.dataset.id, () => { renderProfile(); }); }
+    if (b.dataset.a === 'findonline') return G.findSavedReplays(true);
     if (b.dataset.a === 'findreplays') return G.findSavedReplays();
     if (b.dataset.a === 'watch') return G.watchReplay ? G.watchReplay(b.dataset.m) : G.toast('Replays are on the way.');
     if (b.dataset.a === 'onlineRecord') return G.player?.mine('online');
