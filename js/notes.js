@@ -157,6 +157,13 @@ export const NOTES = [
     ['Quick Play.', 'Start a CPU duel from Home.'],
     ['Build from Your Deck.', 'Find cards, adjust copies and drag to reorder.'],
   ], items: [
+    { t: 'Duel menu: My starting deck shows your full deck list during any duel, online ones included.', shot: '847/starting-deck' },
+    { t: 'Asked about the same card again and again in one attack? Tap This attack and it stays quiet until the next attack.', shot: '847/this-attack' },
+    { t: 'Mystery opponent: pick Tournament to face only tournament decks. Twilightsworn also takes Frog OTK\'s place in the Edison Top 5 pool.', shot: '847/mystery-tournament' },
+    { t: 'Replays: save a readable text log of a duel, and save the files for any duel straight from your list.', shot: '847/replay-files' },
+    { t: 'Gauntlet: find your own decks by folder and sort them, like the regular deck picker.', shot: '847/gauntlet-decks' },
+    { t: 'Gauntlet: if the game closes during a duel, you pick up from your last move and keep your lives.', noshot: 'Nothing new on screen, the duel just comes back.' },
+    { t: 'In your own Draw Phase, you can now use a Quick-Play Spell or Trap before your opponent can use a card like Trap Dustshoot.', noshot: 'Same response window, offered earlier.' },
     { t: 'Deck Builder: add cards straight from a ready-made deck list. Open a list, pick a card and tap Add.', shot: '846/list-add' },
     { t: 'Card search: search a monster to also see the Spells and Traps that mention its Type, or turn on the Related filter. Names now match without exact spaces or punctuation.', shot: '846/search' },
     { t: 'Draft: read a card before you pick or cut it. Point at it on a computer, or open it for the full text and a Pick or Cut key.', shot: '846/draft', has: 'web' },
