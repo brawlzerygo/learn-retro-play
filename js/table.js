@@ -1,6 +1,7 @@
 /* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
  matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
  Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
+import { scanId } from './alternate-art.js?v=850';
 import * as THREE from '../vendor/three.module.min.js';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
@@ -168,14 +169,17 @@ export class Table {
      picture arrives, a failed load is tried again 3 times (a fresh address each time, past any cached failure), and a picture that still
      fails is dropped from the cache so the card's next appearance tries again */
   faceMat(id) {
+    id = scanId(id); // texture cache only, c.id stays format-specific
     if (this.tex.has(id)) return this.tex.get(id);
     const ph = id !== 'back' && this.backMat && this.backMat.map;
     const m = new THREE.MeshLambertMaterial(ph ? { map: ph } : { color: 0x2a211b }); this.tex.set(id, m);
     m.userData.ready = new Promise(res => { m.userData.done = res; });   // settles when the picture arrives or gives up (flip waits on it)
-    const url = this.url(id), alt = (u, n) => n && !/^(data|blob):/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'r=' + n : u;
+    const foil=window.lrPrints && typeof id==='string' && id.startsWith('foil/') ? id.split('/') : null;
+    const url = this.url(foil ? +foil[1] : id), alt = (u, n) => n && !/^(data|blob):/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'r=' + n : u;
     const go = n => this.loader.load(alt(url, n), t => {
       if (m.userData.gone) { t.dispose(); return; }
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy();
+      if (foil) { t.image=window.lrPrints.paint(t.image,+foil[2]); m.userData.foil=+foil[2]; }
       if (!ph) m.color.set(0xffffff); m.map = t; m.needsUpdate = true; m.userData.ok = true; this.wake();
       try { this.renderer.initTexture(t); } catch (e) {}   // sent to the GPU now, so the frame that first shows it doesn't stall mid-flip
       m.userData.done();
@@ -262,18 +266,25 @@ export class Table {
   async place(u, side, zone, i, o) {
     const pos = this.slot(side, zone, i); pos.y = 0.012;
     let c = this.cards.get(u); const def = zone === 'm' && (o.pos === 'def' || (o.pos === 'set' && !o.fdAtk)); const rotY = this.pose(side, def);
+    const face = window.lrPrints?.face?.(u,o.id,o.owner??(side===1?0:1)) ?? o.id;
     if (!c) {
       // a face-down card wears its OWNER's sleeve, not its controller's (I-1887, 2026-12-16): o.owner is the game seat (0 you, 1 the opponent)
       const oside = o.owner === 0 ? 1 : o.owner === 1 ? -1 : side;
-      const made = this.makeCard(o.id, false, oside); c = { ...made, id: o.id, up: false, def, side, zone, i, oside };
+      const made = this.makeCard(face, false, oside); c = { ...made, id: o.id, up: false, def, side, zone, i, oside };
       this.cards.set(u, c); this.setFace(c, o.id);
       const from = o.from || pos.clone().add(new THREE.Vector3(0, 0.8, 0));
       c.g.position.copy(from); c.g.rotation.y = o.fromRotY != null ? o.fromRotY : rotY; c.m.rotation.z = o.fromUp ? 0 : Math.PI;
       if (o.fromUp == null) c.m.rotation.z = o.up ? 0 : Math.PI;
     }
-    if (o.id != null) this.setFace(c, o.id);
+    if (o.id != null && (c.id !== o.id || (o.up && c.faceKey !== face))) {
+      c.id = o.id; c.m.material[2] = this.faceMat(face);
+    }
+    if (o.id != null) c.faceKey = face;
     { const os = o.owner === 0 ? 1 : o.owner === 1 ? -1 : c.oside || side; if (os !== c.oside) { c.oside = os; c.m.material[3] = this.backMats[os === 1 ? 0 : 1]; if (c.id == null) c.m.material[2] = this.backMats[os === 1 ? 0 : 1]; } }   // a card that changes sides keeps its owner's back
     Object.assign(c, { def, side, zone, i, up: !!o.up, base: zone === 'fz' ? this.PS : def ? this.DEF_S : 1 });
+
+    if (typeof face==='string' && face.startsWith('foil/')) window.lrPrints?.track?.(this);
+    else window.lrPrints?.material?.(this,c,u,o);
     const set = !o.up;
     await this.glide(c, pos, rotY, !!o.up, o.dur || (set ? 380 : 480), o.lift != null ? o.lift : (set ? 0.3 : 0.6), { peak: set ? 0.4 : 0.45, tilt: set ? 0 : -0.18, settle: set ? 0.03 : 0.06, smooth: true });
   }
@@ -297,13 +308,15 @@ export class Table {
      turns over. A picture already loaded changes nothing. */
   async flip(u, id, up = true) {
     const c = this.cards.get(u); if (!c) return; const z0 = c.m.rotation.z, z1 = up ? 0 : Math.PI, y0 = c.g.position.y;
-    const fm = up && id != null && c.id !== id ? this.faceMat(id) : null;   // starts the picture loading now
+    const face = up && id != null ? (window.lrPrints?.face?.(u,id,c.oside===1?0:1) ?? id) : null;
+    const fm = face != null && c.faceKey !== face ? this.faceMat(face) : null;   // starts the picture loading now
     const pose = k => { c.m.rotation.z = z0 + (z1 - z0) * ease.inOut(k); c.g.position.y = y0 + Math.sin(Math.PI * k) * 0.32; };
     await this.tween(190, k => pose(k / 2), ease.lin);
     if (fm && !fm.userData.ok && fm.userData.ready && !document.hidden && !this.dead) {
       let held = true; this.tween(300, () => { if (held) pose(0.5); }, ease.lin);   // keeps the card up on its edge while a position turn runs alongside
       await Promise.race([fm.userData.ready, new Promise(r => setTimeout(r, 300 * this.speed))]); held = false; }
-    if (id != null) this.setFace(c, id);
+    if (typeof face==='string' && face.startsWith('foil/')) window.lrPrints?.track?.(this);
+    if (fm) { c.id=id; c.faceKey=face; c.m.material[2]=fm; }
     await this.tween(190, k => pose(0.5 + k / 2), ease.lin);
     c.up = up; c.g.position.y = y0; await this.settle(c, 0.03);
   }
@@ -475,7 +488,7 @@ export class Table {
   // offsetParent can force a layout, so the answer is kept for half a second
   canvasHidden() { if (document.hidden) return true; const now = performance.now(); if (now - (this.hidAt || 0) > 500) { const c = this.renderer.domElement; this.hidAt = now; this.hid = !c.isConnected || c.offsetParent === null; } return this.hid; }
   // a rebuilt table (rotating a phone, changing the board) frees the old one: no listener keeps it alive, and its GPU memory goes at once
-  dispose() { this.dead = true; clearInterval(this.tick); for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) removeEventListener(ev, this.onInput, { capture: true }); if (this.onResize) removeEventListener('resize', this.onResize); this.setCalm(false); for (const tw of this.tweens.splice(0)) { try { tw.fn(1); } catch (e) {} tw.res(); } document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  dispose() { this.clearFoils?.(); this.dead = true; clearInterval(this.tick); for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) removeEventListener(ev, this.onInput, { capture: true }); if (this.onResize) removeEventListener('resize', this.onResize); this.setCalm(false); for (const tw of this.tweens.splice(0)) { try { tw.fn(1); } catch (e) {} tw.res(); } document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
   // the Small hand setting (game-design QoL, Dec 4): the view zooms in by z around the height fraction a (the middle band stays put),
   // so the field cards grow into the room the smaller hand leaves. Picking and projecting use the same camera, so they follow
   zoomView(z = 1, a = 0.43) {

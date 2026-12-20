@@ -3,7 +3,9 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=849&b=1797792768';
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=850';
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=850';
+const openArt = () => import('./art-picker.js?v=850').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -194,11 +196,17 @@ const OBJ = {
       <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gldF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".55" stop-color="#d4a017"/><stop offset="1" stop-color="#8a5f06"/></linearGradient></defs></svg>`; },
 };
 // [key, name, plate icon, colour] and, from data: have, total, the newest [thumb html, name, line] (null = coming in the next update)
-const KINDS = [['binders', 'Binders', 'library', '#c08a1e'], ['sleeves', 'Sleeves', 'cards', '#2f7fd6'], ['boards', 'Boards', 'grid', '#3f8f88'],
+const KINDS = [['binders', window.lrCards ? 'Cards' : 'Binders', 'library', '#c08a1e'], ['sleeves', 'Sleeves', 'cards', '#2f7fd6'], ['boards', 'Boards', 'grid', '#3f8f88'],
   ['titles', 'Titles', 'tag', '#7a4ea3'], ['badges', 'Badges', 'award', '#e3a008'], ['rewards', 'Rewards', 'trophy', '#c9382e']];
 const icK = ic => (ic === 'cards' || ic === 'grid') ? cIc(ic) : lu(ic);
 function kindRow(k, D) {
+  if(k==='binders' && window.lrCards){
+    const [count,packs]=window.lrCards.summary();
+    return [count,0,cIc('cards'),packs+' pack'+(packs===1?'':'s'),'Open Cards'];
+  }
   const box = (bg, inner) => `<span class="tth" style="display:grid;place-items:center;width:44px;height:44px;border-radius:6px;background:${bg};color:#fff;border:2px solid #2a1c12;flex:none">${inner}</span>`;
+  if (window.lrPrints && k === 'binders') return [new Set(Object.entries(window.lrPrints.read().owned).filter(([,n])=>n>0).map(([key])=>key.split('.')[0])).size, window.lrPrints.pool.size, box('#714525', cIc('cards')), 'Cards', 'Open Exchange Plaza'];
+  if (artLab && k === 'binders') return [Object.keys(loadStudy().preferred).length, artworks.filter(row => row.length > 2).length, box('#714525', cIc('cards')), 'Artwork', 'Choose card art'];
   if (k === 'sleeves') { const id = D.sl || 'blue-eyes', tot = Object.keys(SLEEVES).length + (self.__lrGx ? Object.keys(GX_SLEEVES).length : 0);
     return [D.own.sleeve.length, tot, `<img src="${sleeveUrl(id)}" alt="" style="width:30px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.sl ? (SLEEVES[id] || (GX_SLEEVES[id] || [])[0]) : 'Normal back', D.sl ? 'Sleeve in use' : 'Tap to pick a sleeve']; }
   if (k === 'boards') { const id = D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0];
@@ -216,24 +224,31 @@ function paint() {
   if (PG) return paintPage(h);
   h.classList.remove('pgscr');
   const m = CM(), D = data(), sc = h.scrollTop;
+  if(window.lrPrints?.collectionRoom){
+    h.innerHTML=window.lrPrints.collectionRoom(m,KINDS.map(([key,name,icon])=>({
+      key,name:key==='binders'?'Cards':name,icon:icK(icon),stats:kindRow(key,D)
+    })),cIc('back'));
+    return;
+  }
   const chKey = m ? `<div style="position:absolute;${P(16, 68, 358)};display:flex;gap:10px"><div class="k o sm" data-k="challenges" style="flex:1;justify-content:center;height:46px">${lu('calendar')}Challenges · Soon</div><div class="chip" style="height:46px">${lu('clock')}COMING SOON</div></div>`
     : `<div style="position:absolute;right:40px;top:34px;display:flex;gap:14px"><div class="chip" style="height:50px;font-size:15px">${lu('library')} ${D.items} ITEMS EARNED</div><div class="k o" data-k="challenges">${lu('calendar')}Challenges<span class="mono" style="font-size:12px;opacity:.9">soon</span></div></div>`;
   const hd = m ? `<div class="mh"><span class="ttl">Collection</span></div><div class="k sm ic" data-k="back" style="position:absolute;left:14px;top:10px" aria-label="Back">${cIc('back')}</div>${chKey}`
     : `<div class="k" data-k="back" style="position:absolute;left:40px;top:34px">${cIc('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="kick"><span data-home role="button" title="Back to the home screen">HOME</span> · COLLECTION</div><div class="ttl">Collection</div></div>${chKey}`;
   let out = `<div class="colx"${m ? ` style="height:${Math.max(h.clientHeight, 700)}px;bottom:auto"` : ''}><div class="bg"></div>${hd}`;
-  KINDS.forEach(([k, t, ic, col], i) => {
-    const row = kindRow(k, D), soon = !row;
+  KINDS.forEach(([k, title, ic, col], i) => {
+    const t = window.lrPrints && k === 'binders' ? 'Cards' : title;
+    const row = kindRow(k, D), soon = !row;   // phone tiles: the name, then only its total under it (Zack, 2026-12-20: "move the total number to under the header")
     if (m) {
       const Z = .31, l = 12 + (i % 2) * 186, tp = 124 + Math.floor(i / 2) * 200, w = 180;
       out += `<div class="bay" data-k="${k}" style="${P(l, tp, w, 124)}"></div><div class="obj" data-k="${k}" style="zoom:${Z};left:${(l + 6) / Z}px;top:${(tp + 14) / Z}px">${OBJ[k](D)}</div>${soon ? `<span class="soon m" style="left:${l + w - 82}px;top:${tp + 6}px">COMING SOON</span>` : ''}`;
-      out += `<div class="tagx m" data-k="${k}" style="${P(l + 4, tp + 134, w - 8)}"><span class="ti" style="background:${col}">${icK(ic)}</span><span class="tn" style="min-width:0"><b>${t}${soon ? '' : ` <span style="display:inline;font-size:10px;opacity:.75">${row[0]}/${row[1]}</span>`}</b><span>${soon ? 'Coming soon' : (k === 'sleeves' ? 'In use: ' : 'New: ') + esc(row[3])}</span></span></div>`;
+      out += `<div class="tagx m" data-k="${k}" style="${P(l + 4, tp + 134, w - 8)}"><span class="ti" style="background:${col}">${icK(ic)}</span><span class="tn" style="min-width:0"><b>${t}</b><span>${soon ? 'Coming soon' : !row[1] ? row[0] + ' collected' : row[0] + ' / ' + row[1]}</span></span></div>`;
       if (i % 2) out += `<div class="shelf" style="top:${tp + 124}px;height:12px"></div>`;
       return;
     }
     const l = 50 + (i % 3) * 612, tp = 140 + Math.floor(i / 3) * 450, w = 596;
     out += `<div class="bay" data-k="${k}" style="${P(l, tp - 4, w, 344)}"></div><div class="obj" data-k="${k}" style="left:${l + 28}px;top:${tp}px">${OBJ[k](D)}</div>${soon ? `<span class="soon" style="left:${l + w - 150}px;top:${tp + 14}px">COMING SOON</span>` : ''}`;
-    out += `<div class="tagx" data-k="${k}" style="${P(l + 30, tp + 352, w - 60)}"><span class="ti" style="background:${col}">${icK(ic)}</span><span class="tn"><b>${t}</b>${soon ? '<span class="nxu">COMING SOON</span>' : `<span>${row[0]} / ${row[1]}</span><div class="tb"><i style="width:${Math.round(row[0] / Math.max(1, row[1]) * 100)}%"></i></div>`}</span>`
-      + `<span class="tw">${soon ? `<span><small>COMING</small><b>Coming soon</b><em>Tap to see what's coming</em></span>` : `${row[2]}<span><small>${k === 'sleeves' ? 'IN USE' : 'NEWEST'}</small><b>${esc(row[3])}</b><em>${esc(row[4])}</em></span>`}</span></div>`;
+    out += `<div class="tagx" data-k="${k}" style="${P(l + 30, tp + 352, w - 60)}"><span class="ti" style="background:${col}">${icK(ic)}</span><span class="tn"><b>${t}</b>${soon ? '<span class="nxu">COMING SOON</span>' : !row[1] ? `<span>${row[0]} collected</span>` : `<span>${row[0]} / ${row[1]}</span><div class="tb"><i style="width:${Math.round(row[0] / Math.max(1, row[1]) * 100)}%"></i></div>`}</span>`
+      + `<span class="tw">${soon ? `<span><small>COMING</small><b>Coming soon</b><em>Tap to see what's coming</em></span>` : `${row[2]}<span><small>${k === 'binders' ? 'AVAILABLE' : k === 'sleeves' ? 'IN USE' : 'NEWEST'}</small><b>${esc(row[3])}</b><em>${esc(row[4])}</em></span>`}</span></div>`;
     if (i % 3 === 2) out += `<div class="shelf" style="top:${tp + 340}px;left:30px;right:30px;height:22px"></div>`;
   });
   h.innerHTML = out + '</div>';
@@ -466,8 +481,8 @@ const PGDEFS = `<svg width="0" height="0" style="position:absolute"><defs>
 
 /* ---------- taps ---------- */
 const SOON = {
-  binders: ['Binders', 'Earn special prints of your favorite cards and fill a binder for each format and theme. Every card stays playable for everyone; prints are for collecting.'],
-  challenges: ['Challenges', 'Daily and weekly challenges that earn card prints for your binders.'],
+  binders: ['Binders', 'Collect special finishes for your favorite cards and organize them in binders. Every base card stays free to play.'],
+  challenges: ['Challenges', 'Earn new card finishes through daily and weekly challenges.'],
 };
 function soonInfo(k) {
   const [t, line] = SOON[k], stage = document.querySelector('#stage'); G.S && G.S.play && G.S.play('open');
@@ -480,7 +495,10 @@ function soonInfo(k) {
 }
 function act(k) {
   G.S && G.S.play && G.S.play('click');
+  if (k === 'binders' && window.lrCards) return window.lrCards.open(paint);
   if (k === 'back') return G.show('title');
+  if (window.lrPrints && ['binders','cardpacks','cardtrade'].includes(k)) return window.lrPrints.open(k==='cardpacks'?'packs':k==='cardtrade'?'trade':'shelf',paint);
+  if (artLab && k === 'binders') return openArt();
   if (SOON[k]) return soonInfo(k);
   if (k === 'pgback') { PG = null; const h = host(); if (h) h.scrollTop = 0; return paint(); }
   if (PSPEC[k]) return openPage(k);
@@ -495,5 +513,5 @@ export function initCollection(g) {
   addEventListener('lr:show', e => { if (e.detail === 'coll') { PG = null; paint(); if (G.rewardsLoad) G.rewardsLoad(paint); } });
   addEventListener('lr:acct', () => paint());
   addEventListener('resize', () => { if (G.cur && G.cur() === 'coll') paint(); });
-  if (/[?&]coll\b/.test(location.search)) setTimeout(() => { G.show('coll'); const k = (location.search.match(/[?&]coll=(\w+)/) || [])[1]; if (k && PSPEC[k]) setTimeout(() => openPage(k), 400); }, 1800);   // testing: open the screen straight away
+  if (/[?&]coll\b/.test(location.search)) setTimeout(() => { G.show('coll'); const k = (location.search.match(/[?&]coll=(\w+)/) || [])[1]; if (window.lrPrints && k==='binders') window.lrPrints.open(new URLSearchParams(location.search).get('tab') || 'shelf',paint); else if (artLab && k === 'binders') openArt(); else if (k && PSPEC[k]) setTimeout(() => openPage(k), 400); }, 1800);   // testing: open the screen straight away
 }

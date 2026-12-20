@@ -151,6 +151,17 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  { v: 197, date: 'Dec 20, 2026', popTitle: 'Cards are here!', popLead: 'Everyone starts with 500 tickets and 3 Retro Icons packs. Open them in Collection, then Cards.', pop: [
+    ['Open packs.', 'Collect your cards in every rarity, from Common up to Mythic. Go to Collection, then Cards.'],
+    ['Earn tickets as you duel.', 'Harder levels and online duels pay more, and your first win of the day adds a free pack.'],
+    ['Make your deck shine.', 'Pick the rarity for each card in your deck, and see it in your duels.'],
+    ['Binders and Market.', 'Sort your collection into binders, unlock a rarity with tickets, and trade spare copies for tickets.'],
+  ], items: [
+    { t: 'Cards: open packs to collect your cards in every rarity, from Common up to Mythic. Find it in Collection, then Cards.' },
+    { t: 'Earn tickets from duels: Beginner 5, Intermediate 10, Advanced 15, Tournament and online 20 per win, a few for a loss after your turn 5, and 15 more plus a free pack for your first win of the day.' },
+    { t: 'Pick the rarity for each card in your deck, sort your collection into binders, unlock a rarity with tickets, and trade spare copies for tickets.' },
+    { t: 'Everyone starts with 500 tickets and 3 Retro Icons packs.' },
+  ] },
   { v: 196, date: 'Dec 20, 2026', popTitle: 'The Gauntlet is open', pop: [
     ['Ten duels, three stages.', 'Go to Duel to start your run from Locals to Nationals.'],
     ['Redesigned menus.', 'Explore the new Home, Duel and Settings screens on phone and web.'],
