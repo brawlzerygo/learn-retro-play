@@ -1,11 +1,11 @@
-import {cardSync} from './card-sync.js?v=850';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=850';
-import {openingView,bindOpening} from './card-opening.js?v=850';
-import {library,reconcile} from './prints/shelf.js?v=850';
+import {cardSync} from './card-sync.js?v=850&b=1797806578';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=850&b=1797806578';
+import {openingView,bindOpening} from './card-opening.js?v=850&b=1797806578';
+import {library,reconcile} from './prints/shelf.js?v=850&b=1797806578';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=850';
-import {hand,paint,finishGrid,track} from './prints/finish.js?v=850';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=850';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=850&b=1797806578';
+import {hand,paint,finishGrid,track} from './prints/finish.js?v=850&b=1797806578';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=850&b=1797806578';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -129,7 +129,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=850';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=850&b=1797806578';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
