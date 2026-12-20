@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=849';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=849';
+import {playerGuides} from './playerGuides.js?v=849&b=1797792768';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=849&b=1797792768';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=849';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=849';
-import * as S from './sfx.js?v=849';
-import * as FX from './fx.js?v=849';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=849';
+import { Table } from './table.js?v=849&b=1797792768';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=849&b=1797792768';
+import * as S from './sfx.js?v=849&b=1797792768';
+import * as FX from './fx.js?v=849&b=1797792768';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=849&b=1797792768';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=849';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=849&b=1797792768';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=849';
-import { paintMenuBg } from './menubg.js?v=849';
-import { initAccount, account as ACCT } from './account.js?v=849';
-import * as BFX from './boardfx.js?v=849';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=849';
-import { initFriends } from './friends.js?v=849';
-import { initCollection } from './collection.js?v=849';
-import { initKari } from './kari.js?v=849';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=849';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=849';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=849';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=849';
-import { initOnline } from './online.js?v=849';
-import { metaGroup } from './meta.js?v=849';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=849';
-import { initGauntlet } from './gauntlet.js?v=849';
-import * as GRUN from './gauntlet-run.js?v=849';
-import { initStops, openStop } from './gauntlet-stops.js?v=849';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=849&b=1797792768';
+import { paintMenuBg } from './menubg.js?v=849&b=1797792768';
+import { initAccount, account as ACCT } from './account.js?v=849&b=1797792768';
+import * as BFX from './boardfx.js?v=849&b=1797792768';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=849&b=1797792768';
+import { initFriends } from './friends.js?v=849&b=1797792768';
+import { initCollection } from './collection.js?v=849&b=1797792768';
+import { initKari } from './kari.js?v=849&b=1797792768';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=849&b=1797792768';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=849&b=1797792768';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=849&b=1797792768';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=849&b=1797792768';
+import { initOnline } from './online.js?v=849&b=1797792768';
+import { metaGroup } from './meta.js?v=849&b=1797792768';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=849&b=1797792768';
+import { initGauntlet } from './gauntlet.js?v=849&b=1797792768';
+import * as GRUN from './gauntlet-run.js?v=849&b=1797792768';
+import { initStops, openStop } from './gauntlet-stops.js?v=849&b=1797792768';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -328,7 +328,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) {
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) { if (then) lgLoading[l].add(then); return; } lgLoading[l] = new Set(then ? [then] : []);
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=849`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=849&b=1797792768`;
   sc.onload = () => { const callbacks = lgLoading[l]; delete lgLoading[l]; if (langOn() !== l) return;
     // A player can open a card while the dictionary is in flight. Update
     // only the name and text, preserving the scroll position and controls.
@@ -701,7 +701,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=849' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=849&b=1797792768' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -10634,7 +10634,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797792768 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
