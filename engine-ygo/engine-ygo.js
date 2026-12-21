@@ -467,6 +467,10 @@ const TIMED = { 'Swords of Revealing Light': [3, 'oppEnd'], "Nightmare's Steelca
  activated. Its script keeps that count in the core's turn counter, which no query shows, so the same count is kept here.
  c.dmgNow is what it would deal if sent now (0 the turn it is activated). Only for the card badge; no rule reads it. */
 const CHARGE = { 'Wave-Motion Cannon': 1000 };
+/* turns counted up (Zack's Start building, Dec 21: "turn counters on cards that count turns"): Cocoon of Evolution equipped to Petit Moth
+ counts its controller's turns since it was equipped; Larvae Moth comes out on the 2nd, Great Moth on the 4th. c.grown is that count.
+ Badge only; the Moths' own scripts keep the real count. */
+const GROWN = { 'Cocoon of Evolution': 1 };
 /* searches whose added card stays hidden from the opponent, by ruling: Crystal Seer ("The cards aren't revealed to your opponent";
  R-1036 on the old engine, back on YGOPro as R-1763, 2026-12-14). The log can't name it, and the move is marked hidden for the screen */
 const HIDDEN_ADD = new Set(['Crystal Seer']);
@@ -476,6 +480,8 @@ function timers(g, tick) {
     const CH = CHARGE[E.name(c)];
     if (!CH || c.pos === 'set' || c.zone !== 'st') { delete c.chg; delete c.dmgNow; }
     else { if (!c.chg || c.chg.at !== c.turnIn) c.chg = { n: 0, at: c.turnIn }; if (tick === 'standby' && g.tp === c.ctrl) c.chg.n++; c.dmgNow = c.chg.n * CH; }
+    if (!GROWN[E.name(c)] || c.pos === 'set' || c.zone !== 'st') { delete c.gw; delete c.grown; }
+    else { if (!c.gw || c.gw.at !== c.turnIn) c.gw = { n: 0, at: c.turnIn }; if (tick === 'turn' && g.tp === c.ctrl) c.gw.n++; c.grown = c.gw.n; }
     if (!T || c.pos === 'set') { delete c.tl; delete c.turnsLeft; continue; }
     if (!c.tl || c.tl.at !== c.turnIn) c.tl = { left: T[0], at: c.turnIn };
     if (tick && (T[1] === 'turn' ? tick === 'turn' : tick === T[1].replace(/^(opp|own)/, '').toLowerCase() && (T[1].startsWith('opp') ? g.tp !== c.ctrl : g.tp === c.ctrl))) c.tl.left = Math.max(0, c.tl.left - 1);
@@ -1246,7 +1252,7 @@ E.act = function (g, keys, pz) {
 /* ---------- copies ---------- */
 // tl and chg are counted in place: a copy gets its own. chg (Wave-Motion Cannon's damage badge) was shared, so every computer lookahead
 // through the player's Standby Phase added 1000 to the real card: the badge read 116000 (a player's report R-1804, 2026-12-14). Guard in goat-reports.mjs
-const cloneCard = c => c && ({ ...c, ctr: c.ctr ? { ...c.ctr } : undefined, tl: c.tl ? { ...c.tl } : undefined, chg: c.chg ? { ...c.chg } : undefined });
+const cloneCard = c => c && ({ ...c, ctr: c.ctr ? { ...c.ctr } : undefined, tl: c.tl ? { ...c.tl } : undefined, chg: c.chg ? { ...c.chg } : undefined, gw: c.gw ? { ...c.gw } : undefined });
 E.clone = function (g) {
   if (ACTIVE === g && g.dirty) save(g);
   const map = new Map(); const cc = c => { if (!c) return c; if (!map.has(c)) map.set(c, cloneCard(c)); return map.get(c); };
@@ -1821,6 +1827,60 @@ E.happened = function (g, id, me = 0) {
 };
 E._probe = (g, lua) => probe(g, lua); E._whyLua = whyLua;   // tests only
 function findU(g, u) { for (const P of g.p) { for (const z of ['hand', 'm', 'st', 'gy', 'extra', 'ban', 'deck']) for (const x of P[z]) if (x && x.u === u) return x; if (P.fz && P.fz.u === u) return P.fz; } return null; }
+/* ---------- repeating loops (game-engine, 2026-12-21, a player's idea I-1975) ----------
+ A loop like Quillbolt Hedgehog + Toon Cannon Soldier + Imperial Iron Wall (summon from the GY, Tribute for 500, back to the GY) takes the same
+ answers every time. With cfg.loops on, the engine notes each answer of the real duel and, at every free action (idle), a fingerprint of the board
+ (every card by its own id, zone, slot and position; Deck size; phase; not Life Points). E.loopFind(g, me) says when your answers since an
+ earlier free action this turn brought the board back to that exact spot, moved Life Points, and your opponent only passed in between.
+ E.loopNext(g, loop, run) then hands out those same answers one at a time; each still goes through E.act like a tap, so every step stays
+ legal: it stops (null) the moment an answer isn't on offer, the board isn't back where the loop started, the opponent does anything but
+ pass, or the duel is over. Computer copies (E.clone) don't track. */
+const loopFp = g => g.p.map(P => [P.m.map(c => c ? c.u + c.pos + (c.ctr ? JSON.stringify(c.ctr) : '') : '-').join(','), P.st.map(c => c ? c.u + c.pos : '-').join(','),
+  P.fz ? P.fz.u + P.fz.pos : '-', ...['hand', 'gy', 'ban', 'extra'].map(z => P[z].map(c => c.u).sort((a, b) => a - b).join(',')), P.deck.length].join('|')).join('#') + '#' + g.phase + g.tp;
+const loopPass = k => k[0] === 'pass' || k[0] === 'n';
+{ const act0 = E.act;
+  E.act = function (g, keys, pz) {
+    if (!g.cfg || !g.cfg.loops || g.noLoop || !g.prompt) return act0(g, keys, pz);
+    const pr = g.prompt, e = { i: g.history.length, p: pr.p, t: pr.type, turn: g.turnNo, keys: keys.slice(), pz: pz || null,
+      want: keys.map(k => { const o = (pr.opts || []).find(o => o.key === k); return o ? { u: o.u, label: o.label, kind: o.kind } : null; }) };
+    if (pr.type === 'idle') { e.fp = loopFp(g); e.lp = [g.p[0].lp, g.p[1].lp]; }
+    const r = act0(g, keys, pz); if (g.history.length > e.i) (g.loopLog || (g.loopLog = [])).push(e); return r;   // answers that leave no history (a preset board's opening passes) aren't steps
+  };
+  const clone0 = E.clone; E.clone = function (g) { const h = clone0(g); h.noLoop = true; h.loopLog = null; return h; };
+}
+E.loopFind = function (g, me = 0) {
+  const pr = g.prompt; if (!pr || pr.type !== 'idle' || pr.p !== me || g.winner != null || !g.loopLog) return null;
+  const n = g.history.length, log = g.loopLog.filter(e => e.i < n); g.loopLog = log;   // an Undo or Rewind cut the history: forget what came after
+  if (log.length && log[log.length - 1].i !== n - 1) return null;                     // answers the log didn't see (tracking switched on mid-turn)
+  const fp = loopFp(g);
+  for (let j = log.length - 1; j >= 0; j--) { const e = log[j];
+    if (e.turn !== g.turnNo) break;
+    if (e.t !== 'idle' || e.p !== me || e.fp !== fp) continue;
+    const seg = log.slice(j); if (seg.some((x, k) => x.i !== e.i + k)) return null;      // a gap: not every answer was seen
+    if (seg.some(x => x.p !== me && !loopPass(x.keys))) continue;                          // the opponent did something in between
+    const opp = 1 - me, dmg = e.lp[opp] - g.p[opp].lp, heal = g.p[me].lp - e.lp[me];
+    if (dmg <= 0 && heal <= 0) continue;                                                    // a loop that changes nothing isn't offered
+    return { fp, me, steps: seg.filter(x => x.p === me).map(x => ({ t: x.t, keys: x.keys, want: x.want, pz: x.pz })), dmg, heal, len: seg.length };
+  }
+  return null;
+};
+/* run: {k: next step, h: history length after our last answer, done: loops finished}; start with E.loopNext(g, loop) and keep passing the same run.
+ Returns {keys, pz} to answer with E.act, 'wait' when the prompt is the opponent's (let them answer), or null to stop. */
+E.loopNext = function (g, loop, run) {
+  const pr = g.prompt; if (!loop || !run || !pr || g.winner != null) return null;
+  if (pr.p !== loop.me) return 'wait';
+  if (run.h != null) for (let i = run.h; i < g.history.length; i++) if (!loopPass(g.history[i])) return null;   // the opponent answered with more than a pass
+  if (run.k >= loop.steps.length) { run.k = 0; run.done = (run.done || 0) + 1; }
+  if (run.k === 0 && (pr.type !== 'idle' || loopFp(g) !== loop.fp)) return null;
+  const s = loop.steps[run.k]; if (pr.type !== s.t) return null;
+  /* the same choice, not the same key: an activation's key carries its place in the core's list (a:<card>:<n>), which moves between loops,
+   so each answer is matched by its card, kind and label; it must be the only option that fits */
+  const opts = pr.opts || [], same = (o, w) => w && o.u === w.u && o.label === w.label && o.kind === w.kind, keys = [];
+  for (let i = 0; i < s.keys.length; i++) { const w = s.want && s.want[i], k = s.keys[i];
+    const exact = opts.find(o => o.key === k && (!w || same(o, w))); if (exact) { keys.push(k); continue; }
+    const fit = w ? opts.filter(o => same(o, w)) : []; if (fit.length !== 1) return null; keys.push(fit[0].key); }
+  run.k++; run.h = g.history.length + 1; return { keys, pz: s.pz || undefined };
+};
 E.YGO = true;
 root.EdisonEngineYGO = E;
 })(typeof self !== 'undefined' ? self : globalThis);
