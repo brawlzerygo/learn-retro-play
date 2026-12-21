@@ -1551,6 +1551,16 @@ function clearsDefense(a, t) {
   return t.pos === 'def' && n === 'Ninja Grandmaster Sasuke' ||
     t.pos === 'set' && /^Mystic Swordsman LV[246]$/.test(n);
 }
+// R-2173. An exposed Gigantes isn't a free removal if destroying it
+// wipes our protection. Only use visible cards and our own back row.
+function costlyGigantes(g, me, t) {
+  if (!t || t.pos !== 'def' || t.negated || g.p[me].lp>2000 || E().name(t) !== 'Gigantes' ||
+      E().format() !== 'goat' || stCount(g, 1-me) || stCount(g, me) < 2) return false;
+  const mine=g.p[me];
+  return mine.st.some(c=>c && c.pos==='set' && E().data(c).k==='trap') &&
+    !g.p.some(p=>p.st.some(c=>c && c.pos!=='set' && !c.negated &&
+      ['Macro Cosmos','Dimensional Fissure'].includes(E().name(c)))) && !paperLethal(g,me);
+}
 function freeAttack(g, me, cands) {
   const op = 1 - me, pr = g.prompt; if (g.tp !== me || g.phase !== 'battle' || stCount(g, op) > 0) return null;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
@@ -1560,7 +1570,7 @@ function freeAttack(g, me, cands) {
     if (clear) return [clear.key];
   }
   const k = (pr.opts || []).filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u), findCard(g, o.t)])
-    .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !NOFREE.test(cardText(E().data(t))))
+    .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !costlyGigantes(g,me,t) && !NOFREE.test(cardText(E().data(t))))
     .sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true) || (E().atk(g, x[1]) || 0) - (E().atk(g, y[1]) || 0))[0];
   return k ? [k[0].key] : null;
 }
@@ -1620,7 +1630,7 @@ function freeOnBoard(g, me) {
   const op = 1 - me; if (g.tp !== me || !canBattle(g) || stCount(g, op) > 0) return false;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
   if (g.yv >= 11 && g.p[me].m.some(a => a && a.pos === 'atk' && g.p[op].m.some(t => clearsDefense(a,t)))) return true;
-  const ts = g.p[op].m.filter(t => t && t.pos !== 'set' && !NOFREE.test(cardText(E().data(t))));
+  const ts = g.p[op].m.filter(t => t && t.pos !== 'set' && !costlyGigantes(g,me,t) && !NOFREE.test(cardText(E().data(t))));
   return g.p[me].m.some(a => a && a.pos === 'atk' && ts.some(t => (E().atk(g, a) || 0) > val(t)));
 }
 // in the Battle Phase, attacks that are lethal on paper are played in the order that wins (biggest direct attack first, else clear the
@@ -2087,6 +2097,16 @@ function prepare(g, me, L) {
   if (pr.type === 'idle' && cands.some(k => /^(end|mp2|bp|endbp)$/.test(k[0]))) {
     for (let i = cands.length - 1; i >= 0; i--) {
       const key = cands[i][0];
+      // Don't weaken a borrowed attacker to set up a back-row wipe
+      // we intend to avoid. Keep defensive switches against real threats.
+      if (key.startsWith('pos:') && g.phase==='main1' && g.p[me].lp<=2000) {
+        const c=findCard(g,+key.split(':')[1]), foes=g.p[1-me].m.filter(Boolean);
+        if (c && c.owner!==me && c.pos==='atk' && E().atk(g,c)>E().def(g,c) &&
+            foes.length===1 && costlyGigantes(g,me,foes[0])) {
+          cands.splice(i,1);
+          continue;
+        }
+      }
       // R-2075. Sheep cannot pay for a Tribute Set. Don't trade a live boss
       // for a Thunder Dragon when there is no other tribute.
       if (/^(?:set|ns):/.test(key) && g.p[me].hand.some(c => c.u === +key.split(':')[1] && E().name(c) === 'Thunder Dragon')) {
@@ -2098,6 +2118,19 @@ function prepare(g, me, L) {
       }
       if (key.startsWith('a:')) {
         const c = findCard(g, +key.split(':')[1]);
+        // R-2171. Opening with one strong Set monster, don't spend a
+        // second card for a weaker effectless Fusion. Preserve other lines.
+        if (g.turnNo === 1 && c && E().name(c) === 'Metamorphosis' && E().format() === 'goat') {
+          const bodies = g.p[me].m.filter(Boolean);
+          if (bodies.length === 1 && bodies[0].pos === 'set') {
+            const d = E().data(bodies[0]);
+            const targets = g.p[me].extra.map(x => E().data(x)).filter(f => +f.lv === +d.lv);
+            if (targets.length && targets.every(f => f.ab === 'Fusion' && +f.atk < +d.atk && +f.def < +d.def)) {
+              cands.splice(i, 1);
+              continue;
+            }
+          }
+        }
         // Jinzo - Returner revives only until the End Phase. Save the OTK
         // on the opening turn, when a Battle Phase isn't legal.
         if (g.turnNo === 1 && c && E().name(c) === 'Future Fusion' &&
@@ -2112,6 +2145,13 @@ function prepare(g, me, L) {
       } else if (key.startsWith('atk:')) {
         const [, u, v] = key.split(':');
         const t = v && findCard(g, +v);
+        if (costlyGigantes(g,me,t)) {
+          const attacker=findCard(g,+u);
+          if (attacker && E().atk(g,attacker)>E().def(g,t) && !clearsDefense(attacker,t)) {
+            cands.splice(i,1);
+            continue;
+          }
+        }
         if (!t || t.pos !== 'atk' || t.negated || g.p[1-me].lp <= 2000 || E().data(t).n !== 'Injection Fairy Lily') continue;
         const a = findCard(g, +u);
         if (a && (E().name(a) === "Rose Token" || E().atk(g, t) + 3000 - E().atk(g, a) >= g.p[me].lp) &&

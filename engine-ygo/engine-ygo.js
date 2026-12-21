@@ -1679,6 +1679,14 @@ E.why = function (g, p, u, opts = {}) {
       if (!gyMon.length) add('empty_monster_gy');
       return R;
     }
+    // R-2179. Current DEF can differ from printed DEF (Mask of Brutality).
+    // Use public monsters only, never inspect the identity of a Set card.
+    if (d.n === "Wild Nature's Release") {
+      const zero = T.find(({x}) => x.zone === 'm' && x.pos !== 'set' &&
+        ['Beast','Beast-Warrior'].includes(D(x)?.r) && E.def(g,x) === 0);
+      add('release_target', null, { zero: zero ? nameFor(zero.x,p) : null });
+      return R;
+    }
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
       const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: kindWhy(t.x) };
