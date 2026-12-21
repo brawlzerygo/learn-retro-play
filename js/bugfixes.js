@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 197.1, date: 'Dec 20, 2026', items: [
+      {"cards": ["Tournament computer"], "dc": "On phones, the Tournament computer takes its turn faster", "group": "Duels", "bug": "On phones, the computer at Tournament level could think for a long time on each move.", "fix": "On phones it now takes at most about 10 seconds per move. Desktop is unchanged."},
       {"cards": ["Sealed", "Draft"], "dc": "On iPhone, the cut screen keeps taking taps after you close a card", "group": "Online", "bug": "In Sealed and Draft on iPhone, after reading a card and closing it, the screen for cutting cards stopped responding to taps.", "fix": "Closing a card now leaves every button on the cut screen working."},
       {"cards": ["Compulsory Evacuation Device"], "dc": "A card bounced back to your hand shows up right away", "group": "Duels", "bug": "A card returned to your hand by Compulsory Evacuation Device could stay invisible in your hand.", "fix": "Returned cards now always appear in your hand."},
       {"cards": ["Raigeki Break", "Sinister Serpent"], "dc": "Chain: Auto lets you keep acting in your Standby Phase after a chain", "group": "Duels", "bug": "With Chain on Auto, after Sinister Serpent returned in your Standby Phase, the game skipped the chance to use a second card such as Raigeki Break.", "fix": "You get your next chance to act in the Standby Phase after each chain."},
