@@ -6,7 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 197.1, date: 'Dec 20, 2026', items: [
-      {"cards":[],"group":"Accounts","bug":"Signed in, decks built while the game briefly showed you as signed out vanished on the next reload, and never reached your account.","fix":"Those decks are now kept and saved to your account when you are signed back in.","dc":"Decks built while briefly signed out are kept and saved to your account"},
+      {"cards":["Saved decks"],"group":"Accounts","bug":"Signed in, decks built while the game briefly showed you as signed out vanished on the next reload, and never reached your account.","fix":"Those decks are now kept and saved to your account when you are signed back in.","dc":"Decks built while briefly signed out are kept and saved to your account"},
       {"cards":["Wild Nature's Release"],"group":"Duels","bug":"The rules check could say a Beast was the wrong type after an Equip Spell reduced its DEF to zero.","fix":"It now names the monster at 0 DEF and explains the target requirement."},
       {"cards":["Gigantes"],"group":"Goat","bug":"At low LP, the CPU treated an attack on Gigantes as free even when it would lose its own protection.","fix":"The CPU preserves its traps when attacking a defending Gigantes would wipe its back row without winning the duel."},
       {"cards":["Deck Builder"],"group":"Decks","bug":"Changing a rarity pinned the card in the sidebar and stopped hover previews.","fix":"Hover follows the next card unless you deliberately pin the current one."},
