@@ -660,6 +660,7 @@ function hide(h, me) {
 const drop = h => { const e = E(); if (e.drop) e.drop(h); };
 function play(g, me, seq) { const h = E().clone(g); hide(h, me); for (const k of seq) E().act(h, k); return h; }
 let DREW = false; // set when a line drew or searched from my Deck (only then do more guesses at my Deck order matter)
+let TIME_CAP = Infinity; // phones (R-2152, Dec 21): a decision's hard time limit in ms, set by the duel host (AI.setTimeCap); desktop stays Infinity
 let DEADLINE = Infinity; // past it, lines are no longer looked at deeper (a time limit per decision; a phone safety net once `work` is set)
 let WORK = 0, WORK_END = Infinity; // lines played so far, and the most a decision may play before it stops looking deeper
 const WSTAT = { n: 0, work: 0, ms: 0, cut: 0, roomNo: 0, log: null }; // measuring only (AI.workStats; set log to an array to keep each decision)
@@ -1396,6 +1397,7 @@ const LEVELS = {
 const ALIAS = { easy: 'beginner', normal: 'intermediate', hard: 'advanced', experienced: 'tournament' };
 AI.LEVELS = Object.keys(LEVELS);
 AI.workStats = () => WSTAT;
+AI.setTimeCap = ms => { TIME_CAP = ms > 0 ? ms : Infinity; };
 AI._levels = LEVELS; // the level settings, for the strength tests in build/
 /* Per-format changes to a level. Edison's Advanced keeps its first settings (a full move of lookahead), which already sat
  well between Intermediate and Tournament there; Goat's Advanced looks deeper only on its best few plays. */
@@ -1785,9 +1787,9 @@ function scoreAll(g, me, L, cands) {
    stops looking deeper at twice that, so the same position always gets the same answer on any device and in every test run
    (a time limit made rubric scores swing from run to run). The time budget stays only as a safety net for slow phones. */
   const t0 = Date.now(), w0 = WORK, work = L.work || 0, budget = L.budget || Infinity;
-  DEADLINE = t0 + budget * 2; WORK_END = work ? w0 + work * 3 : Infinity;
+  DEADLINE = t0 + Math.min(budget * 2, TIME_CAP); WORK_END = work ? w0 + work * 3 : Infinity;
   const used = () => work ? WORK - w0 : Date.now() - t0, cap = work || budget;
-  const room = cost => { const ok = used() + cost <= cap && (!work || Date.now() - t0 < budget); if (!ok) WSTAT.roomNo++; return ok; }; // room left for an extra check of the best few
+  const room = cost => { const ok = used() + cost <= cap && (!work || Date.now() - t0 < Math.min(budget, TIME_CAP / 2)); if (!ok) WSTAT.roomNo++; return ok; }; // room left for an extra check of the best few
   const scored = cands.map(k => {
     let v = score(k, depth) + attackBias(g, me, k, L.careful, TM);
     if (k[0] === 'pass') v += 5; // break ties toward keeping cards

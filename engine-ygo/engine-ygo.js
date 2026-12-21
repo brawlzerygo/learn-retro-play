@@ -1858,6 +1858,9 @@ E.loopFind = function (g, me = 0) {
     if (e.t !== 'idle' || e.p !== me || e.fp !== fp) continue;
     const seg = log.slice(j); if (seg.some((x, k) => x.i !== e.i + k)) return null;      // a gap: not every answer was seen
     if (seg.some(x => x.p !== me && !loopPass(x.keys))) continue;                          // the opponent did something in between
+    /* an attack can't repeat (each monster attacks once a turn): two direct attacks in one Battle Phase leave the same board and lower LP, which
+     read as a loop (players' reports R-2147, R-2156, R-2157, Dec 21) */
+    if (seg.some(x => x.p === me && x.keys.some(k => /^atk:/.test(k)))) continue;
     const opp = 1 - me, dmg = e.lp[opp] - g.p[opp].lp, heal = g.p[me].lp - e.lp[me];
     if (dmg <= 0 && heal <= 0) continue;                                                    // a loop that changes nothing isn't offered
     return { fp, me, steps: seg.filter(x => x.p === me).map(x => ({ t: x.t, keys: x.keys, want: x.want, pz: x.pz })), dmg, heal, len: seg.length };

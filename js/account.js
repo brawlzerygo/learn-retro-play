@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=856&b=1797838900';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=856&b=1797838900';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=857';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=857';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -101,10 +101,30 @@ const errText = e => FBERR[e && e.code] || (e && NETFAIL.test(e.message || '') ?
 function lockOut(k) {
   try { localStorage.setItem('lrplay:lock', JSON.stringify({ k, at: Date.now(), api: API })); if (localStorage.getItem('lrplay:lock')) location.reload(); } catch (e) {}
 }
-async function api(path, method = 'GET', body, keepalive) {
-  const tok = path.startsWith('/username') ? null : await auth.currentUser.getIdToken(path === '/me' && method === 'POST');
+// Only retry explicit authentication rejection. Never replay a timed-out claim or purchase.
+async function rewardRequest(uid,path,body) {
+  const u=auth?.currentUser;
+  const current=()=>uid && u?.uid===uid && auth?.currentUser===u && st().uid===uid;
+  if(!current()) throw Error('Account not ready');
+  const controller=new AbortController();
+  let timer;
+  const timeout=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{controller.abort();reject(Error('Account request timed out'))},15000);
+  });
+  try {
+    for(const refresh of [false,true]){
+      const token=await Promise.race([u.getIdToken(refresh),timeout]);
+      if(!token || !current()) throw Error('Account changed');
+      const r=await Promise.race([api(path,body?'POST':'GET',body,false,{token,signal:controller.signal}),timeout]);
+      if(!current()) throw Error('Account changed');
+      if(r.status!==401 || refresh) return r;
+    }
+  } finally {clearTimeout(timer)}
+}
+async function api(path, method = 'GET', body, keepalive, session) {
+  const tok = path.startsWith('/username') ? null : session?.token || await auth.currentUser.getIdToken(path === '/me' && method === 'POST');
   const json = body ? JSON.stringify(body) : undefined;   // keepalive (sending as the page closes) only fits under the browser's 64 KB cap; a bigger save goes the normal way
-  const r = await fetch(API + path, { method, keepalive: !!keepalive && (!json || json.length < 60000), headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: json });
+  const r = await fetch(API + path, { method, signal:session?.signal, keepalive: !!keepalive && (!json || json.length < 60000), headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: json });
   const j = await r.json().catch(() => ({})); j.status = r.status; if (r.status === 403 && j.banned === true) { try { const pid = localStorage.getItem('lrplay:pid'); if (pid && tok) await Promise.race([fetch(API + '/reports/mine', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ pid }) }), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} lockOut('uid'); } return j;   // the call tells the server which browser this is, so it's refused from now on too
 }
 
@@ -872,7 +892,7 @@ export async function initAccount(g) {
   G.uid = () => st().uid || null; G.userName = () => (profile && profile.username) || st().name || '';   // the Ranks tab (js/ranks.js)   // the 1.89 pop-up's Create a profile key (js/game.js)
   if (MYREP) self.lrRep = { n: () => RP.unread, open: rpOpen };   // the phone home's bell (game-design, 2026-12-10)
   if (MYREP) G.reports = { load: rpLoad, pending: rpPending, read: rpRead, open: rpOpen, chip: rpChip };   // My reports: the Home pop-up and the forms (js/game.js)
-  G.acct = { API, uid: () => (auth && auth.currentUser ? auth.currentUser.uid : ""), token: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } } };
+  G.acct = { API, rewardRequest, uid: () => (auth && auth.currentUser ? auth.currentUser.uid : ""), token: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } } };
   paint();
   document.addEventListener('click', e => { if (e.target.closest('.mgear')) { G.S.play && G.S.play('click'); return G.show('settings'); } const k = e.target.closest('.acctk'); if (!k) return; G.S.unlock && G.S.unlock();
     if (st().uid && !G.MOBILE && k.classList.contains('acctk')) return acctMenu(k);   // web: a short menu under the key (Zack, 2026-12-03)
@@ -911,5 +931,6 @@ export async function initAccount(g) {
 export const account = { st, flushOwned: () => ownReady ? ownedPush() : ownedSync(),
   cards(uid,body){
     if(!uid||auth?.currentUser?.uid!==uid||st().uid!==uid)throw Error('Account changed');
+    if(body.action==='sync')return rewardRequest(uid,'/cards',body);
     return api('/cards','POST',body,body.action==='layout');
   }, renderProfile, signInDlg, pfFrame, pfOpen: t => { pfTab = t; } };

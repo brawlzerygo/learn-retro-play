@@ -1,10 +1,10 @@
-import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=856&b=1797838900';
+import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=857';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=856&b=1797838900';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=857';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -14,9 +14,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=856&b=1797838900';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=856&b=1797838900';
-import { PC_ON } from './formats.js?v=856&b=1797838900';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=857';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=857';
+import { PC_ON } from './formats.js?v=857';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -73,6 +73,14 @@ async function call(path, body, method) {
   const mk = !body && !method && memoOk(path) ? path + "|" + (A.uid ? A.uid() : "") : null, hit = mk && MEMO.get(mk);
   if (hit && Date.now() - hit.at < MEMO_MS) return hit.v;
   if (body || method) MEMO.clear();
+  if(A.rewardRequest && signedIn() && (path===ME || path==='/xp/claim')){
+    try {
+      const j=await A.rewardRequest(myUid(),path,body);
+      if(j.status===200 && (!Number.isFinite(j.total) || (path===ME && !Array.isArray(j.badges))))return null;
+      if(mk && j.status===200)MEMO.set(mk,{at:Date.now(),v:j});
+      return j;
+    } catch {return null}
+  }
   const tok = await A.token();
   try { const r = await fetch(A.API + path, { method: method || (body ? 'POST' : 'GET'), headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({})); j.status = r.status; if (mk && r.ok) MEMO.set(mk, { at: Date.now(), v: j }); return j; } catch (e) { return null; }
@@ -123,7 +131,7 @@ export function xpAfterDuel(d, host, onXp, current = () => true) {   // onXp(xp,
       const r = await call('/xp/claim', { duel: duelId, pid: pidOf(), xk, nb: 1, day: dayStr() });
       if (!r || r.status !== 200) { paint(host, d, est, before, 'offline'); return; }
       const c0 = (r.claimed || [])[0]; if (c0 && c0.login) streakStep(c0.login, !!c0.loginStep, c0.loginBadges);
-      const c = (r.claimed || [])[0]; setSrv(r.total, r.off); acctPaint();   // the top right's "Lv N" and Profile's strip show the new total right away (they waited for the next sign-in event: a player's report, R-1739, 2026-12-13)
+      const c = (r.claimed || [])[0]; RK.me=null; MEMO.clear(); setSrv(r.total, r.off); acctPaint();   // the top right's "Lv N" and Profile's strip show the new total right away (they waited for the next sign-in event: a player's report, R-1739, 2026-12-13)
       if (c) paint(host, d, c, r.total - c.xp, ''); else paint(host, d, est, before, '');
     }
   };
@@ -693,7 +701,9 @@ let acctTry = 0;
 async function acctLevel() { acctPaint(); if (acctAsked || !signedIn()) return;
   // the saved sign-in shows before the sign-in itself is ready: wait for it rather than ask without a token (then nothing would ask again)
   if (!(G.acct && G.acct.uid && G.acct.uid())) { if (acctTry++ < 15) setTimeout(acctLevel, 2000); return; }
-  acctAsked = 1; const me = await call(ME); if (me && me.status === 200) { setSrv(me.total, me.off); acctPaint(); } else { acctAsked = 0; if (acctTry++ < 15) setTimeout(acctLevel, 4000); } }
+  acctAsked = 1; const me = await call(ME); if (me && me.status === 200) { setSrv(me.total, me.off); acctPaint();
+    if(!RK.me){RK.me=me; if(me.title)titleKeep(me.title); tutSync(); G.refreshCollection?.()}
+  } else { acctAsked = 0; if (acctTry++ < 15) setTimeout(acctLevel, 4000); } }
 // Profile's level strip (Zack, 2026-12-08: "add the level ui on the account screen"): rank, level, the bar to the next level; tap opens Ranks
 // the web Profile's player card (play/mockups/profile-titles ?s=rewardsweb&o=4): rank frame 92, name, title, "Lv N · Rank"
 function pfWho(name, pk) {
@@ -776,14 +786,28 @@ export function initRanks(g) {
     const r = await call('/me/title', { title: id }); if (!r || r.status !== 200) { if (RK.me) RK.me.title = was; titleKeep(was); G.toast && G.toast("Couldn't save your title. Try again."); return false; } return true; };
   G.titleLine = titleLine; G.pfWho = pfWho; G.pfCard = pfCard; G.rewardsHTML = rewardsHTML; G.rewardsClick = rewardsClick;
   // one request at a time; a failure waits 30 s before the tab asks again (it used to ask on every redraw)
-  G.rewardsLoad = async redraw => { if (!signedIn() || RK.me || rwBusy || Date.now() - rwFail < 30000) return; rwBusy = 1; const me = await call(ME); rwBusy = 0;
-    if (me && me.status === 200) { RK.me = me; setSrv(me.total, me.off); rwFail = 0; if (me.title) titleKeep(me.title); tutSync(); } else rwFail = Date.now(); redraw(); };
+  let retryRewards, rewardsOwner=myUid();
+  G.rewardsLoad = async (redraw,retry=true) => {
+    const owner=myUid();
+    if (!signedIn() || RK.me || rwBusy || Date.now()-rwFail<30000 || G.acct?.uid()!==owner) return;
+    rwBusy=1; const me=await call(ME); rwBusy=0;
+    if(owner!==myUid())return;
+    if (me && me.status === 200) { RK.me = me; setSrv(me.total, me.off); rwFail = 0; if (me.title) titleKeep(me.title); tutSync(); } else {
+      rwFail=Date.now();
+      clearTimeout(retryRewards);
+      if(retry)retryRewards=setTimeout(()=>{if(owner===myUid() && !document.hidden && ['coll','profile'].includes(G.cur()))G.rewardsLoad(redraw,false)},30100);
+    }
+    redraw();
+  };
   setTimeout(owedPop, 3000);
   // the player as Ranks and Profile show them, for the online lobby and room (1.93; Zack, 2026-12-10: "it says im level 1 with no prof pic - should be the same profile")
   G.userLv = () => { const t = signedIn() ? srvNow() : null; return t == null ? null : xpLevel(t); };
   G.userLevel = () => { const l = G.userLv(); return l ? l.level : 1; };
   G.userTitle = () => signedIn() ? (BNAME[myTitle()] || 'Rookie') : ''; G.userTc = () => signedIn() ? BRAR(myTitle()) : '';
   G.userPfp = () => myPfp() || (RK.me && RK.me.pfp) || null;
-  G.xpStrip = xpStrip; addEventListener('lr:acct', () => { acctAsked = 0; acctTry = 0; acctLevel(); }); setTimeout(acctLevel, 1500);
+  G.xpStrip = xpStrip; addEventListener('lr:acct', () => {
+    if(rewardsOwner!==myUid()){rewardsOwner=myUid(); RK.me=null; MEMO.clear()}
+    rwFail=0; acctAsked=0; acctTry=0; acctLevel();
+  }); setTimeout(acctLevel, 1500);
   addEventListener('lr:acct', () => xpWelcome()); setTimeout(xpWelcome, 2500);
 }

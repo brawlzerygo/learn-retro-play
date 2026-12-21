@@ -3,9 +3,9 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=856&b=1797838900';
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=856&b=1797838900';
-const openArt = () => import('./art-picker.js?v=856&b=1797838900').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=857';
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=857';
+const openArt = () => import('./art-picker.js?v=857').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -511,6 +511,7 @@ export function initCollection(g) {
   h.parentElement.addEventListener('click', e => { if (!PG) { const t = e.target.closest('[data-k]'); if (t) act(t.dataset.k); return; }
     const t = e.target.closest('[data-k],[data-pi],[data-pf],[data-pv],[data-pe]'); if (!t) return; if (t.dataset.k) return act(t.dataset.k); pageAct(t); });
   addEventListener('lr:show', e => { if (e.detail === 'coll') { PG = null; paint(); if (G.rewardsLoad) G.rewardsLoad(paint); } });
+  G.refreshCollection = () => { if(G.cur()==='coll')paint(); };
   addEventListener('lr:acct', () => paint());
   addEventListener('resize', () => { if (G.cur && G.cur() === 'coll') paint(); });
   if (/[?&]coll\b/.test(location.search)) setTimeout(() => { G.show('coll'); const k = (location.search.match(/[?&]coll=(\w+)/) || [])[1]; if (window.lrPrints && k==='binders') window.lrPrints.open(new URLSearchParams(location.search).get('tab') || 'shelf',paint); else if (artLab && k === 'binders') openArt(); else if (k && PSPEC[k]) setTimeout(() => openPage(k), 400); }, 1800);   // testing: open the screen straight away
