@@ -158,6 +158,7 @@ export const NOTES = [
     ['Alternate Archives.', 'Redeem 200 tickets for a pack with a guaranteed Rare, Epic or Legendary alternate.'],
     ['Open up to 10 packs.', 'Pick several free packs at once, and trade in spare cards by rarity.'],
   ], items: [
+    { t: 'A quick tour on Home shows where things moved in the new top bar.', noshot: 'it opens by itself, once; the top bar line has the picture' },
     { t: 'Collection has a new look, with All cards up front and Binders, Packs and Market beside it.', shot: '198/collection' },
     { t: 'Packs: open one pack after another, or all of them at once. The last card stays up with your other four until you move on.', shot: '198/packs' },
     { t: 'A new top bar on every menu: your packs, tickets, friends and level are always in view, and Packs opens your card packs from any screen.', shot: '198/top-bar' },

@@ -2,12 +2,16 @@
    Loaded after cards.css, card-books.css and card-opening.css, which still hold the shared pieces (foils, reveals, binder pages in trades). */
 #stage[data-scr=cards]:not(.m){height:calc(1080px + var(--room,0px))!important}
 html.sk #stage:not(.m)[data-scr=cards] #skFoot{display:block}
+/* Market: no footer, so the cards reach the bottom of the screen */
+html.sk #stage:not(.m)[data-scr=cards]:has(#lrCards[data-look=market]) #skFoot{display:none}
 #stage[data-scr=cards]:has(#lrCards .lc-inspector:not([hidden])) #skFoot{visibility:hidden}
 #stage:not(.m) #lrCards .onPhone,#stage.m #lrCards .onWeb{display:none!important}
 #stage #lrCards#lrCards{background:none}
 #stage.m #lrCards#lrCards {background:none}
 #stage #lrCards#lrCards .lc-inner{max-width:none;margin:0;padding:0;gap:0}
 #stage:not(.m) #lrCards#lrCards .lc-inner{padding-bottom:159px}
+#stage:not(.m) #lrCards#lrCards[data-look=market] .lc-inner{padding-bottom:0}
+#stage:not(.m) #lrCards#lrCards[data-look=market] output:not(:empty){bottom:24px}
 #stage #lrCards#lrCards main{container-type:size;position:relative;scrollbar-width:none}
 #stage:not(.m) #lrCards#lrCards main{padding:22px 40px 16px}
 #stage:not(.m) #lrCards#lrCards .album.album{padding:0;grid-template-columns:600px 1220px}
@@ -197,6 +201,10 @@ html.sk #stage:not(.m)[data-scr=cards] #skFoot{display:block}
 #stage #lrCards#lrCards .pkNext p{margin:0;color:#dfcdbb;font-size:16px;line-height:1.28}
 #stage #lrCards#lrCards .pkNext .xpChoice{appearance:none;width:100%;height:38px;min-height:0;margin-top:4px;padding:0 14px;border:0;border-radius:8px;background:linear-gradient(#ff8139,#f25010);color:#fff;font:700 17px 'Space Grotesk',sans-serif;display:flex;justify-content:center;gap:10px;align-items:center}
 #stage #lrCards#lrCards .pkNext .xpChoice svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+/* a free pack is ready: its button fits inside the box */
+#stage:not(.m) #lrCards#lrCards .pkNext:has(.xpChoice){padding-block:14px}
+#stage:not(.m) #lrCards#lrCards .pkNext:has(.xpChoice) .pkBar{margin:8px 0}
+#stage:not(.m) #lrCards#lrCards .pkNext .xpChoice{margin-top:0}
 #stage.m #lrCards#lrCards .pkNext{height:auto;min-height:62px;margin-top:10px;padding:11px 14px 12px;background:#1d130eee}
 #stage.m #lrCards#lrCards .pkNext h2{font-size:14px}#stage.m #lrCards#lrCards .pkNext span{font-size:14px}
 #stage.m #lrCards#lrCards .pkBar{height:9px;margin:9px 0 0;box-shadow:none}
