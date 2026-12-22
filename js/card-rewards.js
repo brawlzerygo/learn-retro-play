@@ -1,9 +1,9 @@
-import {dropSleeve} from './sleeve-set.js?v=891&b=1797961054'
+import {dropSleeve} from './sleeve-set.js?v=896'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=891&b=1797961054';
+import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=896';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,price} from './prints/pool.js?v=891&b=1797961054';
+import {canonical,maxRank,price} from './prints/pool.js?v=896';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -199,6 +199,14 @@ export function claimPack(s,i){
   if(!Number.isInteger(i)||!boosters[i]||!Number.isSafeInteger(s.freeChoices)||s.freeChoices<1)return false;
   s.freeChoices--;
   setCount(s,i,countPacks(s,i)+1);
+  return true;
+}
+// Several free packs in one claim: picks is [[set, how many], ...]. All of them or none (I-1985, 2026-12-22).
+export function claimMix(s,picks){
+  if(!Array.isArray(picks)||!picks.length||picks.length>boosters.length||!Number.isSafeInteger(s.freeChoices))return false;
+  if(!picks.every(p=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&boosters[p[0]]&&Number.isSafeInteger(p[1])&&p[1]>0))return false;
+  if(new Set(picks.map(p=>p[0])).size!==picks.length||picks.reduce((n,p)=>n+p[1],0)>s.freeChoices)return false;
+  for(const [i,n] of picks){s.freeChoices-=n;setCount(s,i,countPacks(s,i)+n)}
   return true;
 }
 export function buyPack(s,i){

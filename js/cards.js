@@ -1,16 +1,16 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=891&b=1797961054'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=891&b=1797961054';
-import {cardSync} from './card-sync.js?v=891&b=1797961054';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=891&b=1797961054';
-import {openingView,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=891&b=1797961054';
-import {own,equip as wearSleeve} from './owned.js?v=891&b=1797961054';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=891&b=1797961054';
-import {library,reconcile,palette} from './prints/shelf.js?v=891&b=1797961054';
-import {album} from './prints/album.js?v=891&b=1797961054';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=891&b=1797961054';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=891&b=1797961054';
-import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=891&b=1797961054';
+import {artDialog} from './art-dialog.js?v=896'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=896';
+import {cardSync} from './card-sync.js?v=896';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=896';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=896';
+import {own,equip as wearSleeve} from './owned.js?v=896';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=896';
+import {library,reconcile,palette} from './prints/shelf.js?v=896';
+import {album} from './prints/album.js?v=896';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=896';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=896';
+import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=896';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -135,7 +135,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=891&b=1797961054';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=896';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -385,7 +385,7 @@ function open(G,screen,entry){
   try{xp=playerXP();if(!online()){syncPackXP(s,xp);store(s)}}catch{return G.toast('Could not load pack progress.')}
   const setSizes=boosters.map((b,i)=>b.ids?.size??[...pool.values()].filter(c=>inTheme(i,c)).length);
   let contents=false,group='all',query='',offset=0;
-  let quantity=0,choosing=false,pack=null,redeeming=false,checkout=false,packScroll=0;
+  let quantity=0,choosing=false,mix=new Map(),pack=null,redeeming=false,checkout=false,packScroll=0;
   const directory={query:'',top:0};
   const picked=/^packs:(\d)$/.exec(entry);
   if(picked){entry='packs';if(!s.pending&&countPacks(s,+picked[1]))pack=+picked[1]}
@@ -440,11 +440,29 @@ function open(G,screen,entry){
     const candidates=pack===0?[]:cardIndex().filter(c=>choices(c.id)&&inTheme(pack,c)).map(c=>c.id);
     return bonusOptions(s,candidates,pack);
   }
+  // How much of a pack's set you own (a player's idea, 2026-12-22): cards you have at any rarity, then at each rarity.
+  // Alternate Archives counts its originals (Common, Rare) and its alternate arts (Rare, Epic, Legendary), as its packs give them.
+  function setProgress(){
+    const whole=!!boosters[pack].archives,cards=cardIndex().filter(c=>inTheme(pack,c)).map(c=>c.id),ids=new Set(cards);
+    const arts=new Set(whole?artPool.map(a=>a.scan):[]),have=new Set(),at=[0,1,2,3,4].map(()=>new Set());
+    const of=whole?[cards.length,cards.length+arts.size,arts.size,arts.size,0]:[cards.length,cards.length,cards.length,cards.length,cards.filter(id=>maxRank(id)===4).length];
+    for(const k in s.owned){
+      if(!(s.owned[k]>0))continue;
+      const {id,r,scan}=info(k),alt=arts.has(scan);
+      if(!alt&&!(ids.has(id)&&(!whole||scan===id)))continue;
+      const key=alt?'a'+scan:id;have.add(key);
+      if(!whole||(alt?r>0&&r<4:r<2))at[r].add(key);
+    }
+    return {have:have.size,total:cards.length+arts.size,ranks:of.map((n,r)=>[r,at[r].size,n]).filter(x=>x[2])};
+  }
+  const num=n=>n.toLocaleString('en-US');
+  function setHave(){const {have,total}=setProgress();return have>=total?'You have all '+num(total)+' cards':'You have '+num(have)+' of '+num(total)+' cards'}
+  function setRanks(){return '<ul class="setRanks">'+setProgress().ranks.map(([r,n,of])=>'<li style="--tone:'+colors[r]+'"'+(n>=of?' class="all"':'')+'><span>'+ranks[r]+'</span><b>'+num(n)+'</b><small>of '+num(of)+'</small></li>').join('')+'</ul>'}
   function contentsView(){
     const b=boosters[pack],src=esc(new URL(cropSrc(G,b.art,false),document.baseURI).href);
     const filter=(id,title)=>btn('group:'+id,title,group===id?'lcCta':'lcKey');
-    return '<section class="packIndex'+(b.archives?' whole':'')+'"><div class="setTop" style="--ink:'+b.col+';--art:url('+src+')"><span class="pkFoil"><span class="cardsFoil" aria-hidden="true" style="--edge:'+b.col+';background-image:url('+src+')"></span></span><div><h2 class="setCount"></h2><p>'+
-      (b.archives?'Four originals (3 Common, 1 Rare) and one alternate (Rare, Epic or Legendary).':'<span class="onWeb">All five pulls come from this set.</span> Only marked cards can be Mythic.')+'</p></div></div><div class="setTools"><div class="lc-filter">'+field('Search cards',query,'Search pack contents')+'</div>'+(b.archives?'':'<div class="setTabs">'+filter('all','All cards')+filter('mythic','Mythic')+filter('art','Bonus art')+'</div>')+'<div class="packPages"></div></div>'+
+    return '<section class="packIndex'+(b.archives?' whole':'')+'"><div class="setTop" style="--ink:'+b.col+';--art:url('+src+')"><span class="pkFoil"><span class="cardsFoil" aria-hidden="true" style="--edge:'+b.col+';background-image:url('+src+')"></span></span><div><h2 class="setCount">'+setHave()+'</h2><p>'+
+      (b.archives?'Four originals (3 Common, 1 Rare) and one alternate (Rare, Epic or Legendary).':'<span class="onWeb">All five pulls come from this set.</span> Only marked cards can be Mythic.')+'</p></div>'+setRanks()+'</div><div class="setTools"><div class="lc-filter">'+field('Search cards',query,'Search pack contents')+'</div>'+(b.archives?'':'<div class="setTabs">'+filter('all','All cards')+filter('mythic','Mythic')+filter('art','Bonus art')+'</div>')+'<div class="packPages"></div></div>'+
       (group==='art'?'<p class="artInfo">'+(packArt().length?Math.round(artChance*100)+'% chance of one extra Rare alternate '+(pack===0?'from across all formats':'from this set')+'. Only unowned artwork is shown.':'You own all bonus artwork for this pack.')+'</p>':'')+'<div class="lc-grid"></div><div class="packPages bottom"></div></section>';
   }
   function contentsGrid(){
@@ -467,7 +485,6 @@ function open(G,screen,entry){
     const pages=Math.max(1,Math.ceil(rows.length/size));
     offset=Math.max(0,Math.min(offset,pages-1));
     const pager=btn('prevCards','Previous','lcKey',!offset)+'<b aria-live="polite">Page '+(offset+1)+' / '+pages+'</b>'+btn('nextCards','Next','lcKey',offset+1===pages);
-    page.querySelector('.setCount').textContent=rows.length+(rows.length===1?' card':' cards');
     const [top,bottom]=page.querySelectorAll('.packPages');
     top.innerHTML=pager;
     bottom.innerHTML=pages>1?pager.replace(' aria-live="polite"',''):'';
@@ -857,7 +874,8 @@ function open(G,screen,entry){
       view=(batch?'<p class="onPhone tradeNote">'+saving+'</p>':'')+'<div class="lc-grid"></div>';
     }else if(contents)view=contentsView();
     else if(tab==='packs'){
-      view=openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSizes,choosing,quantity,eligible:pack!==null&&!s.pending?packArt().length:0});
+      view=openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSizes,choosing,mix,quantity,eligible:pack!==null&&!s.pending?packArt().length:0});
+      if(look==='choices'&&G.MOBILE)foot='<div class="fpBar">'+mixBar(btn,s,mix)+'</div>';
       if(look==='multi')foot='<div class="lcDone">'+doneBar(btn)+'</div>';
     }else{
       bar='<div class="lc-filter">'+field('Search by card name',search,'Search cards')+'<div class="lcPick">'+filters(['','formatSelect','artSelect','deckSelect'])+'</div></div><div class="lcCount"><span class="lcLab marketCount" role="status"></span>'+btn('resetMarket','Clear filters')+'</div>';
@@ -1094,15 +1112,28 @@ function open(G,screen,entry){
     if(a==='group'){group=v;offset=scroll=0}
     if(a==='prevCards'||a==='nextCards'){offset+=a==='nextCards'?1:-1;scroll=0}
     if(a==='packs')packScroll=0;
-    if(a==='freePacks'&&s.freeChoices>0){choosing=true;packScroll=0}
-    if(a==='claimPack'){
-      if(!choosing||!redeeming||!await transact({action:'claim',index:pack},o=>claimPack(o,pack)))return;
-      lead=pack;
-      const name=boosters[pack].name;
+    if(a==='freePacks'&&s.freeChoices>0){choosing=true;mix=new Map();packScroll=0}
+    if(a==='mixMore'||a==='mixLess'||a==='mixClear'){
+      if(!choosing||pack!==null)return;
+      const i=+v,used=[...mix.values()].reduce((x,y)=>x+y,0),n=mix.get(i)||0;
+      if(a==='mixClear')mix.clear();
+      else if(!boosters[i]||(a==='mixMore'?used>=s.freeChoices:!n))return;
+      else if(a==='mixMore'||n>1)mix.set(i,n+(a==='mixMore'?1:-1));
+      else mix.delete(i);
+      // only the counts and the bar change, so the pictures stay put
+      const had=document.activeElement?.dataset?.do;
+      for(const tile of page.querySelectorAll('.pkTile[data-set]')){tile.classList.toggle('has',mix.has(+tile.dataset.set));tile.querySelector('.fpStep').innerHTML=mixStep(btn,s,mix,+tile.dataset.set)}
+      page.querySelector('.fpBar').innerHTML=mixBar(btn,s,mix);
+      if(had)[...page.querySelectorAll('[data-do]')].find(x=>x.dataset.do===had&&!x.disabled)?.focus({preventScroll:true});
+      return;
+    }
+    if(a==='claimMix'){
+      const picks=[...mix],n=picks.reduce((x,p)=>x+p[1],0);
+      if(!choosing||!n||!await transact({action:'claim',picks},o=>claimMix(o,picks)))return;
+      lead=picks[0][0];mix=new Map();
       choosing=s.freeChoices>0;
-      redeeming=checkout=false;pack=null;
-      if(!choosing)packScroll=0;
-      draw();page.querySelector('output').textContent=name+' added.'+(choosing?' '+s.freeChoices+' free remaining.':'');return;
+      packScroll=0;
+      draw();page.querySelector('output').textContent=n+(n>1?' packs':' pack')+' added.'+(choosing?' '+s.freeChoices+' free left.':'');return;
     }
     if(a==='feature'&&redeeming&&!checkout&&boosters[+v]){
       if(pack===+v)return;
