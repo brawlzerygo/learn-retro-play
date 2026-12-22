@@ -3,9 +3,11 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=873&b=1797916999';
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=873&b=1797916999';
-const openArt = () => import('./art-picker.js?v=873&b=1797916999').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=891';
+import { sleevePrice } from './sleeve-set.js?v=891';
+import { PAGES, viewCSS, duelCSS, inDuel } from './collection-view.js?v=891';   // the 1.98 look of these pages
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=891';
+const openArt = () => import('./art-picker.js?v=891').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -13,6 +15,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 const cIc = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
 // Lucide (ISC)
 const LU = {
+  ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M14 5v2m0 4v2m0 4v2"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
   library: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
@@ -132,7 +135,7 @@ const HCSS = () => `
   .medl:before{content:'';position:absolute;top:-40px;left:50%;margin-left:-14px;width:28px;height:48px;background:linear-gradient(90deg,#c9382e 0 33%,#f3ead9 33% 66%,#2f7fd6 66%);clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%);z-index:-1}`;
 let cssFor = null;
 function styles() { const m = CM(); if (cssFor === m) return; cssFor = m; document.querySelector('#colcss')?.remove();
-  const st = document.createElement('style'); st.id = 'colcss'; st.textContent = scope(CSS(m) + BCSS(m) + HCSS() + PCSS(m) + `.pg-pn .en svg{fill:currentColor;stroke:none}.pg-pn .en svg path{fill:currentColor}.colpd .pg-sht{left:0}`) + `#s-coll .colskh.pgscr{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}#s-coll .colskh.pgscr::-webkit-scrollbar{width:6px}#s-coll .colskh.pgscr::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:3px}` + `
+  const st = document.createElement('style'); st.id = 'colcss'; st.textContent = scope(CSS(m) + BCSS(m) + HCSS() + PCSS(m) + viewCSS(m) + `.pg-pn .en svg{fill:currentColor;stroke:none}.pg-pn .en svg path{fill:currentColor}.colpd .pg-sht{left:0}`) + `#s-coll .colskh.pgscr{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}#s-coll .colskh.pgscr::-webkit-scrollbar{width:6px}#s-coll .colskh.pgscr::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:3px}` + duelCSS + `
   .colsl{width:${m ? 'auto' : '620px'}}
   .colsl .colslg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:${m ? 8 : 14}px;margin:6px 0 14px}
   .colsl .colsle{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:6px 2px;border-radius:8px;cursor:pointer;color:#2a1c12;font-family:'Space Grotesk',sans-serif}
@@ -176,7 +179,7 @@ const OBJ = {
   // the three baseline sleeves (Zack, 2026-12-12: "just the blue eyes, dark [magician], red eyes"), each standing in its stand
   sleeves: () => { const S = [['blue-eyes', 34, 124, 181, 16, 160], ['dark-magician', 189, 162, 237, 168, 204], ['red-eyes', 382, 124, 181, 364, 160]];
     return `<div class="sglow"></div>${S.map(([s, l, w, h, sl, sw]) => `<div class="slv" style="left:${l}px;width:${w}px;height:${h}px;background-image:url(${sleeveUrl(s)})"></div><div class="sstd" style="left:${sl}px;width:${sw}px"></div>`).join('')}`; },
-  boards: D => `<div class="mat" style="background-image:url(assets/scenes/prev-${D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0] || 'rune'}-s.jpg)"></div><div class="roll"></div><div class="tube"><i></i></div>`,
+  boards: D => `<div class="mat" style="background-image:url(assets/scenes/prev-${D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0] || 'rune'}-s.jpg?b=3)"></div><div class="roll"></div><div class="tube"><i></i></div>`,
   // titles: three engraved plaques, the title in use big and lit in front, two more earned (or the closest locked) behind it
   // (game-design's redraw, Zack 2026-12-12: "the badge and titles thumbnail needs some work visually"; mock-up inject.js OBJ.titles)
   titles: D => { const L = badgeItems(D), big = L.find(i => i.eq) || L[0], rest = L.filter(i => i !== big).slice(0, 2), pq = (it, o) => plaque(esc(it.name), it.r, { lk: !it.own, ...o });
@@ -207,10 +210,10 @@ function kindRow(k, D) {
   const box = (bg, inner) => `<span class="tth" style="display:grid;place-items:center;width:44px;height:44px;border-radius:6px;background:${bg};color:#fff;border:2px solid #2a1c12;flex:none">${inner}</span>`;
   if (window.lrPrints && k === 'binders') return [new Set(Object.entries(window.lrPrints.read().owned).filter(([,n])=>n>0).map(([key])=>key.split('.')[0])).size, window.lrPrints.pool.size, box('#714525', cIc('cards')), 'Cards', 'Open Exchange Plaza'];
   if (artLab && k === 'binders') return [Object.keys(loadStudy().preferred).length, artworks.filter(row => row.length > 2).length, box('#714525', cIc('cards')), 'Artwork', 'Choose card art'];
-  if (k === 'sleeves') { const id = D.sl || 'blue-eyes', tot = Object.keys(SLEEVES).length + (self.__lrGx ? Object.keys(GX_SLEEVES).length : 0);
-    return [D.own.sleeve.length, tot, `<img src="${sleeveUrl(id)}" alt="" style="width:30px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.sl ? (SLEEVES[id] || (GX_SLEEVES[id] || [])[0]) : 'Normal back', D.sl ? 'Sleeve in use' : 'Tap to pick a sleeve']; }
+  if (k === 'sleeves') { const id = D.sl || 'blue-eyes', tot = Object.keys(SLEEVES).length + (self.__lrGx ? Object.keys(GX_SLEEVES).length : 0) + (self.LR_198 ? Object.keys(SET_SLEEVES).length : 0);
+    return [D.own.sleeve.length, tot, `<img src="${sleeveUrl(id)}" alt="" style="width:30px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.sl ? (SLEEVES[id] || (GX_SLEEVES[id] || SET_SLEEVES[id] || [])[0]) : 'Normal back', D.sl ? 'Sleeve in use' : 'Tap to pick a sleeve']; }
   if (k === 'boards') { const id = D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0];
-    return [D.own.board.length, D.B.ids.length, `<img src="assets/scenes/prev-${id}-s.jpg" alt="" style="width:70px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.B.lab(id), 'Duel table']; }
+    return [D.own.board.length, D.B.ids.length, `<img src="assets/scenes/prev-${id}-s.jpg?b=3" alt="" style="width:70px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.B.lab(id), 'Duel table']; }
   if (k === 'titles') return [D.own.title.length, D.I.all, box('#7a4ea3', lu('tag', 22)), D.I.name(D.top), D.I.rname(D.I.rar(D.top)) + ' title'];
   if (k === 'badges') return [D.n, D.I.all, box(D.I.color(D.top) || '#e3a008', `<span style="display:grid;place-items:center;color:#2a1c12">${D.I.icon(D.top).replace('<svg ', '<svg style="width:26px;height:26px;fill:currentColor" ')}</span>`), D.I.name(D.top), D.I.rname(D.I.rar(D.top)) + ' badge'];
   if (k === 'rewards') { const r = D.reached[D.reached.length - 1][0]; return [D.reached.length, D.ranks.length, box('#c9382e', lu('trophy', 22)), r, 'Rank reached']; }
@@ -224,7 +227,7 @@ function collectionHome(D,{cards,count,packs,wallet,cover,wrappers}){
     <span class="tileart"></span><span class="cxArt" aria-hidden="true">${art}</span>
     <span class="linktext">${icon}<span>${title}<small>${esc(sub)}</small></span></span>
   </button>`;
-  const board=D.B.preview||'assets/scenes/prev-rewind-s.jpg';
+  const board=D.B.preview||'assets/scenes/prev-rewind-s.jpg?b=3';
   // Menu illustrations, independent of the user's equipped title and badge progress.
   const sample=['lv100','lv400','lv150'].map(id=>`<span>${pin({id,r:D.I.rar(id),ic:D.I.icon(id)},100,true)}</span>`).join('');
   const title=plaque(esc(D.I.name('lv400')||'Duel King'),'m',{lit:1});
@@ -255,8 +258,8 @@ function collectionHome(D,{cards,count,packs,wallet,cover,wrappers}){
 
 function paint() {
   const h = host(); if (!h || !G.cur || G.cur() !== 'coll') return; styles();
-  document.querySelector('#s-coll .colpd')?.remove();
-  if (PG) return paintPage(h);
+  const was = document.querySelector('#s-coll .colpd'), old = was && was.dataset.key ? { key: was.dataset.key, at: Object.fromEntries([...was.querySelectorAll('[data-keep]')].map(e => [e.dataset.keep, [e.scrollTop, e.scrollLeft]])) } : null; was?.remove();
+  if (PG) return isNew() ? paintView(h, old) : paintPage(h);
   h.classList.remove('pgscr');
   const m = CM(), D = data(), sc = h.scrollTop;
   if(window.lrPrints?.collectionRoom){
@@ -299,14 +302,15 @@ function paint() {
 
 /* ---------- the shelf pages: Sleeves, Titles, Badges, Rewards (1.95; Zack approved 2026-12-13: "Approve"; built from play/mockups/collection/inject.js
    colPage and shots {sleeves,titles,badges,rewards}-{web,phone}.jpg, filled from the game's own data). Boards keeps its table picker. ---------- */
-const RNM = { c: 'COMMON', r: 'RARE', e: 'EPIC', l: 'LEGENDARY', m: 'MYTHIC' }, RCOLX = { c: '#d9cbb4', r: '#5fc4b8', e: '#b28ae8', l: '#ffcf3f', m: '#ff7a90' };
+const RNM = { c: 'COMMON', r: 'RARE', e: 'EPIC', l: 'LEGENDARY', m: 'MYTHIC' }, RCOLX = { c: '#d9cbb4', r: '#5fc4b8', e: '#b28ae8', l: '#ffcf3f', m: '#ff7a90' }, slvCol = r => r === 'm' ? '#c8efff' : RCOLX[r];   // a Mythic sleeve is the icy white of a Mythic card (Zack, 2026-12-22)
 // metal per rarity [highlight, mid, shadow, edge]; Rare is teal, not the mock-up's brass, to match Rare everywhere else in the game (game-design, 2026-12-13)
 const MET = { c: ['#ffffff', '#c9d0d6', '#7d8790', '#4b535b'], r: ['#e4fbf7', '#5fc4b8', '#1f6e66', '#0f3d38'], e: ['#efe2ff', '#a582dc', '#5b3a8e', '#36205a'], l: ['#fffbe0', '#ffd23f', '#b98200', '#6b4a05'], m: ['#ffe6ee', '#ff8fa8', '#b8405e', '#6e1f34'] };
 const metG = (r, a = 160) => { const [h, m, s] = MET[r]; return `linear-gradient(${a}deg,${h} 0%,${m} 28%,${s} 52%,${m} 74%,${h} 100%)`; };
 const lockEl = (sz, l, t) => `<div class="pg-lock" style="${P(l, t, sz, sz)}">${lu('lock')}</div>`;
 const cap = s => s[0] + s.slice(1).toLowerCase();
 /* ---------- the pieces each page stands on its shelf (the mock-up's drawSleeve, plaque, pin and drawReward) ---------- */
-const drawSleeve = it => `<div class="pg-sv${it.own ? '' : ' lk'}" style="position:absolute;inset:0">${it.eq ? '<div class="pg-glow"></div>' : ''}<div class="stk"></div><div class="sl" style="background-image:url(${sleeveUrl(it.id)})"></div><div class="lip"></div><div class="stb"></div>${it.own ? '' : lockEl(56, 72, 140)}${it.eq ? '<div class="pg-eq" style="left:50%;top:62px;transform:translateX(-50%)">EQUIPPED</div>' : ''}</div>`;
+const seenSl = new Set();   // sleeve pictures already on screen once: a repaint shows them at once, the rest wait for lazySleeves
+const drawSleeve = it => `<div class="pg-sv${it.own ? '' : ' lk'}${it.set ? ' nw' : ''}" style="position:absolute;inset:0">${it.eq ? '<div class="pg-glow"></div>' : ''}<div class="stk"></div><div class="sl"${it.set && !it.now && !seenSl.has(it.id) ? ` data-bg="${sleeveUrl(it.id)}" data-sl="${it.id}"` : ` style="background-image:url(${sleeveUrl(it.id)})"`}></div><div class="lip"></div><div class="stb"></div>${it.own ? '' : lockEl(56, 72, 140)}${it.eq ? '<div class="pg-eq" style="left:50%;top:62px;transform:translateX(-50%)">EQUIPPED</div>' : ''}</div>`;
 const drawTitle = it => plaque(esc(it.name), it.r, { lk: !it.own, lit: it.eq });
 // a badge is an enamel pin: the shape by rarity, an enamel colour of its own, the badge's own icon struck in the rarity's metal
 const SHP = { shield: 'polygon(50% 0,100% 13%,100% 56%,50% 100%,0 56%,0 13%)', hex: 'polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%)', oct: 'polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)',
@@ -341,11 +345,16 @@ function badgeItems(D) {
 }
 const PSPEC = {
   sleeves: { title: 'Sleeves', w: 200, h: 300, cw: 6, cm: 3, zw: 1, draw: drawSleeve,
-    items: () => { const cur = equipped('sleeve') || null;
+    items: () => { const cur = equipped('sleeve') || null, have = tix().toLocaleString('en-US');
       return [...Object.keys(SLEEVES), null].map(id => ({ key: id || 'none', id, name: id ? SLEEVES[id] : 'Normal back', own: true, eq: (id || null) === cur, sub: id ? 'Bronze frame' : 'Standard back', how: id ? 'Starter sleeve: every player has it' : 'The card back every player starts with' }))
-        .concat(Object.entries(self.__lrGx ? GX_SLEEVES : {}).map(([id, [name]]) => { const own = ownHas('sleeve', id); return { key: id, id, name, own, gx: 1, eq: own && id === cur, sub: own ? 'Gauntlet' : 'Locked', how: 'Won in the Gauntlet' }; })); },   // the Gauntlet's sleeves (v1.96), locked until won; none on live until the Gauntlet ships (Zack, 2026-12-15: "there is gauntlet stuff in the game already")
-    det: it => it.gx ? ({ kick: 'SLEEVE · GAUNTLET', rc: '#ffc54a', name: it.name + ' sleeve', line: it.own ? 'Won in the Gauntlet. Shows on the back of every card in your Deck.' : 'Win it in the Gauntlet to use it.', btn: !it.own ? 'Locked' : it.eq ? 'Equipped' : 'Equip sleeve', off: !it.own || it.eq, alt: 'Preview' })
-      : ({ kick: 'SLEEVE · COMMON', rc: '#d9cbb4', name: it.id ? it.name + ' sleeve' : it.name, line: it.id ? 'Thick bronze frame. Shows on the back of every card in your Deck.' : 'The standard card back. Shows on every card in your Deck.', btn: it.eq ? 'Equipped' : 'Equip sleeve', off: it.eq, alt: 'Preview' }) },
+        .concat(Object.entries(self.__lrGx ? GX_SLEEVES : {}).map(([id, [name]]) => { const own = ownHas('sleeve', id); return { key: id, id, name, own, gx: 1, eq: own && id === cur, sub: own ? 'Gauntlet' : 'Locked', how: 'Won in the Gauntlet' }; }))
+        .concat(self.LR_198 ? Object.entries(SET_SLEEVES).map(([id, [name, set, r]]) => { const own = ownHas('sleeve', id), cost = sleevePrice(id); return { key: id, id, name, own, set, r, cost, eq: own && id === cur, sub: own ? cap(RNM[r]) : cost ? cost + ' tickets' : cap(RNM[r]), how: own ? 'You own this sleeve' : cost ? `${cost} tickets · you have ${have}` : 'Rare random drop after a duel' }; }) : []); },
+    group: self.LR_198 ? it => it.set || (it.gx ? 'Gauntlet' : 'Starter') : null,   // the Gauntlet's sleeves (v1.96), locked until won; none on live until the Gauntlet ships (Zack, 2026-12-15: "there is gauntlet stuff in the game already")
+    det: it => { const buying = PG.buy === it.id, short = it.cost - tix(); return it.set && !it.own && it.cost ? ({ kick: 'SLEEVE · ' + RNM[it.r], rc: slvCol(it.r), name: it.name, line: 'Shows on the back of every card in your Deck.', ic: 'ticket',
+        btn: PG.busy ? 'Buying...' : short > 0 ? `Need ${short} more` : buying ? `Use ${it.cost} tickets` : `Buy: ${it.cost} tickets`, off: PG.busy || short > 0, alt: buying ? 'Cancel' : 'Preview', altIc: buying ? 'x' : 'eye' })
+      : it.set ? ({ kick: 'SLEEVE · ' + RNM[it.r], rc: slvCol(it.r), name: it.name, line: 'Shows on the back of every card in your Deck.', btn: !it.own ? 'Locked' : it.eq ? 'Equipped' : 'Equip sleeve', off: !it.own || it.eq, alt: 'Preview' })
+      : it.gx ? ({ kick: 'SLEEVE · GAUNTLET', rc: '#ffc54a', name: it.name + ' sleeve', line: it.own ? 'Won in the Gauntlet. Shows on the back of every card in your Deck.' : 'Win it in the Gauntlet to use it.', btn: !it.own ? 'Locked' : it.eq ? 'Equipped' : 'Equip sleeve', off: !it.own || it.eq, alt: 'Preview' })
+      : ({ kick: 'SLEEVE · COMMON', rc: '#d9cbb4', name: it.id ? it.name + ' sleeve' : it.name, line: it.id ? 'Thick bronze frame. Shows on the back of every card in your Deck.' : 'The standard card back. Shows on every card in your Deck.', btn: it.eq ? 'Equipped' : 'Equip sleeve', off: it.eq, alt: 'Preview' }); } },
   titles: { title: 'Titles', w: 290, h: 150, cw: 5, cm: 2, zw: .86, bayTop: 34, draw: drawTitle, items: badgeItems,
     det: it => ({ kick: 'TITLE · ' + RNM[it.r], rc: RCOLX[it.r], name: it.name, line: 'Shows under your name on the leaderboards, in online duels and on your profile.',
       btn: !it.own ? 'Locked' : !signed() ? 'Sign in to use titles' : it.eq ? 'Showing now' : 'Equip title', off: !it.own || (signed() && it.eq) }) },
@@ -358,8 +367,52 @@ const PSPEC = {
         return { key: n, id: n, name: n, met: met[k], own, eq: n === top, sub: own ? 'Rank trophy' : 'Reach level ' + from, how: from === 1 ? 'Earned: every player starts here' : own ? 'Earned: reached level ' + from : 'Reach level ' + from, from }; }); },
     det: it => ({ kick: 'RANK TROPHY', rc: '#ffcf3f', name: it.name, line: 'Your rank shows on your frame in Ranks, online duels and your profile.', btn: 'See Ranks' }) },
 };
+const tix = () => self.lrCards?.wallet?.()?.tickets || 0;
 let PG = null;   // the page open: { k, sel, f } (f: all | own | lk, web only)
-function openPage(k) { PG = { k, sel: null, f: 'all' }; const h = host(); if (h) h.scrollTop = 0; paint(); }
+function openPage(k) { if (self.LR_198 && k === 'badges') k = 'titles'; PG = { g: null, vm: 'close', k, sel: null, f: 'all' }; const h = host(); if (h) h.scrollTop = 0; paint(); }
+
+/* 1.98: the new pages (js/collection-view.js). The live game keeps the shelf pages below until 1.98 ships. */
+const isNew = () => !!(self.LR_198 && PG && PAGES[PG.k]);
+const VIEW = { tix: () => tix(), sleeves: () => PSPEC.sleeves.items(data()), me: () => data().me, signed, pin, trophy: drawReward, get defs() { return PGDEFS; }, board: () => G.collBoards ? G.collBoards().cur : 'rewind', rewards: () => PSPEC.rewards.items(data()),
+  badges: () => { const D = data(); return badgeItems(D).map(y => ({ ...y, need: D.I.how(y.id), prog: y.own || !G.badgeProg ? '' : G.badgeProg(y.id), pct: y.own || !G.badgePct ? 0 : G.badgePct(y.id) })); } };
+function paintView(h, old) {
+  const m = CM(), [title, draw] = PAGES[PG.k], key = PG.k + PG.g + PG.f, same = old && old.key === key;
+  h.classList.remove('pgscr'); h.innerHTML = `<div class="cxHome colx"><header class="tbHold"></header>${self.lrBar({ title, back: 'data-k="pgback"', key: 'tickets' })}</div>`;
+  const el = document.createElement('div'); el.className = 'vw colpd'; el.innerHTML = draw(VIEW, PG, m); el.dataset.key = PG.k + PG.g + PG.f; h.parentElement.append(el);
+  if (m) {   // the room between the top bar and the tab bar, in the screen's own units
+    const S = h.parentElement.getBoundingClientRect(), z = S.width / h.parentElement.offsetWidth || 1, bar = h.querySelector('.tbar').getBoundingClientRect(), tabs = document.querySelector('#mTabs')?.getBoundingClientRect();
+    el.style.top = (bar.bottom - S.top) / z + 'px'; el.style.bottom = (tabs && tabs.height ? S.bottom - tabs.top : 0) / z + 'px';
+  }
+  for (const e of el.querySelectorAll('[data-keep]')) { const was = old?.at[e.dataset.keep]; if (was && (same || e.dataset.keep !== 'grid')) { e.scrollTop = was[0]; e.scrollLeft = was[1]; } }
+  if (!same) {   // a newly opened set: bring its name and the picked item into view
+    const c = el.querySelector('.chips'), on = c?.querySelector('.on'); if (on) c.scrollLeft = on.offsetLeft - c.clientWidth / 2 + on.offsetWidth / 2;
+    const g = el.querySelector('[data-keep=grid]'), p = g?.querySelector('[data-pi].on'); if (p && p.offsetTop + p.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = p.offsetTop - 14;
+  }
+  self.lrBarSync?.();
+}
+async function viewAct(t) {
+  const d = t.dataset, snd = n => G.S && G.S.play && G.S.play(n), go = o => { snd('click'); Object.assign(PG, { buy: null }, o); paint(); };
+  if (PG.busy) return;
+  if (d.set != null) return +d.set === PG.g ? undefined : go({ g: +d.set, sel: null });
+  if (d.pi != null) { if (PG.sel === d.pi) return; snd('select'); PG.sel = d.pi; PG.buy = null; return paint(); }
+  if (d.pf) return go({ f: d.pf });
+  if (d.vm) return go({ vm: d.vm });
+  if (t.hasAttribute('data-cx')) return go({});
+  const it = PG.k === 'sleeves' ? VIEW.sleeves().find(x => x.key === PG.sel) : null;
+  if (t.hasAttribute('data-pv')) return duelSheet(it);
+  if (PG.k === 'rewards') { snd('click'); return G.show('ranks'); }
+  pageAct(t);
+}
+// phones: the sleeve on your own board, in a sheet
+function duelSheet(it) {
+  G.S && G.S.play && G.S.play('open');
+  const stage = document.querySelector('#stage'), v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg askd slDuel'; p.style.zIndex = 70;
+  p.innerHTML = `<h3 class="askq">${esc(it.name)}</h3><div class="sdBox" style="position:relative;overflow:hidden;border-radius:12px;aspect-ratio:536/560;width:min(100%,calc((100vh - 240px) * .957));margin:12px auto 14px">${inDuel(it.id, VIEW.board())}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
+  const done = () => { document.removeEventListener('keydown', key, true); v.remove(); p.remove(); };
+  const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(); } };
+  document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) done(); };
+  stage.append(v, p); if (G.MOBILE && G.phoneSheet) G.phoneSheet(p, done); const b = p.querySelector('.sdBox'); b.firstElementChild.style.transform = `scale(${b.clientWidth / 536})`;
+}
 
 function paintPage(h) {
   const m = CM(), S = PSPEC[PG.k], T = S.title, D = data(), all = S.items(D);
@@ -373,31 +426,36 @@ function paintPage(h) {
       <div style="position:absolute;right:40px;top:34px;display:flex;gap:12px;align-items:center"><div class="chip" style="height:50px;font-size:15px">${count}</div>${fk('all', 'All')}${fk('own', 'Owned')}${fk('lk', 'Locked')}</div>`;
   const cols = m ? S.cm : S.cw, L = m ? 10 : 50, W = m ? 370 : 1330, top = m ? 116 : 150;
   const slotW = W / cols, z = m ? Math.min((slotW - 8) / S.w, 1) : S.zw, bw = S.w * z, bh = S.h * z;
-  const ph = m ? 9 : 14, lh = m ? 32 : 44, gap = m ? 16 : 30, bt = (S.bayTop || 14) * (m ? .6 : 1), rowH = bt + bh + ph + lh + gap, rows = Math.max(1, Math.ceil(items.length / cols));
-  const sheetH = 262, tabs = m ? (document.querySelector('#mTabs')?.offsetHeight || 0) : 0, need = top + rows * rowH + (m ? sheetH + tabs + 10 : 40);
+  const ph = m ? 9 : 14, lh = m ? 32 : 44, gap = m ? 16 : 30, bt = (S.bayTop || 14) * (m ? .6 : 1), rowH = bt + bh + ph + lh + gap, hh = m ? 34 : 58;
+  // grouped pages (Sleeves, 1.98): each set starts a new row under its own name; every other page is one group with no name
+  const groups = []; if (S.group) for (const it of items) { const n = S.group(it), g = groups.at(-1); if (g && g.name === n) g.items.push(it); else groups.push({ name: n, items: [it] }); } else groups.push({ items });
+  const rowY = [], at = new Map(); let y0g = top;
+  for (const g of groups) { if (g.name) { g.y = y0g; y0g += hh; } g.items.forEach((it, i) => { if (i % cols === 0) { rowY.push(y0g); y0g += rowH; } at.set(it, [i % cols, rowY.at(-1)]); }); }
+  if (!rowY.length) { rowY.push(top); y0g = top + rowH; } const span = y0g - top;
+  const sheetH = 262, tabs = m ? (document.querySelector('#mTabs')?.offsetHeight || 0) : 0, need = top + span + (m ? sheetH + tabs + 10 : 40);
   let out = `<div class="colx" style="height:${Math.max(h.clientHeight, need)}px;bottom:auto"><div class="bg"></div>${PGDEFS}${hd}`;
-  const box = `${P(L - (m ? 6 : 16), top - (m ? 8 : 16), W + (m ? 12 : 32), rows * rowH + (m ? 8 : 24))}`;
+  const box = `${P(L - (m ? 6 : 16), top - (m ? 8 : 16), W + (m ? 12 : 32), span + (m ? 8 : 24))}`;
   if (S.bg === 'felt') out += `<div style="position:absolute;${box};border-radius:10px;border:${m ? 7 : 14}px solid #5a3116;box-shadow:inset 0 0 0 2px #2a1608,inset 0 12px 30px rgba(0,0,0,.6),0 14px 30px rgba(0,0,0,.6);background:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1.4px) 0 0/5px 5px,radial-gradient(120% 90% at 50% 20%,#2f5a3e,#163322 70%,#0f2418)"><div style="position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.06) 40%,rgba(255,255,255,0) 50%)"></div></div>`;
   if (S.bg === 'cab') out += `<div style="position:absolute;${box};border-radius:12px 12px 6px 6px;border:${m ? 8 : 16}px solid #4a2810;box-shadow:inset 0 0 0 2px #2a1608,inset 0 0 50px rgba(0,0,0,.8),0 14px 30px rgba(0,0,0,.6);background:linear-gradient(#24170e,#100906)"><div style="position:absolute;left:0;right:0;top:0;height:${m ? 4 : 6}px;background:linear-gradient(90deg,transparent,#ffe9b0,transparent);box-shadow:0 0 30px 10px rgba(255,220,150,.18)"></div></div>`;
-  for (let r = 0; r < rows; r++) {
-    const ry = top + r * rowH;
+  for (const g of groups) if (g.name) out += `<div class="pg-gh" style="${P(L, g.y, W, hh)}"><b>${esc(g.name)}</b>${g.items[0].r ? `<i style="background:${g.items[0].set ? slvCol(g.items[0].r) : RCOLX[g.items[0].r]}">${RNM[g.items[0].r]}</i>` : ''}<span>${all.filter(i => S.group(i) === g.name && i.own).length} / ${all.filter(i => S.group(i) === g.name).length}</span></div>`;
+  for (const ry of rowY) {
     if (!S.bg) out += `<div class="pg-bay" style="${P(L, ry, W, bt + bh)}"></div><div class="pg-pl" style="${P(L - 4, ry + bt + bh, W + 8, ph)}"></div>`;
     if (S.bg === 'cab') out += `<div style="position:absolute;${P(L, ry + bt + bh, W, ph)};background:linear-gradient(rgba(220,240,255,.5),rgba(180,210,230,.12));border-top:2px solid rgba(255,255,255,.75);box-shadow:0 8px 14px rgba(0,0,0,.5)"></div>`;
   }
   if (!items.length) out += `<div class="pg-lb" style="${P(L, top + 40, W)}"><b>${PG.f === 'own' ? 'Nothing earned here yet' : 'Nothing locked: you have them all'}</b></div>`;
-  items.forEach((it, i) => {
-    const c = i % cols, r = Math.floor(i / cols), sx = L + c * slotW + (slotW - bw) / 2, sy = top + r * rowH + (S.bayTop || 14) * (m ? .6 : 1);
+  items.forEach(it => {
+    const [c, ry] = at.get(it), sx = L + c * slotW + (slotW - bw) / 2, sy = ry + (S.bayTop || 14) * (m ? .6 : 1);
     out += `<div class="pg-o" data-pi="${esc(it.key)}" style="zoom:${z};${P(sx / z, sy / z, S.w, S.h)};cursor:pointer">${S.draw(it)}</div>`;
     const lb = S.bg === 'felt' ? `<div class="pg-card"><b>${esc(it.name)}</b><span>${it.own ? '' : lu('lock')}${esc(it.sub)}</span></div>` : `<b>${esc(it.name)}</b><span>${it.own ? '' : lu('lock')}${esc(it.sub)}</span>`;
     out += `<div class="pg-lb${it.own ? '' : ' lk'}" data-pi="${esc(it.key)}" style="${P(L + c * slotW + 3, sy + bh + ph + (m ? 4 : 8), slotW - 6)};cursor:pointer">${lb}</div>`;
     if (it === sel) out += `<div class="pg-sel" style="${P(L + c * slotW + 2, sy - (m ? 6 : 10), slotW - 4, bh + ph + lh + (m ? 12 : 22))}"></div>`;
   });
   h.classList.add('pgscr'); h.innerHTML = out + '</div>';
-  h.scrollTop = sc;
+  h.scrollTop = sc; if (PG.k === 'sleeves') lazySleeves(h);
   // the detail: a side panel on the web, a bottom sheet with a grab line on phones; outside the scroller so it stays put
   const Dt = S.det(sel), dz = m ? Math.min(96 / S.w, 120 / S.h) : Math.min(380 / S.w, 330 / S.h);
-  const art = `<div class="pg-o" style="zoom:${dz};left:50%;top:50%;width:${S.w}px;height:${S.h}px;margin-left:-${S.w / 2}px;margin-top:-${S.h / 2}px">${S.draw({ ...sel, eq: false })}</div>`;
-  const btns = `<div class="k o big${Dt.off ? ' off' : ''}" data-pe style="flex:1${Dt.off ? ';opacity:.55;pointer-events:none' : ''}">${lu(Dt.off && !sel.own ? 'lock' : 'check')}${Dt.btn}</div>${Dt.alt ? `<div class="k big" data-pv style="padding:0 ${m ? 14 : 22}px">${lu('eye')}${Dt.alt}</div>` : ''}`;
+  const art = `<div class="pg-o" style="zoom:${dz};left:50%;top:50%;width:${S.w}px;height:${S.h}px;margin-left:-${S.w / 2}px;margin-top:-${S.h / 2}px">${S.draw({ ...sel, eq: false, now: 1 })}</div>`;
+  const btns = `<div class="k o big${Dt.off ? ' off' : ''}" data-pe style="flex:1${Dt.off ? ';opacity:.55;pointer-events:none' : ''}">${lu(Dt.ic || (Dt.off && !sel.own ? 'lock' : 'check'))}${Dt.btn}</div>${Dt.alt ? `<div class="k big" data-pv style="padding:0 ${m ? 14 : 22}px">${lu(Dt.altIc || 'eye')}${Dt.alt}</div>` : ''}`;
   const wrap = document.createElement('div'); wrap.className = 'skh colx colpd'; wrap.style.cssText = 'inset:auto;left:0;top:0;width:0;height:0;overflow:visible;z-index:45';
   if (m) wrap.innerHTML = `${PGDEFS}<div class="pg-sht" style="bottom:${tabs}px;height:${sheetH}px;width:390px"><div class="grab"></div>
       <div class="pg-dt" style="${P(14, 24, 112, 140)}"><div class="stg" style="width:112px;height:140px">${art}</div></div>
@@ -422,6 +480,9 @@ function paintPage(h) {
     sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; if (Math.abs(dy) < 8) { if (PG.down) { PG.down = false; put(0, true); } return; } PG.down = PG.down ? dy < -40 ? false : true : dy > 50; put(PG.down ? DOWN : 0, true); });
     sh.querySelector('.grab').style.cssText += ';width:60px;margin-left:-30px;height:6px'; }
 }
+// a sleeve's picture loads when its row comes near the screen: 108 pictures never load at once (1.98)
+let slIO = null;
+function lazySleeves(h) { slIO?.disconnect(); slIO = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { const t = e.target; slIO.unobserve(t); seenSl.add(t.dataset.sl); t.style.backgroundImage = `url(${t.dataset.bg})`; } }, { root: h, rootMargin: '200px 0px' }); for (const t of h.querySelectorAll('[data-bg]')) slIO.observe(t); }
 // Preview: the sleeve big, as it shows on your cards
 function sleevePreview(id) {
   const stage = document.querySelector('#stage'), v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69;
@@ -432,11 +493,20 @@ function sleevePreview(id) {
 }
 async function pageAct(t) {
   const S = PSPEC[PG.k], it = S.items(data()).find(i => i.key === PG.sel);
-  if (t.dataset.pi != null) { if (PG.sel !== t.dataset.pi || PG.down) { G.S && G.S.play && G.S.play('select'); PG.sel = t.dataset.pi; PG.down = false; paint(); } return; }
+  if (t.dataset.pi != null) { if (PG.sel !== t.dataset.pi || PG.down) { G.S && G.S.play && G.S.play('select'); PG.sel = t.dataset.pi; PG.buy = null; PG.down = false; paint(); } return; }
   if (t.dataset.pf) { G.S && G.S.play && G.S.play('click'); PG.f = t.dataset.pf; paint(); return; }
+  if (t.hasAttribute('data-pv') && PG.buy) { G.S && G.S.play && G.S.play('click'); PG.buy = null; return paint(); }
   if (t.hasAttribute('data-pv')) { G.S && G.S.play && G.S.play('open'); return sleevePreview(it.id); }
   if (!t.hasAttribute('data-pe') || !it) return;
   G.S && G.S.play && G.S.play('click');
+  if (PG.k === 'sleeves' && !it.own) {   // the first tap asks, the second buys
+    if (!it.cost || PG.busy || tix() < it.cost) return;
+    if (PG.buy !== it.id) { PG.buy = it.id; return paint(); }
+    const pg = PG; pg.busy = true; paint(); let ok = false;
+    try { ok = await self.lrCards.buySleeve(it.id); } catch (e) {}
+    pg.busy = false; pg.buy = null; if (PG !== pg) return;
+    if (!ok) G.toast && G.toast("Couldn't buy the sleeve. Your tickets are unchanged."); paint(); return;
+  }
   if (PG.k === 'sleeves') { equip('sleeve', it.id); return paint(); }
   if (PG.k === 'rewards') return G.show('ranks');
   if (!it.own) return;
@@ -464,6 +534,12 @@ const PCSS = m => `
   .pg-sv .sl{position:absolute;left:30px;bottom:18px;width:140px;height:204px;border-radius:7px;background:center/cover;border:2px solid rgba(0,0,0,.65);box-shadow:0 10px 16px rgba(0,0,0,.6)}
   .pg-sv .sl:after{content:'';position:absolute;inset:0;border-radius:5px;background:linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.38) 44%,rgba(255,255,255,0) 58%)}
   .pg-sv .lip{position:absolute;left:24px;bottom:14px;width:152px;height:18px;border-radius:3px;background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.1));border:1px solid rgba(255,255,255,.45)}
+  .pg-sv.nw.lk .sl{filter:brightness(.42) saturate(.6)!important}
+  .pg-sv .sl[data-bg]:not([style]){background-color:#1c130d}
+  .pg-gh{position:absolute;display:flex;align-items:center;gap:${m ? 8 : 14}px}
+  .pg-gh b{font:700 ${m ? 16 : 24}px 'Space Grotesk';color:#fff1dc}
+  .pg-gh i{font:700 ${m ? 9.5 : 12}px 'Space Mono';letter-spacing:.12em;padding:${m ? '1px 6px' : '3px 9px'};border-radius:4px;color:#16100c}
+  .pg-gh span{font:700 ${m ? 10.5 : 13}px 'Space Mono';color:#c9b99f}
   .pg-sv.lk .sl{filter:grayscale(1) brightness(.32) contrast(1.2) blur(1.5px)}
   .pg-glow{position:absolute;left:-10px;right:-10px;top:-6px;height:100%;background:radial-gradient(60% 55% at 50% 40%,rgba(255,210,31,.35),transparent 70%);pointer-events:none}
   .pg-cone{position:absolute;left:50%;top:-20px;width:240px;margin-left:-120px;height:110%;background:linear-gradient(rgba(255,236,170,.28),rgba(255,236,170,0));clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);pointer-events:none}
@@ -553,7 +629,7 @@ export function initCollection(g) {
   G = g;
   const h = host(); if (!h) return;
   h.parentElement.addEventListener('click', e => { if (!PG) { const t = e.target.closest('[data-k]'); if (t) act(t.dataset.k); return; }
-    const t = e.target.closest('[data-k],[data-pi],[data-pf],[data-pv],[data-pe]'); if (!t) return; if (t.dataset.k) return act(t.dataset.k); pageAct(t); });
+    const t = e.target.closest('[data-k],[data-pi],[data-pf],[data-pv],[data-pe],[data-set],[data-vm],[data-cx]'); if (!t) return; if (t.dataset.k) return act(t.dataset.k); isNew() ? viewAct(t) : pageAct(t); });
   addEventListener('lr:show', e => { if (e.detail === 'coll') { PG = null; paint(); if (G.rewardsLoad) G.rewardsLoad(paint); } });
   G.refreshCollection = () => { if(G.cur()==='coll')paint(); };
   addEventListener('lr:acct', () => paint());
