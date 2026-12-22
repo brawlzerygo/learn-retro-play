@@ -3,9 +3,9 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=859&b=1797890633';
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=859&b=1797890633';
-const openArt = () => import('./art-picker.js?v=859&b=1797890633').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=870';
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=870';
+const openArt = () => import('./art-picker.js?v=870').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -218,6 +218,41 @@ function kindRow(k, D) {
 }
 
 /* ---------- the screen (the mock-up's colBase + colHub) ---------- */
+function collectionHome(D,{cards,count,packs,wallet,cover,wrappers}){
+  const stall='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 3h16l2 6a3.33 3.33 0 0 1-6.67 0 3.33 3.33 0 0 1-6.66 0A3.33 3.33 0 0 1 2 9zM4 12v9h16v-9M9 21v-6h6v6"/></svg>';
+  const tile=(key,title,icon,art,sub,face)=>`<button data-k="${key}" class="dest" style="--image:url(${esc(new URL("assets/art/"+face+".webp",document.baseURI).href)})">
+    <span class="tileart"></span><span class="cxArt" aria-hidden="true">${art}</span>
+    <span class="linktext">${icon}<span>${title}<small>${esc(sub)}</small></span></span>
+  </button>`;
+  const board=D.B.preview||'assets/scenes/prev-rewind-s.jpg';
+  // Menu illustrations, independent of the user's equipped title and badge progress.
+  const sample=['lv100','lv400','lv150'].map(id=>`<span>${pin({id,r:D.I.rar(id),ic:D.I.icon(id)},100,true)}</span>`).join('');
+  const title=plaque(esc(D.I.name('lv400')||'Duel King'),'m',{lit:1});
+  const hub=`<div class="cxHome colx">
+    <header class="tbHold"></header>${self.lrBar({title:'Collection',back:'data-k="back"',key:'tickets'})}
+    <div class="cxTop"><button data-k="owned" class="cxHero">
+      <span class="cxFan" aria-hidden="true">${cards.map(({scan})=>`<span><img src="img/${scan}.webp" alt=""></span>`).join('')}</span>
+      <span class="cxCopy"><span class="cxCount">${cIc('rewind')} ${count.toLocaleString('en-US')} ${count===1?'CARD':'CARDS'}</span>
+      <b>All cards</b></span><span class="cta cxBrowse">Browse cards ${cIc('next')}</span>
+    </button><div class="cxLinks">
+      ${tile('directory','Binders',cIc('book'),cover,'Organize cards',38033121)}
+      ${tile('packs','Packs',cIc('box'),wrappers,packs?packs+' unopened':'Browse packs',70095154)}
+      ${tile('shop','Market',stall,'','Use tickets',32362575)}
+      ${window.lrFriends?.tradeOpen?tile('trade','Trade',cIc('swap'),'<img src="img/5556668.webp" alt="">','Trade with friends',32362575):''}
+    </div></div>
+    <h2>${cIc('rewind')} More to collect</h2>
+    <div class="cxMore">
+      ${tile('sleeves','Sleeves',cIc('cards'),[...new Set([D.sl||'blue-eyes','dark-magician','red-eyes','blue-eyes'])].slice(0,3).map(id=>`<img src="${esc(sleeveUrl(id))}" alt="">`).join(''),'Card backs',74677422)}
+      ${tile('boards','Boards',cIc('grid'),`<img src="${esc(board)}" alt="">`,'Choose a table',44508094)}
+      ${tile('titles','Titles',lu('tag'),PGDEFS+'<div class="pg-o">'+title+'</div>','Player titles',72989439)}
+      ${tile('badges','Badges',lu('award'),sample,D.n+' earned',71413901)}
+      ${tile('rewards','Rewards',lu('trophy'),'','Level '+(Number(D.me.level)||1),44508094)}
+    </div>
+    <div class="cxEnd"><span>${D.items} items earned</span><button data-k="challenges">${lu('calendar')} Challenges · Soon</button></div>
+  </div>`;
+  return hub;
+}
+
 function paint() {
   const h = host(); if (!h || !G.cur || G.cur() !== 'coll') return; styles();
   document.querySelector('#s-coll .colpd')?.remove();
@@ -228,6 +263,13 @@ function paint() {
     h.innerHTML=window.lrPrints.collectionRoom(m,KINDS.map(([key,name,icon])=>({
       key,name:key==='binders'?'Cards':name,icon:icK(icon),stats:kindRow(key,D)
     })),cIc('back'));
+    return;
+  }
+  if(window.lrCards?.showcase){
+    const showcase=window.lrCards.showcase();
+    h.innerHTML=collectionHome(D,showcase);
+    showcase.decorate(h);
+    h.scrollTop=sc;
     return;
   }
   const chKey = m ? `<div style="position:absolute;${P(16, 68, 358)};display:flex;gap:10px"><div class="k o sm" data-k="challenges" style="flex:1;justify-content:center;height:46px">${lu('calendar')}Challenges · Soon</div><div class="chip" style="height:46px">${lu('clock')}COMING SOON</div></div>`
@@ -272,13 +314,14 @@ const SHP = { shield: 'polygon(50% 0,100% 13%,100% 56%,50% 100%,0 56%,0 13%)', h
 const SHR = { c: 'circle', r: 'shield', e: 'hex', l: 'oct', m: 'star' };
 const ENAM = ['#c9382e', '#1f6f9e', '#2f8f44', '#d9771f', '#5a3d8a', '#2fa58f', '#3a6fa8', '#7a3fc0', '#a01f3a', '#b8302a', '#2f6f5a', '#1d3f7a'];
 const enam = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ENAM[h % ENAM.length]; };
-function pin(it, sz = 120) {
+function pin(it, sz = 120, preview = false) {
+  const locked=!preview&&!it.own;
   const r = it.r, sh = SHR[r] || 'circle', cp = sh === 'circle' ? 'border-radius:50%' : `clip-path:${SHP[sh]}`, inset = sh === 'star' ? Math.round(sz * .16) : Math.round(sz * .09), en = enam(it.id);
-  return `<div class="pg-pn${it.own ? '' : ' lk'}" style="position:absolute;left:50%;top:0;width:${sz}px;height:${sz}px;margin-left:-${sz / 2}px"><div style="position:absolute;left:0;top:0;width:${sz}px;height:${sz}px">
+  return `<div class="pg-pn${locked ? ' lk' : ''}" style="position:absolute;left:50%;top:0;width:${sz}px;height:${sz}px;margin-left:-${sz / 2}px"><div style="position:absolute;left:0;top:0;width:${sz}px;height:${sz}px">
     <div class="rim" style="inset:0;${cp};background:${metG(r, 135)}"></div>
     <div class="rim" style="inset:${Math.round(inset * .45)}px;${cp};background:${MET[r][3]}"></div>
     <div class="en" style="inset:${inset}px;${cp};background:radial-gradient(circle at 40% 30%,${en}ee,${en} 45%,#0d0806 140%);color:${MET[r][0]}">${it.ic || ''}</div>
-    <div class="gl" style="inset:${inset}px;${cp}"></div></div></div>${it.own ? '' : lockEl(Math.round(sz * .34), sz / 2 - sz * .17, sz * .62)}`;
+    <div class="gl" style="inset:${inset}px;${cp}"></div></div></div>${!locked ? '' : lockEl(Math.round(sz * .34), sz / 2 - sz * .17, sz * .62)}`;
 }
 const drawBadge = it => `<div style="position:absolute;inset:0">${pin(it, 124)}${it.eq ? '<div class="pg-eq" style="left:50%;top:122px;transform:translateX(-50%)">ON PROFILE</div>' : ''}</div>`;
 // rewards today are the rank trophies (Player 1 to Hall of Fame); gauntlet medallions and plaques join when those features exist
@@ -495,7 +538,8 @@ function soonInfo(k) {
 }
 function act(k) {
   G.S && G.S.play && G.S.play('click');
-  if (k === 'binders' && window.lrCards) return window.lrCards.open(paint);
+  if(k==='trade')return window.lrFriends?.tradeOpen?.();
+  if(window.lrCards&&['owned','directory','packs','shop','binders'].includes(k))return window.lrCards.open(k);
   if (k === 'back') return G.show('title');
   if (window.lrPrints && ['binders','cardpacks','cardtrade'].includes(k)) return window.lrPrints.open(k==='cardpacks'?'packs':k==='cardtrade'?'trade':'shelf',paint);
   if (artLab && k === 'binders') return openArt();
@@ -513,6 +557,7 @@ export function initCollection(g) {
   addEventListener('lr:show', e => { if (e.detail === 'coll') { PG = null; paint(); if (G.rewardsLoad) G.rewardsLoad(paint); } });
   G.refreshCollection = () => { if(G.cur()==='coll')paint(); };
   addEventListener('lr:acct', () => paint());
+  addEventListener('lr:collectionChanged', () => { if(!PG)paint(); });
   addEventListener('resize', () => { if (G.cur && G.cur() === 'coll') paint(); });
   if (/[?&]coll\b/.test(location.search)) setTimeout(() => { G.show('coll'); const k = (location.search.match(/[?&]coll=(\w+)/) || [])[1]; if (window.lrPrints && k==='binders') window.lrPrints.open(new URLSearchParams(location.search).get('tab') || 'shelf',paint); else if (artLab && k === 'binders') openArt(); else if (k && PSPEC[k]) setTimeout(() => openPage(k), 400); }, 1800);   // testing: open the screen straight away
 }

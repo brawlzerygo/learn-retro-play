@@ -1,7 +1,7 @@
 import {artScan,choices,rankCount} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=859&b=1797890633'
-import {ranks,canonical,maxRank} from './prints/pool.js?v=859&b=1797890633'
-import {hand} from './prints/finish.js?v=859&b=1797890633'
+import {artDialog} from './art-dialog.js?v=870'
+import {ranks,canonical,maxRank} from './prints/pool.js?v=870'
+import {hand} from './prints/finish.js?v=870'
 
 export function finishFilter(root,rank,change){
    return marketFilter(root,'finish','Filter by rarity',[-1,0,1,2,3,4].map(i=>[i,ranks[i]||'All rarities']),rank,change)
@@ -22,11 +22,12 @@ export function marketFilter(root,key,title,options,rank,change){
    list.append(el)
    return el
  })
- let cursor,watch
+ let cursor,watch,row,slid=0
  function select(i){
    rank=i
    rows.forEach((el,n)=>el.setAttribute('aria-selected',values[n]===i))
-   trigger.firstChild.textContent=options[values.indexOf(i)][1]
+   const o=options[values.indexOf(i)]
+   trigger.firstChild.textContent='short' in root.dataset&&o[2]||o[1]
  }
  function point(n){
    cursor=Math.min(rows.length-1,Math.max(n,0))
@@ -39,6 +40,7 @@ export function marketFilter(root,key,title,options,rank,change){
  function close(){
    if(!watch)return false
    watch.abort();watch=null
+   if(row){row.classList.remove('held');row.style.removeProperty('--x');row.scrollLeft=slid;row=null}
    trigger.setAttribute('aria-expanded','false')
    trigger.removeAttribute('aria-activedescendant')
    list.inert=true
@@ -47,6 +49,10 @@ export function marketFilter(root,key,title,options,rank,change){
  function open(){
    if(watch)return
    watch=new AbortController()
+   // Phones: a filter row that scrolls sideways would cut its own list off, so hold it still and let the list out.
+   row=root.closest('.lcPick')
+   if(row){slid=row.scrollLeft;row.style.setProperty('--x',-slid+'px');row.classList.add('held')
+     const r=root.getBoundingClientRect(),box=row.getBoundingClientRect();list.classList.toggle('right',r.left-box.left>box.width/2)}
    list.inert=false
    trigger.setAttribute('aria-expanded','true')
    trigger.focus({preventScroll:true});point(values.indexOf(rank))
@@ -72,7 +78,7 @@ const deckKey=d=>d?.key?.startsWith('my:')?d.key.slice(3):d?.id
 export function finishes(s,d){
  return {...s.wear,...s.byDeck?.[deckKey(d)]}
 }
-import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=859&b=1797890633'
+import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=870'
 
 function occurrences(d,id){
  const zones=[]
@@ -222,7 +228,7 @@ function unlockDialog({scan,id,title,s,index,total,confirm}){
    for(const b of dialog.querySelectorAll('[data-offer]'))b.setAttribute('aria-pressed',+b.dataset.offer===r)
    const balance=s.tickets-cost(r),full=count(r)>=3
    const slot=total>1?'copy '+(index+1):'this card'
-   status.textContent=checking?'Equip '+ranks[r]+' on '+slot+'? You’ll have '+balance.toLocaleString('en-US')+' tickets left.':
+   status.textContent=checking?'Equip '+ranks[r]+' on '+slot+'? You’ll have '+balance.toLocaleString('en-US')+' tickets left.'+((balance<s.bound?.tickets||s.bound?.first&&s.bound.tickets)?' Account only.':''):
     full?'You already own a full playset.':balance<0?(-balance).toLocaleString('en-US')+' more tickets needed.':
     'Owned ×'+count(r)+' · '+balance.toLocaleString('en-US')+' tickets after unlocking'
    pay.disabled=full||balance<0
