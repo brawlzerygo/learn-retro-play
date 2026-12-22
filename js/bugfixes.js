@@ -5,6 +5,14 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["Legendary cards"],"group":"Collection","bug":"Legendary borders could appear in a single color.","fix":"Rainbow borders appear on original and alternate artwork, including in duels."},
+      {"cards":["Packs"],"group":"Collection","bug":"If you left Packs before pressing a button on the last card, the same pack opened again.","fix":"A pack you finished stays finished, and one you left part way picks up at the same card.","dc":"The same pack no longer opens again after you leave Packs"},
+      {"cards":["My reports"],"group":"Menus","bug":"Some answered reports said Fixed in NaN.","fix":"They show the version it was fixed in.","dc":"My reports shows the right version for fixed bugs"},
+      {"cards":["Hand Destruction","Lumina, Lightsworn Summoner","Black Whirlwind","Metamorphosis"],"group":"Rules check","bug":"The Rules check said the reason was unclear.","fix":"It names the real reason, like too few cards in hand or no Fusion Monster of the right Level.","dc":"The Rules check explains Hand Destruction, Lumina, Black Whirlwind and Metamorphosis"},
+      {"cards":["Attacking on turn 1"],"group":"Rules check","bug":"It said attacks only happen in the Battle Phase.","fix":"It says the player who goes first can't attack that turn.","dc":"The Rules check says why you can't attack on the first turn"},
+      {"cards":["Blizzard Dragon"],"group":"Decks","bug":"It was in the Perfect Circle card pool, but it wasn't out in North America yet.","fix":"It's no longer in that pool. A saved deck with it needs a swap before you can play it.","dc":"Blizzard Dragon is out of the Perfect Circle card pool"},
+  ] },
   { v: 198, date: 'Dec 22, 2026', items: [
       {"cards":["Cyber Valley"],"group":"The CPU","bug":"The computer wouldn't attack Cyber Valley, even with stronger monsters.","fix":"It attacks it now, after any monster it can destroy.","dc":"The CPU attacks Cyber Valley now"},
       {"cards":["Duel board"],"group":"Phone layouts","bug":"On small phones the board was a narrow strip with black on both sides.","fix":"The board is bigger and fills the width.","dc":"The board is bigger on small phones"},

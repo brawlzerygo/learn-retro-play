@@ -825,7 +825,7 @@ function apply(g, m) {
     case 'PAY_LPCOST': { const p = seatOf(g, m.player); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} paid ${m.amount} LP.`); ev(g, { type: 'damage', p, n: m.amount, battle: false }); break; }
     case 'RECOVER': { const p = seatOf(g, m.player); fx(g, { k: 'recover', p, n: m.amount }); g.p[p].lp += m.amount; log(g, `${PN(g, p)} gained ${m.amount} LP.`); break; }
     case 'LPUPDATE': { const p = seatOf(g, m.player); g.p[p].lp = m.lp; break; }
-    case 'WIN': { g.winner = m.player === 2 ? -1 : seatOf(g, m.player); const lp0 = g.p[0].lp <= 0, lp1 = g.p[1].lp <= 0;
+    case 'WIN': { g.winner = m.player === 2 ? -1 : seatOf(g, m.player); g.wr = m.reason; const lp0 = g.p[0].lp <= 0, lp1 = g.p[1].lp <= 0;
       g.why = lp0 && lp1 ? 'Both players hit 0 LP' : lp0 || lp1 ? `${PN(g, lp0 ? 0 : 1)} hit 0 LP` : g.winner >= 0 ? `${PN(g, 1 - g.winner)} lost` : 'Draw';
       /* a draw where both players can't draw (both Decks run out on one effect, Card Destruction) has no loser to name: it crashed here
        in a random Goat duel, 2026-12-02 (game-engine) */
@@ -1534,8 +1534,9 @@ E.why = function (g, p, u, opts = {}) {
       return R; }
     if (a === 'atk') {
       if (!myTurn) { add('not_your_turn'); return R; }
+      // the first turn comes before the phase: it has no Battle Phase, so "only in the Battle Phase" sent a player looking for one (R-2255, a Practice board on turn 1)
+      if (g.turnNo === 1 && (!g.cfg.board || g.cfg.start && g.cfg.start.turn === 1)) { add('first_turn_attack'); return R; }
       if (g.phase !== 'battle') { add('wrong_phase', null, { phase: g.phase, need: 'battle' }); return R; }
-      if (g.turnNo === 1 && !g.cfg.board) { add('first_turn_attack'); return R; }
       if (redirect) add('servant_cost', source(redirect));
       for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv });
       if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
@@ -1689,6 +1690,24 @@ E.why = function (g, p, u, opts = {}) {
     if (/(?:move|advance) the turn count forward|advance the turn count/i.test(txt)) { const TC = /^(?:Swords of Revealing Light|Lightforce Sword|Final Countdown|Deck Devastation Virus)$/;
       const out = g.p.some(Q => [...Q.m, ...Q.st, Q.fz, ...(Q.hand || []), ...(Q.gy || []), ...(Q.ban || [])].some(x => x && TC.test((D(x) || {}).n || '')));
       if (!out) { add('turn_count', null, { cards: E.format && E.format() === 'edison' ? 'Swords of Revealing Light, Lightforce Sword, Final Countdown or Deck Devastation Virus' : 'Swords of Revealing Light, Lightforce Sword or Final Countdown' }); return R; } }
+    /* "Each player sends 2 cards from their hand to the GY" (Hand Destruction): both players need that many cards in hand, this card not counted; say
+       both counts (players' reports R-2102, R-2127, R-2242, 2026-12-20 to 12-22: the opponent held 1 card and the check said 'unclear') */
+    { const em = txt.match(/each player (?:sends|discards) (\d+) cards? from (?:their|his\/her|his or her) hand/i);
+      if (em) { const need = +em[1], mine = P.hand.filter(x => x.u !== c.u).length, theirs = g.p[1 - p].hand.length; if (mine < need || theirs < need) { add('hands_each', null, { need, mine, theirs }); return R; } } }
+    /* a monster's once per turn effect that targets a Level N or lower "Name" monster in your Graveyard (Lumina, Lightsworn Summoner): one must be there
+       before you activate, even if the cost would discard one (Edison ruling; a player's report R-2238, 2026-12-22). Guards in tests/why.mjs. */
+    { const lm = c.zone === 'm' && txt.match(/once per turn: You can [^.;]*target 1 Level (\d+) or lower "([^"]+)" monster in your (?:GY|Graveyard)/i);
+      if (lm && !gyMon.some(x => x.lv > 0 && x.lv <= +lm[1] && String(x.n || '').includes(lm[2]))) { add('gy_named', null, { lv: +lm[1], name: lm[2], cost: /discard 1/i.test(lm[0]) }); return R; } }
+    /* a face-up Spell or Trap that only answers a Summon (Black Whirlwind): a monster Summoned before it was face-up doesn't count (a player's report
+       R-2244, 2026-12-22: Blackwing Summoned first, Whirlwind activated after). Cards with a second effect you activate are left out. */
+    { const wm = (c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set' && txt.replace(/^\W+/, '').match(/^(?:when|if|each time) ([^:.;,]*\bsummoned\b[^:.;,]*)[:,]/i);
+      if (wm && !/you can (?:send|remove|tribute)/i.test(txt)) { const am = txt.match(/add 1 "([^"]+)" monster from your Deck to your hand,?\s+with less ATK/i); // R-2090: face-up in time, but no Blackwing with less ATK left in the Deck
+        add('summon_first', null, { when: wm[1].replace(/\(s\)/g, '').trim(), less: am ? am[1] : null }); return R; } }
+    /* Metamorphosis: no monster to Tribute, or no Fusion Monster with the same Level as one of them; name both sides' Levels (a player's report R-2253,
+       2026-12-22: a Level 4 monster and Fusion Monsters of Levels 1, 5, 7 and 9). Guard in tests/why.mjs. */
+    if (/Fusion Monster from your (?:Extra|Fusion) Deck with the same Level as the Tributed monster/i.test(txt)) { const uniq = a => [...new Set(a)].sort((x, y) => x - y);
+      const mine = uniq(P.m.map((x, i) => x ? lvNow(g, { controller: p, location: 4, sequence: i }, x) : 0).filter(Boolean)), fus = uniq((P.extra || []).map(x => D(x) || {}).filter(x => x.k === 'fusion' && x.lv).map(x => x.lv));
+      if (!mine.some(l => fus.includes(l))) { add('same_level', null, { mine, fus }); return R; } }
     { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }
     if (d.n === 'O - Oversoul' && !gyMon.some(x => x.k === 'normal' && /^Elemental HERO /i.test(x.n))) {
       add('oversoul_normal'); return R;
@@ -1736,6 +1755,9 @@ E.why = function (g, p, u, opts = {}) {
       const fails = cand.map(why);
       // A failed probe doesn't establish that a face-up opponent monster has the wrong type.
       if (d.n === 'Brain Control' && fails.some(f => f?.why === 'wrong_kind')) return R;
+      // every effect that targets starts with "When this card is destroyed...": it waits for that, whatever is on the field (Colossal Fighter, R-2255)
+      const tgs = txt.split(/\.\s+|\n/).filter(x => /\b(?:target|select)\b/i.test(x));
+      if (c.zone === 'm' && tgs.length && tgs.every(x => /^\W*(?:when|if) this card (?:is|destroys|inflicts)\b/i.test(x))) { add('waits_event', null, { q: tgs[0].replace(/:.*$/s, '').replace(/^\W+/, '').trim() + '.' }); return R; }
       if (!cand.length || fails.every(Boolean)) { const prot = fails.find(f => f && f.why === 'protected'); if (prot) add('cant_target', prot.by, { target: prot.n, targetU: prot.u }); add('no_targets', null, { candidates: fails.filter(Boolean), kind: wantMon ? 'monster' : wantST ? 'spelltrap' : 'card' }); return R; } }
     if (c.zone === 'm' && /when this card is (?:normal |flip |special )?summoned|when this card is sent|when this card destroys/i.test(txt)) { add('wrong_timing'); return R; }
     return R; };

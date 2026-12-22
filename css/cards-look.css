@@ -528,3 +528,17 @@ html.sk #stage:not(.m)[data-scr=cards]:has(#lrCards[data-look=market]) #skFoot{d
 
 /* signed in: the header's name and level, as on every other screen */
 #stage #lrCards#lrCards .lcNav .k.ak .anm small.xvhdl{font:700 10px 'Space Mono',monospace;letter-spacing:.04em;margin-top:1px;white-space:nowrap}
+
+/* Collection and Market reuse the pack pager without covering card rows. */
+#stage #lrCards#lrCards .listPages:not(.bottom){margin:4px 0 12px}
+#stage #lrCards#lrCards .legacyBar{display:grid;gap:8px}
+#stage #lrCards#lrCards .legacyBar>b{color:#ffcd87;font-size:18px}
+#stage.m #lrCards#lrCards .legacyBar>b{font-size:14px}
+#stage #lrCards#lrCards .legacyBar .lcKey{padding:0 15px;height:36px}
+#stage #lrCards#lrCards .legacyBar .marketCount{color:#e7cfb4}
+#stage.m[data-scr=cards]:has(#lrCards .lc-inspector:not([hidden])) #mTabs{visibility:hidden}
+/* a starburst sticker with rounded points (Zack, 2026-12-22) */
+#stage #lrCards#lrCards .chibiTag{position:absolute;z-index:2;top:8px;right:8px;width:92px;height:92px;display:grid;place-items:center;box-sizing:border-box;padding:0 14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg stroke-linejoin='round'%3E%3Cpolygon points='50.0,7.0 57.9,15.4 68.7,11.3 72.1,22.2 83.6,23.2 82.0,34.6 91.9,40.4 85.5,50.0 91.9,59.6 82.0,65.4 83.6,76.8 72.1,77.8 68.7,88.7 57.9,84.6 50.0,93.0 42.1,84.6 31.3,88.7 27.9,77.8 16.4,76.8 18.0,65.4 8.1,59.6 14.5,50.0 8.1,40.4 18.0,34.6 16.4,23.2 27.9,22.2 31.3,11.3 42.1,15.4' fill='%23fff3df' stroke='%23fff3df' stroke-width='11'/%3E%3Cpolygon points='50.0,7.0 57.9,15.4 68.7,11.3 72.1,22.2 83.6,23.2 82.0,34.6 91.9,40.4 85.5,50.0 91.9,59.6 82.0,65.4 83.6,76.8 72.1,77.8 68.7,88.7 57.9,84.6 50.0,93.0 42.1,84.6 31.3,88.7 27.9,77.8 16.4,76.8 18.0,65.4 8.1,59.6 14.5,50.0 8.1,40.4 18.0,34.6 16.4,23.2 27.9,22.2 31.3,11.3 42.1,15.4' fill='%23ffba48' stroke='%23ffba48' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;color:#271308;font:bold 18px/1 'Space Grotesk',sans-serif;text-align:center;transform:rotate(10deg);pointer-events:none}
+#stage.m #lrCards#lrCards .chibiTag{font-size:12px;top:5px;right:auto;left:5px;width:62px;height:62px;padding:0 8px;transform:rotate(-10deg)}
+#stage.m[data-scr=cards] #lrCards:has(.lc-inspector:not([hidden])){bottom:0}
+#stage.m[data-scr=cards] #lrCards .lc-inspector .lc-panel{box-sizing:border-box;padding-bottom:var(--sab,0px)}

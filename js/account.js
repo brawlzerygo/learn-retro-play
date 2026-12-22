@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=896&b=1797967701';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=896&b=1797967701';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=904';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=904';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -23,7 +23,7 @@ const MYREP = !/[?&]norep\b/.test(location.search);   // ?norep tries the live s
 const API = TEST ? 'http://localhost:8802' : /^preview-play\.learnretro\.com$/.test(location.hostname) ? 'https://preview-accounts.learnretro.com' : 'https://accounts.learnretro.com';
 // the saved data that follows the account; volume and mute stay with the device
 const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3', 'lrplay:pfp'];   // lrplay:pfp: the profile picture's card id (1.89 hotfix)
-const LOCAL_ONLY_SET = ['vol', 'muted', 'handSize'];   // per device: a phone's hand size isn't a computer's
+const LOCAL_ONLY_SET = ['master', 'masterV', 'vol', 'muted', 'handSize'];   // per device: a phone's hand size isn't a computer's
 const REDIR = 'lrplay:acct-redirect', ST = 'lrplay:acct', BACKUP = 'lrplay:acct-local', ASKED = 'lrplay:acct-asked';
 const OWNED = 'lrplay:owned', OWN_BACKUP = 'lrplay:acct-owned';   // owned items (1.95): their own row on the account, and this browser's copy from before sign-in
 
@@ -759,7 +759,8 @@ const RP = { list: null, unread: 0, busy: null, kind: 'all', sel: null };
 const RPST = { rec: 'Received', look: 'Looking into it', fix: 'Fixed', nb: 'Not a bug', info: 'Need more info', plan: 'Planned', have: 'Already in the game', wont: 'Won\'t do' };
 const RPCODE = { looking: 'look', fixed: 'fix', 'not-bug': 'nb', 'need-info': 'info', planned: 'plan', exists: 'have', 'wont-do': 'wont' };   // exists: a fix or feature the game already has (game-design spec, Dec 4)
 const rpCls = r => RPCODE[r.answer] || 'rec';
-const rpVer = v => v ? (v / 100).toFixed(2) : '';
+// 198 is 1.98 and 865 is hotfix v865; answers from before the numbers were settled hold the words themselves ("Hotfix v842", "v846", "1.92")
+const rpVer = v => { const t = String(v ?? '').trim(), h = /v?(\d{3})$/i.exec(t); return !t ? '' : /^\d+\.\d+$/.test(t) ? t : !h ? t : +h[1] >= 700 ? 'Hotfix v' + h[1] : (h[1] / 100).toFixed(2); };
 const rpChip = r => { const c = rpCls(r); return `<span class="mrst s-${c}">${c === 'fix' && r.fixedV ? 'Fixed in ' + rpVer(r.fixedV) : RPST[c]}</span>`; };
 const rpDate = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
 const rpPid = () => { try { return localStorage.getItem('lrplay:pid'); } catch (e) { return null; } };

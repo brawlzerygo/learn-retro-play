@@ -1,7 +1,7 @@
 import {artScan,choices,rankCount} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=896&b=1797967701'
-import {ranks,canonical,maxRank} from './prints/pool.js?v=896&b=1797967701'
-import {hand} from './prints/finish.js?v=896&b=1797967701'
+import {artDialog} from './art-dialog.js?v=904'
+import {ranks,canonical,offerRank} from './prints/pool.js?v=904'
+import {hand} from './prints/finish.js?v=904'
 
 export function finishFilter(root,rank,change){
    return marketFilter(root,'finish','Filter by rarity',[-1,0,1,2,3,4].map(i=>[i,ranks[i]||'All rarities']),rank,change)
@@ -78,7 +78,7 @@ const deckKey=d=>d?.key?.startsWith('my:')?d.key.slice(3):d?.id
 export function finishes(s,d){
  return {...s.wear,...s.byDeck?.[deckKey(d)]}
 }
-import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=896&b=1797967701'
+import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=904'
 
 function occurrences(d,id){
  const zones=[]
@@ -211,7 +211,7 @@ function unlockDialog({scan,id,title,s,index,total,confirm}){
  const dialog=document.createElement('dialog')
  dialog.id='deckUnlock'
  dialog.setAttribute('aria-labelledby','unlockCardName')
- const available=Array.from({length:maxRank(id)},(_,i)=>i+1)
+ const available=Array.from({length:offerRank(id)},(_,i)=>i+1)
  const count=r=>s.owned[id+'.'+r]||0
  let r=available.find(i=>count(i)===0)||available.find(i=>count(i)<3)||1
  let checking=false,saving=false
