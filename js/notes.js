@@ -152,6 +152,8 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   { v: 198.1, date: 'Dec 23, 2026', noPop: true, items: [
+    { t: 'Any card can be bought as Legendary, in Market and the Deck Builder. Blackwing, Gladiator Beast, Lightsworn, Six Samurai, HERO and the other main archetypes can also be pulled as Legendary from packs.', noshot: 'More rarities on screens players know.' },
+    { t: 'Gauntlet: the money you earn during a run is now called Credits, with its own icon, so it is not mixed up with your tickets for Packs and Market. Amounts and prices are the same.', noshot: 'A new name and icon on screens players know.' },
     { t: 'Trade in cards right after you open a pack. Tap Trade in, pick the cards you don\'t want, and the tickets are yours.', shot: '1981/pack-trade' },
     { t: 'Protect a card in My cards, and it can\'t be traded in or traded away by mistake.', shot: '1981/protect-card' },
     { t: 'Deck look: the buttons now say Highest rarities for this deck and for all my decks.', noshot: 'new words on the same buttons' },
