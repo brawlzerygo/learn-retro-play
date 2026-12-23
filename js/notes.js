@@ -152,6 +152,16 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   { v: 198.1, date: 'Dec 22, 2026', noPop: true, items: [
+    { t: 'Friends has its own page: see who is online, challenge them, watch their duels, chat and trade from one place.', shot: '1981/friends' },
+    { t: 'Ranks, Profile, Online, Practice, Random & Jank, Draft and Sealed have a new look, and so do the pop-ups.', shot: '1981/new-look' },
+    { t: 'Drafting shows more at once: each card with its full text, a Level chart and every card you picked.', shot: '1981/draft-picks' },
+    { t: 'My cards (was All cards) has tabs for your spares and alternate art, and each card shows which of your decks and binders it is in.', shot: '1981/my-cards' },
+    { t: 'Market opens on your own decks and shows each card at its next rarity up, with the price. Browse still has every card, most played first.', shot: '1981/market' },
+    { t: 'Every card can now be bought in Epic in Market, alternate art too.', shot: '1981/market-epic' },
+    { t: 'Deck look shows every sleeve and board you own on one screen.', shot: '1981/deck-look3' },
+    { t: 'New deck lets you pick a format and a banlist first, Standard or No banlist.', shot: '1981/new-deck' },
+    { t: 'On phones, your whole deck fits on one screen: the Main Deck with your Extra or Side Deck under it. Deck look is in the row at the bottom, and Test hand is in the Deck menu, under Practice.', shot: '1981/deck-fit', has: 'phone' },
+    { t: 'See any board on your whole phone screen before you pick it: in Boards, tap the picture, then swipe to the next one.', shot: '1981/board-full', has: 'phone' },
     { t: 'Trading on phones shows both offers in full, all nine cards at once. Packs, Sleeves, Titles and Market fit on the screen with no sideways scrolling.', shot: '1981/trade-phone', has: 'phone' },
     { t: 'On phones, New deck is now a tab on every Deck Builder page, and your deck has its tools in one row at the bottom: Test hand, Stats, Share, Undo and Guide.', shot: '1981/deck-tabs', has: 'phone' },
     { t: 'The Deck Builder is easier to get around: tabs on your deck, one bar for its tools, and a New deck button.', shot: '1981/deck-bar2' },
