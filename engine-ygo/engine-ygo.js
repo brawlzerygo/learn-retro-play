@@ -1004,8 +1004,12 @@ function surface(g, m) {
       return ask(g, p, 'yesno', s && !/^Choose/.test(s) ? `${c ? E.name(c) : 'Card'}: ${s}?` : `Activate ${c ? E.name(c) : 'the card'}'s effect?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }], 1, 1, c ? { trigU: c.u } : {}); }
     case 'SELECT_YESNO': { add('y', { type: RT.SELECT_YESNO, yes: true }); add('n', { type: RT.SELECT_YESNO, yes: false }); const s = desc(0, m.description) || desc(Number(BigInt(m.description) >> 20n), m.description);
       // the core's own questions (system strings): a replay asks string 30 (found by a rulings check, 2026-12-01)
-      const sys = { 30: "Your opponent's monsters changed. Attack again? (No ends this monster's attack for the turn.)", 31: 'Attack directly?' }[Number(m.description)];
-      return ask(g, p, 'yesno', sys || s || 'Yes or no?', [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }]); }
+      // 90: Geartown and the like took the last Tribute away. It read only "Yes or no?", so two players pressed No, were asked for a Tribute and
+      // cancelled the Summon (players' reports R-2318 and R-2319, 2026-12-23). Every question the core or a script asks by number needs words here
+      const q = Number(m.description), sc = q === 90 && g.summoning ? findU(g, g.summoning) : null;
+      const sys = { 30: "Your opponent's monsters changed. Attack again? (No ends this monster's attack for the turn.)", 31: 'Attack directly?', 32: 'Take another Battle Phase?',
+        90: `${/^set:/.test((g.history[g.history.length - 1] || [])[0] || '') ? 'Set' : 'Summon'} ${sc ? E.name(sc) : 'this monster'} without a Tribute?`, 94: "Use this card's effect now?", 98: "Use a card's effect to replace the cost?" }[q];
+      return ask(g, p, 'yesno', sys || s || 'Yes or no?', [{ key: 'y', label: q === 90 ? 'Yes, no Tribute' : 'Yes' }, { key: 'n', label: q === 90 ? 'No, choose a Tribute' : 'No' }]); }
     case 'SELECT_OPTION': { const out = m.options.map((o, i) => { add('c' + i, { type: RT.SELECT_OPTION, index: i }); return { key: 'c' + i, label: desc(0, o) || `Option ${i + 1}` }; });
       // which summon a Normal Summon or Set uses (YGOPro asks "Option 1" = the regular one, or an extra one like Swap Frog's or Brain
       // Research Lab's): the extra one goes first, as the rulings say, so the regular one stays open for any monster (2026-12-01)
@@ -1206,7 +1210,7 @@ E.act = function (g, keys, pz) {
      controller, and YGOPro's CHAINING message names only the controller (a player's report R-1359, 2026-12-08: "You activated Royal
      Oppression" each time the computer paid 800 LP to use the player's own copy) */
   { const a = /^a:(\d+):/.exec(keys[0] || ''); g.lastAct = a ? { p: pr.p, u: +a[1] } : pr.type === 'yesno' && keys[0] === 'y' && pr.trigU ? { p: pr.p, u: pr.trigU } : null; }   // a trigger answered yes: the player asked activates it (R-1920: a stolen monster's trigger)
-  g.history.push(keys); g.pzs.push(pz || null); g.pz = pz || null; g.pzUsed = false; g.summoning = pr.type === 'idle' && /^(ns|set):/.test(keys[0] || '');
+  g.history.push(keys); g.pzs.push(pz || null); g.pz = pz || null; g.pzUsed = false; g.summoning = pr.type === 'idle' ? +((/^(?:ns|set):(\d+)/.exec(keys[0] || '') || [])[1] || 0) : 0;
   const sel = g.sel; let resp;
   if (sel && sel.steps && g.steps) {
     const i = /^s\d+$/.test(keys[0] || '') ? +keys[0].slice(1) : -1; if (!pr.opts.some(o => o.key === keys[0])) bad(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
@@ -1783,6 +1787,11 @@ E.why = function (g, p, u, opts = {}) {
     return [{ code: 'none_there', n: { ...w, q: d.sub === 'Equip' ? hpQuote(txt, /\bequip(?:ped)? (?:only )?(?:this card )?(?:only )?to\b/i) : PLACE[w.at] ? hpQuote(txt, PLACE[w.at]) : hpQuote(txt, /\b(?:target|select|destroy all|you control|opponent controls)\b/i), ...(d.sub === 'Equip' ? { equip: true } : {}) } }]; };
   for (const a of need) { const R = forAct(a);
     if (!R.length && a === 'act' && d.n === 'Miracle Fusion') R.push({code:'miracle_materials'});
+    /* a face-up card whose only effect to activate starts "When this card is destroyed / is Normal or Special Summoned": it waits for that. Geartown
+       and Green Gadget said the reason was unclear (players' reports R-2318 and R-2319, 2026-12-23). Guard in tests/why.mjs */
+    if (!R.length && a === 'act' && ['m', 'st', 'fz'].includes(c.zone) && c.pos !== 'set') {
+      const can = String(d.tx || '').split(/\.\s+|\n/).filter(x => /\byou can\b|\bactivate\b/i.test(x)), on = /^\W*(?:when|if) this (?:face-up )?card (?:on the field )?(?:is|was|leaves|destroys|inflicts)\b/i;
+      if (can.length && can.every(x => on.test(x))) R.push({ code: 'waits_event', n: { q: can[0].replace(/:.*$/s, '').trim() + '.', working: c.zone !== 'm' && String(d.tx || '').search(on) > 0 || c.zone === 'fz' } }); }
     if (!R.length && a === 'act') R.push(...unfound());
     res.acts.push(R.length ? { act: a, ok: false, why: R } : { act: a, ok: false, why: [{ code: 'unknown' }] }); }
   if (opts.record) { (g.told = g.told || []).push({ turn: g.turnNo, phase: g.phase, u, n: res.n, acts: res.acts.filter(x => !x.ok).map(x => ({ act: x.act, why: x.why.map(w => ({ code: w.code, by: w.by ? w.by.n : undefined, n: w.n })) })) }); if (g.told.length > 50) g.told.shift(); }

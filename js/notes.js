@@ -152,6 +152,7 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   { v: 198.1, date: 'Dec 23, 2026', noPop: true, items: [
+    { t: 'Online duels now have full replays, for both players. Tap Watch replay when the duel ends. See your opponent\'s hand and Set cards, read every move, and save the whole duel as a file or a text log. In a best of three, replays open when the match is over.', shot: '1981/online-replay' },
     { t: 'Any card can be bought as Legendary, in Market and the Deck Builder. Blackwing, Gladiator Beast, Lightsworn, Six Samurai, HERO and the other main archetypes can also be pulled as Legendary from packs.', noshot: 'More rarities on screens players know.' },
     { t: 'Gauntlet: the money you earn during a run is now called Credits, with its own icon, so it is not mixed up with your tickets for Packs and Market. Amounts and prices are the same.', noshot: 'A new name and icon on screens players know.' },
     { t: 'Trade in cards right after you open a pack. Tap Trade in, pick the cards you don\'t want, and the tickets are yours.', shot: '1981/pack-trade' },

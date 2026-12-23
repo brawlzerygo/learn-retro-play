@@ -5,7 +5,9 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
-  { v: 198.1, date: 'Dec 22, 2026', items: [
+  { v: 198.1, date: 'Dec 23, 2026', items: [
+      {"cards":["Ring of Destruction"],"group":"The CPU","bug":"When the CPU was about to lose, it could use Ring of Destruction on its own monster and lose right away.","fix":"The CPU no longer makes a play that loses the duel on the spot when it has another choice.","dc":"The CPU no longer uses Ring of Destruction to beat itself"},
+      {"cards":["Geartown","Ancient Gear Engineer"],"group":"Duels","bug":"With Geartown on the field, Summoning a Level 5 or 6 Ancient Gear monster asked only \"Yes or no?\". Pressing No asked for a Tribute.","fix":"It now asks if you want to Summon it without a Tribute. The rules check also explains Geartown.","dc":"Geartown: the game clearly asks if you want to Summon without a Tribute"},
       {"cards":["Online matches"],"group":"Online","bug":"If the game closed by accident during an online duel, opening it again quickly, or on a weak connection, could leave you out of the duel, and you lost.","fix":"It keeps trying to put you back for as long as the duel waits for you, in the same tab or a new one.","dc":"Online matches: if the game closes by accident, opening it again puts you back in the duel"},
       {"cards":["Online matches"],"group":"Online","bug":"With one online duel open in two tabs, the tabs kept taking it from each other.","fix":"The duel stays in the tab you are looking at.","dc":"Online matches: two tabs no longer fight over one duel"},
       {"cards":["The Gauntlet"],"group":"Duels","bug":"A draw took a life, and counted as a lost game in a best of three.","fix":"You duel again. No life is lost, and your power-ups and curses stay on.","dc":"The Gauntlet: a draw no longer takes a life, you duel again"},
