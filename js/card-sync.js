@@ -2,7 +2,8 @@
 // invalidates the local revision, including writes queued behind it.
 export function cardSync(request,uid,cache,notify,opened=s=>s){
   let queue=Promise.resolve(),owner=null,rev=null;
-  function run(body){
+  // keep: what to do with the answer in place of saving it on this device
+  function run(body,keep=cache){
     const user=uid();
     const task=queue.then(async()=>{
       if(!user||uid()!==user)throw Error('Account changed');
@@ -17,7 +18,7 @@ export function cardSync(request,uid,cache,notify,opened=s=>s){
         owner=user;rev=r.rev;
         if(r.earned?.tickets||r.earned?.choices)notify(r.earned,r.state);
       }while(r.earned?.more);
-      if(body.action!=='layout')cache(r.state);
+      if(body.action!=='layout')keep(r.state);
       return r.state;
     });
     queue=task.catch(()=>{rev=null});

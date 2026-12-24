@@ -302,6 +302,7 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 .cxHome .cxArt img{height:100%;border-radius:5%;box-shadow:0 4px 15px #0008}
 .cxHome .cxBook{height:91%;aspect-ratio:.8;transform:rotate(10deg);border-radius:5%;background:linear-gradient(90deg,#0006,#fff4 6%,#0008 10%,#fff3 13%,transparent 25%),var(--cover);box-shadow:inset 0 0 0 1.5cqh #ffc87977,0 2cqh #e5c49c,0 4cqh #4e2414,0 5px 13px #000b;overflow:hidden;padding:5cqh 5cqh 4cqh 12cqh}
 .cxHome .cxBook img{width:100%;height:75%;object-fit:cover;object-position:center 27%;border:1cqh solid #ffd596;display:block}
+.cxBook.pale b{color:#20150e;text-shadow:none}
 .cxBook b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10cqh;text-align:center;padding-top:3cqh}
 #s-coll .cxHome .cardsFoil{height:94%;top:3%;width:auto;aspect-ratio:26/42;left:50%;transform:translateX(-78%) rotate(-11deg)}
 #s-coll .cxHome .cardsFoil+.cardsFoil{transform:translateX(-20%) rotate(12deg)}

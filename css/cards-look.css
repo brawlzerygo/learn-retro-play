@@ -596,3 +596,99 @@ html.sk #stage:not(.m)[data-scr=cards] #skFoot{display:block}
 #stage #lrCards#lrCards .tiS .listPages:not(.bottom){display:none}
 #stage#stage #lrCards#lrCards .mc.mcS.tiS main{padding-top:8px}
 #stage#stage #lrCards#lrCards .mc.mcS.tiS .listPages.bottom{padding-bottom:18px}
+
+/* Edit binder, New binder (Zack, 2026-12-24; mock-up mockups/binders/mock.js): a page of its own. Any card art, 24 colors */
+#stage #lrCards#lrCards .bookCover.pale b{color:#20150e;text-shadow:0 0 6px #fff8,0 1px 0 #fff6}
+#stage #lrCards#lrCards .editing>:not(header,.bdPage,output){display:none}
+#stage #lrCards#lrCards .bdPage.bdPage{position:relative;flex:1;min-height:0;width:auto;max-height:none;margin:0;padding:22px 40px 36px;align-self:stretch;display:grid;grid-template:220px 570px/470px 1350px;gap:18px 20px;align-content:start;overflow:visible;background:none;border-radius:0;box-shadow:none;outline:0;color:#fff1dc;font-family:'Space Grotesk',sans-serif}
+#stage #lrCards#lrCards .bdPage *{box-sizing:border-box}
+#stage #lrCards#lrCards .bdPage [hidden]{display:none!important}
+#stage #lrCards#lrCards .bdPn{min-width:0;min-height:0;background:#1a130f;border:2px solid #6a4838;border-radius:14px;padding:18px 24px}
+#stage #lrCards#lrCards .bdPage .bdLeft{grid-row:1/3;display:flex;flex-direction:column;gap:18px;padding:30px}
+#stage #lrCards#lrCards .bdPage .sample{container-type:normal;width:auto;flex:none}
+#stage #lrCards#lrCards .bdLeft .sample .bookCover{--cw:346px;margin:0 auto 6px}
+#stage #lrCards#lrCards .bdPage :is(.bdDyes,.bdGrid,.bdTabs,.bdPager) button,#stage #lrCards#lrCards .bdDel{appearance:none;border:0;background:none;box-shadow:none;color:inherit;font-family:inherit;padding:0;margin:0;min-height:0;min-width:0}
+#stage #lrCards#lrCards .bdPage svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#stage #lrCards#lrCards .bdPage .lcLab{display:flex;gap:14px;font-size:13px;letter-spacing:.14em;color:#ff9a5a;text-shadow:none}
+#stage #lrCards#lrCards .bdPage .lcLab u{text-decoration:none;letter-spacing:0;text-transform:none;color:#c9b59b}
+#stage #lrCards#lrCards .bdPage form{margin:0}
+#stage #lrCards#lrCards .bdName{display:block;margin:0;border:2px solid #5a3f2d;border-radius:10px;background:#0f0a07;padding:8px 15px 7px;cursor:text}
+#stage #lrCards#lrCards .bdName:focus-within{border-color:#ff974e}
+#stage #lrCards#lrCards .bdName small{display:block;font:700 12px 'Space Mono',monospace;color:#c9b59b}
+#stage #lrCards#lrCards .bdName input{display:block;width:100%;height:28px;min-height:0;margin:0;padding:0;border:0;outline:0;border-radius:0;background:none;box-shadow:none;color:#fff1dc;font:600 20px 'Space Grotesk',sans-serif}
+#stage #lrCards#lrCards .bdName input::placeholder{color:#a8967f;opacity:1}
+#stage #lrCards#lrCards .bdKeys{display:grid;grid-template-columns:1fr 1.6fr;gap:12px}
+#stage #lrCards#lrCards .bdKeys button{width:auto;padding:0 10px}
+#stage #lrCards#lrCards .bdPage .bdDel{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:44px;color:#ffa48c;font-size:16px;font-weight:600}
+#stage #lrCards#lrCards .bdDyes{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;margin-top:12px}
+#stage #lrCards#lrCards .bdDyes button{display:block}
+#stage #lrCards#lrCards .bdDyes s{display:grid;place-items:center;height:44px;border-radius:7px 10px 10px 7px;text-decoration:none;background:linear-gradient(90deg,#0006 0 9%,#fff3 9% 11%,transparent 11%),var(--c);box-shadow:inset 0 0 0 1px #fff3;color:#fff}
+#stage #lrCards#lrCards .bdDyes s svg{stroke-width:3.4;filter:drop-shadow(0 1px 2px #000)}
+#stage #lrCards#lrCards :is(.bdDyes,.bdGrid) [aria-pressed=false] s svg{display:none}
+#stage #lrCards#lrCards :is(.bdDyes,.bdGrid) em{display:block;font-style:normal;font-weight:500;line-height:1.2;color:#e8d8c2;overflow:hidden;text-overflow:ellipsis}
+#stage #lrCards#lrCards .bdDyes em{margin-top:5px;font-size:13px;text-align:center;white-space:nowrap}
+#stage #lrCards#lrCards .bdDyes [aria-pressed=true] s{box-shadow:0 0 0 2px #1a130f,0 0 0 5px #ff974e}
+#stage #lrCards#lrCards .bdDyes [aria-pressed=true] em{color:#ffb98a;font-weight:700}
+#stage #lrCards#lrCards .bdTools{display:flex;gap:12px;margin:12px 0 16px}
+#stage #lrCards#lrCards .bdTools .lcSearch input{width:0;margin:0;font-weight:500;font-size:18px}
+#stage #lrCards#lrCards .bdShow{width:230px}
+#stage #lrCards#lrCards .bdShow::before{content:"Show";position:absolute;z-index:1;left:16px;top:8px;font:700 12px/1.2 'Space Mono',monospace;color:#c9b59b;pointer-events:none}
+#stage #lrCards#lrCards .bdPage .bdShow.bdShow>button{padding-top:18px;background:#0f0906e0;font-size:17px;color:#fff1dc}
+#stage #lrCards#lrCards .bdShow .marketOptions{max-height:300px}
+#stage #lrCards#lrCards .bdPager{display:flex;align-items:center;gap:12px;font:700 15px 'Space Mono',monospace}
+#stage #lrCards#lrCards .bdPager b{min-width:84px;text-align:center}
+#stage #lrCards#lrCards .bdPage .bdPager button{width:54px;height:54px;border-radius:9px;background:#2e2019;box-shadow:inset 0 0 0 1.5px #5a3f2d;display:grid;place-items:center}
+#stage #lrCards#lrCards .bdPager button:disabled{opacity:.4}
+#stage #lrCards#lrCards .bdPager button:last-child svg{rotate:180deg}
+#stage #lrCards#lrCards .bdGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px}
+#stage #lrCards#lrCards .bdGrid>p{grid-column:1/-1;margin:30px 0;text-align:center;font-size:18px;color:#c9b59b}
+#stage #lrCards#lrCards .bdPage .bdGrid button{position:relative;display:block;text-align:left}
+#stage #lrCards#lrCards .bdGrid i{display:block;aspect-ratio:1/1.35;border-radius:8px;box-shadow:0 0 0 1.5px #5a3f2d;background:#0f0a07 50% 30%/cover no-repeat}
+#stage #lrCards#lrCards .bdGrid i.whole{background-position:50% 38%;background-size:auto 194%}
+#stage #lrCards#lrCards .bdGrid em{margin-top:6px;height:34px;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#stage #lrCards#lrCards .bdGrid s{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:50%;background:#e8561c;color:#fff;display:grid;place-items:center;text-decoration:none}
+#stage #lrCards#lrCards .bdGrid [aria-pressed=false] s{display:none}
+#stage #lrCards#lrCards .bdGrid s svg{width:17px;height:17px;stroke-width:3}
+#stage #lrCards#lrCards .bdGrid [aria-pressed=true] i{box-shadow:0 0 0 3px #ff974e}
+#stage #lrCards#lrCards .bdPage :is(.bdDyes,.bdGrid,.bdTabs,.bdPager) button:focus-visible,#stage #lrCards#lrCards .bdDel:focus-visible{outline:3px solid #ffb21f;outline-offset:2px;border-radius:8px}
+@media(hover:hover){#stage #lrCards#lrCards .bdGrid button:hover i{box-shadow:0 0 0 2px #ffab70}#stage #lrCards#lrCards .bdDyes button:hover s{box-shadow:inset 0 0 0 2px #ffab70}#stage #lrCards#lrCards .bdGrid [aria-pressed=true]:hover i{box-shadow:0 0 0 3px #ff974e}#stage #lrCards#lrCards .bdDyes [aria-pressed=true]:hover s{box-shadow:0 0 0 2px #1a130f,0 0 0 5px #ff974e}}
+#stage #lrCards#lrCards .bdAsk{position:absolute;inset:0;z-index:12;display:grid;place-items:center;padding:16px;background:#0a0503cc}
+#stage #lrCards#lrCards .bdAsk>div{width:min(100%,520px);padding:24px;border:2px solid #6a4838;border-radius:14px;background:#1a130f}
+#stage #lrCards#lrCards .bdAsk h2{margin:0;font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+#stage #lrCards#lrCards .bdAsk p{margin:10px 0 20px;font-size:17px;line-height:1.4;color:#e8d8c2}
+#stage.m #lrCards#lrCards .bdPage.bdPage{display:flex;flex-direction:column;gap:0;width:auto;margin:0;padding:8px 16px 14px}
+#stage.m #lrCards#lrCards .bdPn{padding:12px}
+#stage.m #lrCards#lrCards .bdTop{flex:none;height:170px;display:flex;gap:14px}
+#stage.m #lrCards#lrCards .bdTop .sample .bookCover{--cw:104px;margin:0}
+#stage.m #lrCards#lrCards .bdTop>div:last-child{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+#stage.m #lrCards#lrCards .bdName input{font-size:18px}
+#stage.m #lrCards#lrCards .bdPage .bdDel{justify-content:flex-start;height:46px}
+#stage.m #lrCards#lrCards .bdTabs{flex:none;display:flex;gap:5px;margin:10px 0 -2px 8px;position:relative;z-index:1}
+#stage.m #lrCards#lrCards .bdPage .bdTabs button{height:46px;padding:0 20px;border:2px solid #4a3329;border-bottom:0;border-radius:11px 11px 0 0;background:#1a130f;color:#c9b59b;font-weight:600;font-size:16px}
+#stage.m #lrCards#lrCards .bdPage .bdTabs [aria-selected=true]{height:48px;border-color:#6a4838;color:#fff6e6;box-shadow:inset 0 3px #ff6a26}
+#stage.m #lrCards#lrCards .bdPage .bdTabs [aria-selected=false]{align-self:flex-start;height:46px;border-bottom:2px solid #6a4838}
+#stage.m #lrCards#lrCards .bdBody{flex:1;min-height:0;display:flex}
+#stage.m #lrCards#lrCards .bdBody>div{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:9px}
+#stage.m #lrCards#lrCards .bdTools{margin:0;gap:8px}
+#stage.m #lrCards#lrCards .bdTools .lcSearch{flex:1 1 0;padding:0 12px}
+#stage.m #lrCards#lrCards .bdTools .lcSearch input{font-size:16px}
+#stage.m #lrCards#lrCards .bdPage .bdShow{width:116px}
+#stage.m #lrCards#lrCards .bdShow::before{left:12px;top:6px;font-size:11px}
+#stage.m #lrCards#lrCards .bdPage .bdShow.bdShow>button{height:46px;min-height:46px;padding:16px 10px 0 12px;font-size:15px}
+#stage.m #lrCards#lrCards .bdPage .bdShow .marketOptions{left:auto;right:0;width:200px;max-height:240px}
+#stage.m #lrCards#lrCards .bdPage .lcLab{font-size:11px}
+#stage.m #lrCards#lrCards :is(.bdGrid,.bdDyes){flex:1;min-height:0;margin:0;padding:6px;overflow:auto;overscroll-behavior:contain;align-content:start;grid-auto-rows:max-content;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage.m #lrCards#lrCards .bdGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#stage.m #lrCards#lrCards .bdGrid i{aspect-ratio:1/.86}
+#stage.m #lrCards#lrCards .bdGrid i.whole{background-position:50% 38.6%;background-size:131.6% auto}
+#stage.m #lrCards#lrCards .bdGrid em{display:block;height:auto;margin-top:4px;font-size:12px;white-space:nowrap}
+#stage.m #lrCards#lrCards .bdDyes{grid-template-columns:repeat(4,1fr);gap:9px 10px}
+#stage.m #lrCards#lrCards .bdDyes em{margin-top:4px;font-size:12px}
+#stage.m #lrCards#lrCards .bdPage>.bdKeys{flex:none;margin-top:14px}
+#stage.m #lrCards#lrCards .bdKeys button{height:46px}
+#stage #lrCards#lrCards .bdPage .bdShow>button{width:100%;outline:0}
+#stage #lrCards#lrCards .bdPage .bdShow>button:focus-visible{box-shadow:0 0 0 2px #ff934d}
+#stage.m #lrCards#lrCards .bdPage .bdShow{flex:0 0 116px;min-width:0}
+/* squarer screens (tablets, or a phone with its keyboard up): the page scrolls, Cancel and Save stay in view */
+@media(min-aspect-ratio:3/5){#stage.m #lrCards#lrCards .bdPage.bdPage{overflow:auto;scrollbar-width:none}#stage.m #lrCards#lrCards .bdBody{flex:0 0 340px}#stage.m #lrCards#lrCards .bdPage>.bdKeys{position:sticky;bottom:-14px;z-index:2;margin:0 -16px -14px;padding:10px 16px 14px;background:#1a130f;border-top:2px solid #6a4838}}
+#stage #lrCards#lrCards#lrCards .editing>header .tbar :is(.tbTix,.tbTix *){visibility:visible!important}

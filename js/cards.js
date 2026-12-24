@@ -1,21 +1,21 @@
 import {isChibi} from './art-catalog.js'
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {unlockAll} from './founder.js?v=1016&b=1798101801';
-import {artDialog} from './art-dialog.js?v=1016&b=1798101801'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=1016&b=1798101801';
-import {cardSync} from './card-sync.js?v=1016&b=1798101801';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=1016&b=1798101801';
-import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=1016&b=1798101801';
-import {packTrade,lock} from './pack-trade.js?v=1016&b=1798101801';
-import {giveUp,own,ownedCopy,equip as wearSleeve} from './owned.js?v=1016&b=1798101801';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=1016&b=1798101801';
-import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=1016&b=1798101801';
-import {myCards} from './my-cards.js?v=1016&b=1798101801';
-import {library,reconcile,palette} from './prints/shelf.js?v=1016&b=1798101801';
-import {album} from './prints/album.js?v=1016&b=1798101801';
-import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=1016&b=1798101801';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=1016&b=1798101801';
-import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=1016&b=1798101801';
+import {unlockAll} from './founder.js?v=1020';
+import {artDialog} from './art-dialog.js?v=1020'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=1020';
+import {cardSync} from './card-sync.js?v=1020';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=1020';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=1020';
+import {packTrade,lock} from './pack-trade.js?v=1020';
+import {giveUp,own,ownedCopy,equip as wearSleeve} from './owned.js?v=1020';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=1020';
+import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=1020';
+import {myCards} from './my-cards.js?v=1020';
+import {library,reconcile,palette,paleDye} from './prints/shelf.js?v=1020';
+import {album} from './prints/album.js?v=1020';
+import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=1020';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=1020';
+import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=1020';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -29,10 +29,12 @@ const read=()=>opened(JSON.parse(localStorage.getItem(ownerKey())||'null'))||ini
 // (a player's report, 2026-12-22: the same pack opened again and again).
 function keepPlace(s){
   if(!s.pending)return;
+  if(JSON.stringify(s.pending)===putAway){s.revealStep=6;return}   // already put away here: never a sealed pack again
   const had=read();
   if((had.revealStep??-1)>(s.revealStep??-1)&&JSON.stringify(had.pending)===JSON.stringify(s.pending))s.revealStep=had.revealStep;
 }
 const pulledOf=o=>(o.pending||[]).filter(x=>!x.t).map(x=>x.k).concat(o.pendingArt?.scan&&!o.pendingArt.t?[o.pendingArt.scan+'.1']:[]).filter(Boolean);
+let putAway='';   // the pulls of the last pack put away on this device
 const endPack=o=>{for(const k of ['pendingQuantity','pendingArt','pendingPack','pending','revealStep'])delete o[k]};
 const cache=s=>{
   keepPlace(s);
@@ -167,7 +169,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=1016&b=1798101801';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=1020';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -447,7 +449,7 @@ export function install(G){
       });
       const wrappers=boosters.slice(0,2).map(b=>'<span class="cardsFoil" style="--edge:'+b.col+';background-image:url('+G.esc(new URL(G.artSrc(b.art,true),document.baseURI).href)+')"></span>').join('');
       const v=s.volumes?.[s.volume]||s.volumes?.[0];
-      const cover='<span class="cxBook" style="--cover:'+(palette[Number(v?.color)]||palette[0])+'"><img src="img/t/'+(Number(v?.art)||89631139)+'.webp" alt=""><b>'+G.esc(v?.name||'My collection')+'</b></span>';
+      const cover='<span class="cxBook'+(paleDye(Number(v?.color))?' pale':'')+'" style="--cover:'+(palette[Number(v?.color)]||palette[0])+'"><img src="img/t/'+(Number(v?.art)||89631139)+'.webp" alt=""><b>'+G.esc(v?.name||'My collection')+'</b></span>';
       pool ||= catalog(window.FORMATS,[]);
       const kinds=new Set(Object.keys(s.owned).filter(k=>s.owned[k]>0).map(k=>artBase(k.split('.')[0]))).size;
       return {cards,count,kinds,total:pool.size,cover,wrappers,wallet:ticketChip(s.tickets),packs:totalPacks(s),
@@ -505,9 +507,49 @@ function open(G,screen,entry){
       s=fresh;snapshot=JSON.stringify(s);
       setupBooks();return true;
     }catch{
-      if(active())window.lrCards.failed();
+      await recover();
       return false;
     }finally{page.inert=false;saving=false}
+  }
+  // One dropped request used to throw the player out to Collection (a player's report, 2026-12-24). Load the saved collection again and stay
+  // here. The server counts every change once, so what did go through shows, and what didn't can be pressed again.
+  async function recover(){
+    if(!active())return;
+    try{
+      let fresh=await sync({action:'sync'});
+      if(fresh.pending&&JSON.stringify(fresh.pending)===putAway)fresh=await sync({action:'collect'});
+      if(!active())return;
+      s=fresh;snapshot=JSON.stringify(s);setupBooks();
+      review=confirm=checkout=false;batch=null;PT.reset();
+      setTimeout(()=>{if(active()){draw();G.toast('Connection problem. Your collection was reloaded.')}});
+    }catch{if(active())window.lrCards.failed()}
+  }
+  // Putting an opened pack away changes nothing but what is on screen, so it never waits for the server.
+  function collect(done){
+    const was=putAway=JSON.stringify(s.pending);
+    if(!commit(o=>{endPack(o);o.volumes=s.volumes},true))return false;
+    const mark=snapshot;
+    const keep=state=>{
+      if(key!==ownerKey()||JSON.stringify(read())!==mark)return;   // changed since: the next answer brings it up to date
+      cache(state);
+      if(active()&&snapshot===mark){s=state;snapshot=JSON.stringify(s)}
+    };
+    (async()=>{
+      for(let i=0;i<6;i++){
+        try{
+          if(i){
+            await new Promise(done=>setTimeout(done,500*i));
+            if(key!==ownerKey())return;
+            const now=await sync({action:'sync'},()=>{});
+            if(JSON.stringify(now.pending)!==was){if(putAway===was)putAway='';return done()}   // it had landed, only the answer was lost
+          }
+          await sync({action:'collect'},keep);
+          if(putAway===was)putAway='';   // confirmed: the next pack may hold the same five
+          return done();
+        }catch{}
+      }
+    })();
+    return true;
   }
   function commit(fn,local=false){
     try{
@@ -913,8 +955,20 @@ function open(G,screen,entry){
     if(mcWeb())page.querySelector('.mc-pn2').inert=true;
     editor.tabIndex=-1;editor.focus({preventScroll:true});
   };
+  // Edit binder is a page of its own: it takes the whole screen under the top bar
+  editor.page=title=>{
+    if(!editor.open)editor.showModal();
+    const inner=page.querySelector('.lc-inner'),header=inner.querySelector('header');
+    editor.bar=header.innerHTML;editor.classList.add('bdPage');inner.classList.add('editing');inner.append(editor);
+    header.innerHTML=self.lrBar({title,back:'data-do="back"',home:'data-do="home"',key:'tickets'});self.lrBarSync?.();
+    editor.focus({preventScroll:true});
+  };
   editor.close=()=>{
     editor.open=false;editor.remove();
+    if(editor.classList.contains('bdPage')){
+      editor.classList.remove('bdPage');page.querySelector('.lc-inner').classList.remove('editing');
+      page.querySelector('.lc-inner>header').innerHTML=editor.bar;self.lrBarSync?.();
+    }
     if(inspector){inspector.hidden=false;page.querySelector('.lc-inner').inert=true;inspector.querySelector('.lc-close').focus({preventScroll:true})}
     page.querySelector('main').hidden=false;
     if(mcWeb()){page.querySelector('.mc-pn2').inert=false;MC.side()}
@@ -936,7 +990,8 @@ function open(G,screen,entry){
       tab=t==='shelf'?'directory':t;
       detail=null;confirm=false;draw()
     }
-    shelf=library({state:s,info,esc,modal:editor,persist,current,go,compact:true,phone:G.MOBILE,field,
+    shelf=library({state:s,info,esc,modal:editor,persist,current,go,compact:true,phone:G.MOBILE,field,filter:marketFilter,
+      arts:{all:()=>[...pool.keys()].filter(id=>id<501000000||id>501000003),alt:()=>artPool.map(a=>a.scan)},   // four cards have no picture
       art:(id,small)=>({src:esc(new URL(cropSrc(G,id,small),document.baseURI).href),whole:!cropSrc(G,id,small).includes('assets/art/')}),
       open:k=>{book.locate(k);go('binder')}});
     reconcile(s);
@@ -1182,7 +1237,8 @@ function open(G,screen,entry){
     const lib=e.target.closest('[data-lib]');
     if(lib&&active()){shelf.handle(lib,detail);return}
     const b=e.target.closest('[data-do],[data-tb=packs]');if(!b||!active())return;   // the bar's Packs key opens this screen's own Packs
-    const [a,v]=(b.dataset.do||'packs').split(':');
+    let [a,v]=(b.dataset.do||'packs').split(':');
+    if(!b.dataset.do&&tab==='packs'&&s.pending&&(s.pendingQuantity||(s.revealStep??-1)>=5))a='again';   // on the results it puts the pack away, like Back to packs
     if(PT.fresh&&b.closest('.lcActs,.lcDone'))return;
     G.S.play('click');
     if(a==='pickPulls'&&s.pending)return PT.start();
@@ -1414,12 +1470,15 @@ function open(G,screen,entry){
     if(a==='finish'){if(s.pending)commit(o=>{o.revealStep=6;return true},true)}
     if(a==='collect'||a==='again'||a==='another'){
       const opened=s.pendingPack??0,pulled=pulledOf(s);
-      if(!await transact({action:'collect'},o=>{
-        endPack(o);
-        o.volumes=s.volumes;
-
-      }))return;
-      {const probe=structuredClone(read()),n=wearPulls(probe,pulled);if(n&&commit(o=>{wearPulls(o,pulled)}))G.toast(n+(n===1?' better pull':' better pulls')+' put in your decks.')}
+      const wear=()=>{
+        if(key!==ownerKey())return;
+        const o=read(),same=JSON.stringify(o)===snapshot,n=wearPulls(o,pulled);
+        if(!n)return;
+        if(active()&&same&&!saving)commit(o=>{wearPulls(o,pulled)});else store(o);
+        G.toast(n+(n===1?' better pull':' better pulls')+' put in your decks.');
+      };
+      if(online()){if(!collect(wear))return}
+      else{if(!commit(o=>{endPack(o);o.volumes=s.volumes}))return;wear()}
       detail=selectedArt=null;confirm=false;pack=null;packScroll=0;
       lead=opened;redeeming=checkout=false;PT.reset();
       if(a==='collect')browseOwned();
