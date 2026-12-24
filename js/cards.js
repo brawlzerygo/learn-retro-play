@@ -1,21 +1,21 @@
 import {isChibi} from './art-catalog.js'
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {unlockAll} from './founder.js?v=981&b=1798077094';
-import {artDialog} from './art-dialog.js?v=981&b=1798077094'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=981&b=1798077094';
-import {cardSync} from './card-sync.js?v=981&b=1798077094';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=981&b=1798077094';
-import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=981&b=1798077094';
-import {packTrade,lock} from './pack-trade.js?v=981&b=1798077094';
-import {giveUp,own,ownedCopy,equip as wearSleeve} from './owned.js?v=981&b=1798077094';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=981&b=1798077094';
-import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=981&b=1798077094';
-import {myCards} from './my-cards.js?v=981&b=1798077094';
-import {library,reconcile,palette} from './prints/shelf.js?v=981&b=1798077094';
-import {album} from './prints/album.js?v=981&b=1798077094';
-import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=981&b=1798077094';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=981&b=1798077094';
-import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=981&b=1798077094';
+import {unlockAll} from './founder.js?v=988';
+import {artDialog} from './art-dialog.js?v=988'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=988';
+import {cardSync} from './card-sync.js?v=988';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=988';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=988';
+import {packTrade,lock} from './pack-trade.js?v=988';
+import {giveUp,own,ownedCopy,equip as wearSleeve} from './owned.js?v=988';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=988';
+import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=988';
+import {myCards} from './my-cards.js?v=988';
+import {library,reconcile,palette} from './prints/shelf.js?v=988';
+import {album} from './prints/album.js?v=988';
+import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=988';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=988';
+import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=988';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -167,7 +167,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=981&b=1798077094';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=988';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -342,12 +342,12 @@ export function install(G){
       }
     }),
     // Deck look: how many copies could go up, and putting them on. undo() puts back only what this changed.
-    deckUps(decks){try{const s=read();return decks.reduce((n,d)=>n+deckBest(s,d).up,0)}catch{return 0}},
-    deckBest(decks){
+    deckUps(decks,noAlt){try{const s=read();return decks.reduce((n,d)=>n+deckBest(s,d,noAlt).up,0)}catch{return 0}},
+    deckBest(decks,noAlt){
       try{
         const s=read(),owner=ownerKey(),was=[];let n=0,count=0;
         for(const d of decks){
-          const {next,up}=deckBest(s,d);if(!up)continue;
+          const {next,up}=deckBest(s,d,noAlt);if(!up)continue;
           n+=up;count++;s.byDeck??={};const prefs=s.byDeck[d.id]??={};
           for(const [id,ranks] of Object.entries(next)){was.push([d.id,id,structuredClone(prefs[id])]);prefs[id]=ranks}
         }
