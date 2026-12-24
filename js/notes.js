@@ -163,6 +163,8 @@ export const NOTES = [
     { t: 'Four new packs: Tengu Icons, REDU Icons, HAT Icons and Xyz Rising. 18 cards from the new formats can be Mythic.', shot: '199/packs-v2' },
     { t: 'Home has a new layout. Duel online goes straight to the Online page, and Rematch starts a new duel with your last computer matchup.', shot: '199/home-v2' },
     { t: 'Quick Play on Home and Quick match on the Online page have a new look: pick your deck, then duel the computer or a random player online. Quick Play remembers your last choices.', shot: '199/quick-v2' },
+    { t: 'Attack goes straight in when your opponent has only one monster. With two or more, you still pick the target.', noshot: 'one tap fewer in a duel, nothing new on the screen' },
+    { t: 'Titles and Badges are now two pages in your Collection. All lists every one, and the ones you have not earned are gray with a lock.', shot: '199/titles-badges', has: 'web' },
     { t: 'All-Stars Draft and Sealed for every format: Perfect Circle, Tengu, REDU and HAT join Goat and Edison.', shot: '199/all-stars', has: 'web' },
     { t: 'Every button in the game has the same look again.', noshot: 'the same buttons, one style, on every screen' },
     { t: 'Buy several packs of a set at once in the pack shop.', shot: '199/buy-packs-v2' },

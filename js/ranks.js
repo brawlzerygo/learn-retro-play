@@ -1,11 +1,11 @@
-import {ddKey,bindRanks,dismissRanks} from './rankSelect.js?v=1000&b=1798090063';
-import {pz,ic,face,cap,box,bar,tabs as tabBar,seg} from './panes.js?v=1000&b=1798090063';
+import {ddKey,bindRanks,dismissRanks} from './rankSelect.js?v=1009';
+import {pz,ic,face,cap,box,bar,tabs as tabBar,seg} from './panes.js?v=1009';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=1000&b=1798090063';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=1009';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -15,9 +15,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=1000&b=1798090063';
-import { metaInit, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=1000&b=1798090063';
-import { PC_ON, NEW_FORMATS, fmtName } from './formats.js?v=1000&b=1798090063';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=1009';
+import { metaInit, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=1009';
+import { PC_ON, NEW_FORMATS, fmtName } from './formats.js?v=1009';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -460,6 +460,7 @@ async function reloadBoard(host) {
 }
 /* a redraw on the same screen (a tab, This week / All time, a board chip, dark mode) keeps the scroll spot; a new screen starts at the top
    (Zack, 2026-12-08: "clicking between challenges next badges recent xp kicks back to the top of the screen, needs to stay in same spot") */
+(self.lrTabs = self.lrTabs || {}).ranks = { get: () => [RK.pane, RK.tab, RWF], set: x => { [RK.pane, RK.tab, RWF] = x; }, first: () => ['', '', 'all'] };
 let lastPane = '';
 const wiredRanks=new WeakSet();
 function draw(host) {
@@ -696,7 +697,7 @@ export function initRanks(g) {
   // the format whose leaderboard is on screen ('' on Total, Online and the modes): a player card opened from it shows that format (js/player.js)
   G.boardFmt = () => RK.pane !== 'lb' ? '' : (/^(?:online_)?(goat|pc|edison|tengu|redu|hat)$/.exec(RK.board) || ['', ''])[1];
   metaInit(g);
-  addEventListener('lr:show', e => { if (e.detail === 'ranks') { if (RK.pane !== 'decks') RK.pane = ''; if (RK.pane === 'decks') metaOpen(() => { if (RK.pane === 'decks') draw(document.querySelector('#rkPz')); }); renderRanks(); } });
+  addEventListener('lr:show', e => { if (e.detail === 'ranks') { if (RK.pane === 'decks') metaOpen(() => { if (RK.pane === 'decks') draw(document.querySelector('#rkPz')); }); renderRanks(); } });
   setTimeout(() => joinGuest(), 4000);
   // the phone home's top bar (game-design, 2026-12-10; play/mockups/topnav option C): name, level, XP into the level, picture
   self.lrMe = () => { const sg = signedIn(), L = loadL(), total = RK.me ? RK.me.total : sg ? (srvNow() || 0) : (L.total || 0), lv = xpLevel(total), p = myPfp();
