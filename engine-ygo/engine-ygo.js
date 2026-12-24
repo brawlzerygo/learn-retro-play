@@ -1931,6 +1931,11 @@ E.why = function (g, p, u, opts = {}) {
        waits for that, whatever could be targeted now (a player's report R-2386, 2026-12-24, REDU) */
     if (c.zone === 'm') { const can = txt.split(/\.\s+|\n/).filter(x => /\byou can\b/i.test(x)), ans = /^\W*(?:once per turn, )?(?:during either player's turn, )?(?:once per turn, )?when\b[^:]*\b(?:is targeted|activates?|is activated|declares? an attack)\b[^:]*:/i;
       if (can.length && can.every(x => ans.test(x))) { add('waits_event', null, { q: can[0].replace(/:.*$/s, '').replace(/^\W+/, '').trim() + '.' }); return R; } }
+    /* a Spell or Trap that only answers something (a Summon, a draw...), while the game waits for your move: it waits for that, whatever is on the field
+       (a player's report R-2408, 2026-12-24: Trap of the Imperial Tomb called every card 'not the right kind'). One that answers a Summon and isn't
+       allowed in the Damage Step says so: Red-Eyes Zombie Dragon had just Summoned the Zombie there. Guard in tests/why.mjs */
+    if ((k === 'spell' || k === 'trap') && Z.length && Z.every(z => z.code !== 1002 && z.code !== 0) && pr && pr.type === 'idle' && whenPart(txt)) {
+      const q = whenPart(txt); add('waits_event', null, { q, ...(k === 'trap' && d.sub !== 'Counter' && /Summoned/i.test(q) && !/EFFECT_FLAG_DAMAGE_STEP|EFFECT_FLAG_DAMAGE_CAL/.test(scriptReader('c' + ((ydata(+d.id) || [])[0] && !scriptReader('c' + d.id + '.lua') ? ydata(+d.id)[0] : d.id) + '.lua') || 'EFFECT_FLAG_DAMAGE_STEP') ? { ds: true } : {}) }); return R; }
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
       const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: kindWhy(t.x) };

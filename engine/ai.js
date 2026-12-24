@@ -1853,7 +1853,11 @@ function scoreAll(g, me, L, cands) {
    free action, so at depth 0 every choice tied (a player's report R-1417, 2026-12-09, Edison Advanced: Instant Fusion took Elemental HERO
    Mariner over Darkfire Dragon, the Dragon that Red-Eyes Darkness Metal Dragon in hand needed). A summon pick looks one free action on. */
   const ssPick = pr.type === 'pick' && pr.p === me && g.tp === me && /Special Summon/i.test(pr.text || '') && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.owner === me && c.zone !== 'm' && c.zone !== 'st'; });
-  const steal = stealPick(g, pr, me), depth = pr.type === 'idle' ? L.depth : steal || posMine || ssPick ? Math.max(1, L.depth || 0) : 0;
+  /* and for the question right after a card of mine resolves in my own Main Phase ("Activate a card or effect?", nothing on the chain): passing
+   leads to my next free action, so at depth 0 a win waiting there was never seen (a player's report R-2407, 2026-12-24, Goat Tournament: with the
+   player at 400 LP, Black Luster Soldier banished a monster instead of attacking for the win). Guard AI128. */
+  const openMine = pr.type === 'respond' && pr.p === me && g.tp === me && (g.phase === 'main1' || g.phase === 'main2') && !(g.chain || []).length;
+  const steal = stealPick(g, pr, me), depth = pr.type === 'idle' ? L.depth : steal || posMine || ssPick || openMine ? Math.max(1, L.depth || 0) : 0;
   const score = (k, d) => {
     const seed0 = HIDE_SEED; DREW = false;
     let v = sim(g, me, k, d, [], L.width, w2), n = 1;
@@ -2247,8 +2251,39 @@ function prepare(g, me, L) {
   if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return { cands, fixed: defaultAnswer(g, pr) };
   return { cands, fixed: null };
 }
+/* The opening turn (a player's report R-2403, 2026-12-24, Goat Tournament: turn 1, Toon Cannon Soldier face-up in Attack Position, nothing Set). There
+ is no attack to make on turn 1, so a monster under GOOD_ATK is Set instead of Summoned face-up when nothing protects it (no Set card, no Trap or
+ Quick-Play Spell to Set) and it has no use this turn: no effect of its Summon, no effect of its own worth using now, no Special Summon it opens. A monster
+ players Summon face-up LEARN_FACEUP of the time or more stays face-up. Every level and the Hint. Guard AI130. */
+function openingSet(g, me, pick) {
+  const pr = g.prompt, m = pick && /^ns:(\d+)$/.exec(pick[0]); if (!m || pr.type !== 'idle' || g.tp !== me || g.turnNo !== 1) return pick;
+  const u = +m[1], c = findCard(g, u), d = c && E().data(c), P = g.p[me]; if (!d || !pr.opts.some(o => o.key === 'set:' + u) || (parseInt(d.atk, 10) || 0) >= GOOD_ATK) return pick;
+  const ls = learnedSet(d.n); if (ls >= 0 && ls <= LEARN_FACEUP || P.m.some(Boolean) || P.st.some(x => x && x.pos === 'set')) return pick;
+  if (P.hand.some(x => { const y = E().data(x) || {}; return y.k === 'trap' || y.k === 'spell' && y.sub === 'Quick-Play'; })) return pick;
+  if (/when (?:this card|you) [^.:]*Summon/i.test(cardText(d)) && !/cannot attack[^.]*Summon/i.test(cardText(d).match(/[^.]*when (?:this card|you) [^.:]*Summon[^.]*/i)[0])) return pick;
+  const had = new Set(pr.opts.map(o => o.key)); let h; const drew = DREW;
+  try { h = play(g, me, [pick]);
+    for (let i = 0; i < 8 && h.winner == null && h.prompt; i++) { const q = h.prompt;
+      const own = q.p === me ? q.opts.filter(o => /^a:/.test(o.key) && o.u === u) : [];
+      if (own.length) { const v0 = evaluate(h, me); for (const o of own) { let x; try { x = play(h, me, [[o.key]]); rollout(x, me, true); if (evaluate(x, me) > v0) return pick; } finally { if (x) drop(x); } } }
+      if (q.type === 'idle') return q.p === me && q.opts.some(o => /^sp:/.test(o.key) && !had.has(o.key)) ? pick : ['set:' + u];
+      if (q.type !== 'respond') return pick; E().act(h, ['pass']); }
+    return pick;
+  } catch (e) { return pick; } finally { if (h) drop(h); DREW = drew; }
+}
+/* A weak monster never ends my turn in Attack Position when it could switch (a player's report R-2406, 2026-12-24, Goat Tournament: a 0 ATK Sheep
+ Token it got from Creature Swap stayed in Attack Position; the switch scored 2 points under ending the turn, since the lookahead stops before
+ their attack). Every level and the Hint, like a monster Summoned under LOW_ATK. Not a monster whose own text needs Attack Position. Guard AI129. */
+function weakToDefense(g, me, pick) {
+  const pr = g.prompt; if (!pick || pick[0] !== 'end' || pr.type !== 'idle' || g.tp !== me) return pick;
+  const o = (pr.opts || []).filter(o => /^pos:/.test(o.key) && /Defense/.test(o.label || '')).map(o => [o, findCard(g, o.u)])
+    .filter(([, c]) => c && c.ctrl === me && c.pos === 'atk' && (E().atk(g, c) || 0) < LOW_ATK && !/Attack Position/i.test((E().data(c) || {}).tx || ''))
+    .sort((a, b) => E().atk(g, a[1]) - E().atk(g, b[1]))[0];
+  return o ? [o[0].key] : pick;
+}
 function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best);
   if (best && best[0] === 'end' && g.phase === 'main1' && g.prompt.type === 'idle' && g.prompt.opts.some(o => o.key === 'bp') && valleyAttack(g, me)) best = ['bp']; // AI102: never end the turn past it
+  best = openingSet(g, me, weakToDefense(g, me, best));
   best = weakFirst(g, me, sweepFirst(g, me, best)); return best || defaultAnswer(g, g.prompt); }
 /* Direct attacks go weakest first while the opponent holds cards (a Discord report, 2026-12-10: the computer swung its strongest monster
  first, which brought out Gorz the Emissary of Darkness with a token as strong as that hit, and the rest couldn't get through; weaker first,
