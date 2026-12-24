@@ -74,7 +74,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   function draw() {
     if (!self.drawHybrid) return;
     const s = document.querySelector('#s-title'); if (!s) return;
-    const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
+    const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (document.querySelector('#verNum')?.textContent || '').trim();
     const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, a2On(), contOf(), resOf(), !!skFr(1), M() ? tnState() : ''].join('|');
     let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; }
@@ -94,10 +94,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `${self.lrBarHome()}
       <div class="fcon"></div>
-      <span class="flbl" style="left:42px;top:934px">JOIN THE COMMUNITY</span>
-      <div class="foot feq" style="left:40px;top:962px;width:1262px">${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}</div>
-      <div class="foot fact" style="right:40px;top:960px"><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k" data-c="#cfInvite">${ic('share2')}Invite a friend</div></div>
-      <div class="foot fbot" style="left:44px;right:44px;top:1046px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b><b data-c="#supOpen">SUPPORT LR</b></div>`;
+      <div class="foot feq" style="left:42px;right:42px;top:975px"><span class="flbl">JOIN THE COMMUNITY</span>${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}<div class="k sup" data-c="#supOpen">${ic('heart')}Support LR</div><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k" data-c="#cfInvite">${ic('share2')}Invite a friend</div></div>   <!-- one row, the same gap between everything (Zack picked C, 2026-12-23) -->
+      <div class="foot fbot" style="left:42px;right:42px;top:1049px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
     d.id = 'four';
     self.drawHybrid(d);
     if (self.supRe) self.supRe(d);
@@ -342,20 +340,26 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
         <div class="k sm d" data-c='${DC}' style="justify-content:center">${ic('dc')}Join our Discord</div></div>
     </div></div>`;
   }
-  function close() { open = false; document.querySelectorAll('#s-title .supx').forEach(x => x.remove()); }
+  function close() { open = false; document.querySelectorAll('#s-title .supx,#supHost .supx').forEach(x => x.remove()); }
+  /* computers: the footer is on every page, so the pop-up has its own layer over the whole stage; phones keep it on Home (Zack, 2026-12-23) */
+  function host() {
+    let d = document.querySelector('#supHost'); if (d) return d; d = document.createElement('div'); d.id = 'supHost'; d.className = 'skh';
+    d.addEventListener('click', e => { const t = e.target.closest('[data-c]'), r = t && document.querySelector(t.dataset.c); if (r) r.click(); });
+    document.querySelector('#stage').appendChild(d); return d;
+  }
   function put(d) {
     d.querySelectorAll('.supx').forEach(x => x.remove()); if (!open) return;
     d.insertAdjacentHTML('beforeend', html()); const p = d.querySelector('.supx');
     // a tap on the scrim or the X closes it; a tile or key closes it and then does its job (the home layer passes data-c clicks on)
     p.addEventListener('click', e => { if (e.target.closest('[data-supx]')) { e.stopPropagation(); close(); } else if (e.target.closest('[data-c]')) close(); else e.stopPropagation(); });
   }
-  function openIt() { const d = document.querySelector('#s-title .skh'); if (!d) return; open = true; if (M()) d.scrollTop = 0; put(d); }
-  self.supRe = d => { if (open) put(d); };
+  function openIt() { const d = M() ? document.querySelector('#s-title .skh') : host(); if (!d) return; open = true; if (M()) d.scrollTop = 0; put(d); }
+  self.supRe = d => { if (open && M()) put(d); };
   /* this file can run before <body> exists (iPhones load it early), so the hidden button waits for the page (Zack, 2026-12-13: "the support lr link doesnt work on mobile") */
   const mk = () => { if (document.getElementById('supOpen')) return; const b = document.createElement('button'); b.id = 'supOpen'; b.hidden = true; b.onclick = openIt; document.body.appendChild(b); };
   if (document.body) mk(); else addEventListener('DOMContentLoaded', mk);
   addEventListener('keydown', e => { if (open && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
   // leaving the home screen closes it
-  const watch = () => new MutationObserver(() => { if (open && !document.querySelector('#s-title.on')) close(); }).observe(document.getElementById('stage') || document.body, { attributes: true, attributeFilter: ['data-scr'] });
+  const watch = () => new MutationObserver(() => { if (open) close(); }).observe(document.getElementById('stage') || document.body, { attributes: true, attributeFilter: ['data-scr'] });
   if (document.body) watch(); else addEventListener('DOMContentLoaded', watch);
 })();

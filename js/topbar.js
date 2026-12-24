@@ -31,16 +31,20 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
   const info = d => `<span class="tbInfo"><span class="tbName"><span data-n="name">${nameH(d)}</span><b data-n="level">LV ${d.level}</b></span><i class="tbXp"><i style="width:${Math.min(100, 100 * d.into / d.need)}%"></i></i><small data-n="xp">${xp(d)}</small></span>`;
   const mail = d => `<b class="tbMail" data-n="mail"${hid(d.mail)}>${d.mail}</b>`;
   const tools = d => `<span class="tbg">${key('inst', 'mdown', 'Download', hid(d.inst))}${key('fs', 'full', `Full screen (${esc(d.fk)})`, hid(d.fs))}${key('dark', d.dark ? 'sun' : 'moon', d.dark ? 'Light mode' : 'Dark mode')}${key('set', 'cog', 'Settings', d.set ? ' aria-current="page"' : '')}</span>`;
-  /* o.title; o.mid: tabs or keys beside the title; o.back / o.home: that screen's own attributes for those keys; o.key (phones): moon, cap, tickets or
+  /* o.title: always in the center; o.mid: tabs or keys, on their own row under the title (Zack, 2026-12-23: "should be centered and lp change under it"); o.back / o.home: that screen's own attributes for those keys; o.key (phones): moon, cap, tickets or
      ready-made markup; o.sub (phones): a small line under the title */
+  /* page names read like the logo on Home (Zack, 2026-12-23): the mark, then capitals. Two words run together, the second in orange; longer names keep their
+     spaces with the last part in orange; one word stays cream. o.raw: a name that isn't a page (a pack, a player's binder) stays as written */
+  const brand = t => { t = String(t || '').trim(); if (!t) return ''; const w = t.split(/\s+/), at = w.indexOf('·'), cut = at > 0 ? at + 1 : w.length - 1, a = w.slice(0, cut).join(' '), z = w.slice(cut).join(' ');
+    return `<img src="assets/logo-t4.png" alt=""><span class="tbW${w.length === 2 ? ' two' : ''}" aria-label="${esc(t)}">${a ? `${esc(a)}<s> </s><em>${esc(z)}</em>` : esc(z)}</span>`; };
   self.lrBar = (o = {}) => {
     const d = now(), back = `<button type="button" class="tbk ic" title="Back" aria-label="Back" ${o.back || 'data-tb="back"'}>${u('back')}</button>`, home = `<button type="button" class="tbk ic" title="Home" aria-label="Home" ${o.home || 'data-tb="home"'}>${u('home')}</button>`;
     const long = phone() && o.key === 'tickets' && String(o.title || '').length > 13;   // a long title beside the tickets is drawn a little smaller, so it never cuts off
-    const ttl = `<span class="tbTtl${long ? ' lng' : ''}" role="heading" aria-level="1">${esc(o.title || '')}</span>`;
+    const ttl = `<span class="tbTtl${long ? ' lng' : ''}" role="heading" aria-level="1">${o.raw ? esc(o.title || '') : brand(o.title)}</span>`;
     if (phone()) { const k = o.key === undefined ? 'moon' : o.key;
       return `<div class="tbar tbph${o.cls ? ' ' + o.cls : ''}"><span class="tbL">${back}${home}</span><span class="tbMid">${ttl}${o.sub ? `<small>${String(o.sub).length > 28 ? esc(o.sub).replace(/ · (?!.* · )/, '<br>') : esc(o.sub)}</small>` : ''}</span><span class="tbR">${k === 'moon' ? key('dark', d.dark ? 'sun' : 'moon', d.dark ? 'Light mode' : 'Dark mode') : k === 'cap' ? key('cap', 'cap', 'Tutorial duel') : k === 'tickets' ? `<span class="tbg">${tix(d)}</span>` : k || ''}</span></div>`; }
     return `<div class="tbar${o.cls ? ' ' + o.cls : ''}"><span class="tbL">${back}${home}<button type="button" class="tbLv" data-tb="me" title="${esc(d.name)}" aria-label="${esc(d.name)}, level ${d.level}">${face(d)}<b data-n="lv">${d.level}</b>${mail(d)}</button><button type="button" class="tbk or" data-tb="me" data-n="sign"${hid(!d.s)}>Sign in</button><span class="tbg">${packs(d)}${tix(d)}</span></span>
-      <span class="tbMid">${ttl}${o.mid || ''}</span><span class="tbR">${friends(d, 1)}${tools(d)}</span></div>`; };
+      <span class="tbMid">${ttl}${o.mid ? `<span class="tbUn">${o.mid}</span>` : ''}</span><span class="tbR">${friends(d, 1)}${tools(d)}</span></div>`; };
   // screens that prefix their class names (Friends, Online, player pages): a marker in their markup becomes the bar, outside their zoomed frame on the web
   self.lrBarIn = (h, web) => { let bar = ''; h = h.replace(/<!--bar(.*?)-->/, (m, o) => { bar = self.lrBar(JSON.parse(decodeURIComponent(o))); return web ? '' : bar; }); return web && bar ? h.replace(/<div class="[fo]-wz"/, m => bar + m) : h; };
   // Pick a mode's tutorial keys (js/game.js tutChip): shown while that chip is, hidden for good by its ×
@@ -58,6 +62,9 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
     const row = e.parentElement, tk = b.querySelector('[data-n="tickets"]'); b.classList.remove('long'); e.style.fontSize = ''; text(tk, d.tickets);
     b.classList.add('sizing'); const w = e.offsetWidth + 1, lv = row.querySelector('b').offsetWidth + 6; b.classList.remove('sizing'); if (w + lv <= row.clientWidth) return;
     b.classList.add('long'); text(tk, short(d.tickets)); const room = row.clientWidth; if (w > room) e.style.fontSize = Math.floor(150 * room / w) / 10 + 'px'; }
+  // a long page name is drawn just small enough to show in full
+  function fitT(b) { const t = b.querySelector('.tbTtl:has(.tbW)'); if (!t || !t.clientWidth) return; const k = [t.textContent, b.offsetWidth, t.parentElement.clientWidth, document.fonts?.status].join(); if (t.dataset.fit === k) return;
+    t.style.fontSize = ''; for (let f = parseFloat(getComputedStyle(t).fontSize); f > 13 && t.scrollWidth > t.clientWidth + 1; f--) t.style.fontSize = f - 1 + 'px'; t.dataset.fit = k; }
   // numbers and names change without a redraw
   const text = (e, t) => { if (e && e.textContent !== t) e.textContent = t; }, hide = (e, h) => { if (e && e.hidden !== h) e.hidden = h; }, attr = (e, a, v) => { if (e && e.getAttribute(a) !== v) e.setAttribute(a, v); };
   let queued = 0;
@@ -71,15 +78,15 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
       const x = q('.tbXp>i'), w = Math.min(100, 100 * d.into / d.need) + '%'; if (x && x.style.width !== w) x.style.width = w;
       let a = q('.tbAv'); if (a && a.hasAttribute('data-fda') !== !!d.fdr) { a.outerHTML = face(d); a = null; } if (a && d.fdr) a = a.firstElementChild; if (a && (a.dataset.p ?? a.getAttribute('style') ?? '') !== d.pic) { a.style.cssText = d.pic; a.dataset.p = d.pic; }
       const l = q('.tbLv'); if (l) { attr(l, 'title', d.name); attr(l, 'aria-label', d.name + ', level ' + d.level); }
-      fit(b, d);
+      fit(b, d); fitT(b);
       hide(n('sign'), d.s); text(n('mail'), String(d.mail)); hide(n('mail'), !d.mail);
       hide(q('[data-tb="inst"]'), !d.inst); hide(q('[data-tb="fs"]'), !d.fs); hide(q('.tbTu'), !d.tu);
       const m = q('[data-tb="dark"]'); if (m) { const t = d.dark ? 'Light mode' : 'Dark mode'; attr(m, 'title', t); attr(m, 'aria-label', t); attr(m.querySelector('use'), 'href', d.dark ? '#i-sun' : '#i-moon'); } } }
-  // Draft, Sealed, Random: the Life Points and level keys are the screen's own, set beside its name
-  function rowIn(b) { if (!b.closest('.screen')) return;   /* the bar over the picture after a duel has no row beside it */ const rows = [...b.closest('.screen').querySelectorAll('.r2row:not(.r2ban):not(.r2lv)')].filter(e => e.offsetWidth), row = rows[0], mid = b.querySelector('.tbMid'); if (!mid || phone()) return; let g = mid.querySelector('.tbGap');
-    if (!row) return g && g.remove(); if (!g) { g = document.createElement('span'); g.className = 'tbGap'; b.querySelector('.tbTtl').after(g); }
+  // Draft, Sealed, Random: the Life Points and level keys are the screen's own, set under its name
+  function rowIn(b) { if (!b.closest('.screen')) return;   /* the bar over the picture after a duel has no row beside it */ const rows = [...b.closest('.screen').querySelectorAll('.r2row:not(.r2ban):not(.r2lv)')].filter(e => e.offsetWidth), row = rows[0], mid = b.querySelector('.tbMid'); if (!mid || phone()) return; let g = mid.querySelector('.tbGap'), un = mid.querySelector('.tbUn');
+    if (!row) return g && g.remove(); if (!g) { g = document.createElement('span'); g.className = 'tbGap'; if (!un) { un = document.createElement('span'); un.className = 'tbUn'; mid.append(un); } un.prepend(g); }
     const w = row.offsetWidth + 'px'; if (g.style.width !== w) g.style.width = w; let x = 0; for (let e = g; e && !e.classList.contains('screen'); e = e.offsetParent) x += e.offsetLeft;
-    for (const r of rows) for (const [k, v] of [['left', x + 'px'], ['right', 'auto'], ['top', '23px']]) if (r.style.getPropertyValue(k) !== v) r.style.setProperty(k, v, 'important'); }
+    for (const r of rows) for (const [k, v] of [['left', x + 'px'], ['right', 'auto'], ['top', '72px']]) if (r.style.getPropertyValue(k) !== v) r.style.setProperty(k, v, 'important'); }
   self.lrBarSync = () => { if (!queued) queued = requestAnimationFrame(sync); };
   addEventListener('lr:show', () => { self.lrBarSync(); setTimeout(self.lrBarSync, 400); });
   document.fonts?.ready.then(() => self.lrBarSync());

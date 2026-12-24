@@ -1,21 +1,21 @@
 import {isChibi} from './art-catalog.js'
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {unlockAll} from './founder.js?v=988&b=1798084633';
-import {artDialog} from './art-dialog.js?v=988&b=1798084633'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=988&b=1798084633';
-import {cardSync} from './card-sync.js?v=988&b=1798084633';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=988&b=1798084633';
-import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=988&b=1798084633';
-import {packTrade,lock} from './pack-trade.js?v=988&b=1798084633';
-import {giveUp,own,ownedCopy,equip as wearSleeve} from './owned.js?v=988&b=1798084633';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=988&b=1798084633';
-import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=988&b=1798084633';
-import {myCards} from './my-cards.js?v=988&b=1798084633';
-import {library,reconcile,palette} from './prints/shelf.js?v=988&b=1798084633';
-import {album} from './prints/album.js?v=988&b=1798084633';
-import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=988&b=1798084633';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=988&b=1798084633';
-import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=988&b=1798084633';
+import {unlockAll} from './founder.js?v=992';
+import {artDialog} from './art-dialog.js?v=992'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=992';
+import {cardSync} from './card-sync.js?v=992';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=992';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=992';
+import {packTrade,lock} from './pack-trade.js?v=992';
+import {giveUp,own,ownedCopy,equip as wearSleeve} from './owned.js?v=992';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=992';
+import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=992';
+import {myCards} from './my-cards.js?v=992';
+import {library,reconcile,palette} from './prints/shelf.js?v=992';
+import {album} from './prints/album.js?v=992';
+import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=992';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=992';
+import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=992';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -167,7 +167,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=988&b=1798084633';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=992';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -1037,7 +1037,7 @@ function open(G,screen,entry){
     else if(picks&&tab==='owned')foot='<p class="moves" role="status"></p><div class="tradeBar pickBar" aria-live="polite">'+pickBar()+'</div>';
     const title=exchange?'Legacy exchange':review||batch?'Trade in':contents?boosters[pack].name:reading?esc(shelf.active().name):
       {owned:target===null?'My cards':picks?'Add cards':'Replace card',directory:'Binders',packs:'Packs',shop:'Market'}[tab];
-    page.innerHTML='<div class="lc-inner"><header>'+self.lrBar({title:review||batch?'Trade in':contents?boosters[pack].name:reading?shelf.active().name:title,back:'data-do="back"',home:'data-do="home"',key:'tickets'})+'</header>'+
+    page.innerHTML='<div class="lc-inner"><header>'+self.lrBar({raw:!!(contents||reading)&&!review&&!batch,title:review||batch?'Trade in':contents?boosters[pack].name:reading?shelf.active().name:title,back:'data-do="back"',home:'data-do="home"',key:'tickets'})+'</header>'+
       (mc?MC.html():(bar?'<div class="lcBar">'+bar+'</div>':'')+'<main>'+view+'</main>'+foot)+'<output role="status"></output></div>';
     // Review and submit share a position. A second tap must not spend the selection.
     if(review){
