@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199, date: 'Dec 23, 2026', items: [
+      {"cards":["Sound"],"group":"Phones","bug":"On iPhones, the game could stop your own music, even with its sound off.","fix":"With sound off, the game leaves your phone's audio alone. With sound on, it plays alongside other apps.","dc":"On iPhones, your own music keeps playing with the game's sound off"},
+      {"cards":["Electromagnetic Turtle","No banlist decks"],"group":"Deck Builder","bug":"With No banlist on, the Goat card list left out 151 cards you can play there, such as Electromagnetic Turtle.","fix":"The Deck Builder lists them all, marked NB.","dc":"Goat with No banlist: the Deck Builder lists 151 missing cards, such as Electromagnetic Turtle"},
       {"cards":["Xyz Materials"],"group":"Online","bug":"In online duels, the window for detaching Xyz Materials showed blank cards with only their names.","fix":"It shows the cards.","dc":"Detaching Xyz Materials online shows the cards instead of blank boxes"},
       {"cards":["Gauntlet"],"group":"Phone layouts","bug":"On phones with a notch, the top bar on the Gauntlet map covered the key that opens your deck.","fix":"The bar sits higher, and the deck key is clear.","dc":"The Gauntlet map's top bar no longer covers your deck key on phones"},
       {"cards":["Sealed and Draft decks"],"group":"Phones","bug":"On phones, tapping a card in your Sealed or Draft deck opened an empty panel.","fix":"The panel shows the card, with keys to add, remove, read or move it to the Side Deck.","dc":"Tapping a card in a Sealed or Draft deck on phones opens its keys again"},
