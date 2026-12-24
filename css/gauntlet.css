@@ -64,6 +64,11 @@
 #stage#stage #s-gauntlet .gx .g-ops.g-c3{grid-template-columns:repeat(3,1fr)}
 #stage#stage #s-gauntlet .gx .g-ops.g-c2{grid-template-columns:repeat(2,1fr)}
 #stage#stage #s-gauntlet .gx .g-ops.g-c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* every format in one row, and the list scrolls when it runs out of room: with 6 formats in two rows, Build your deck fell below the panel and nobody on a computer could pick their own deck (a player's report, 2026-12-23) */
+#stage#stage #s-gauntlet .gx .g-ops.g-cf{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
+#stage#stage:not(.m) #s-gauntlet .gx .g-cf .g-fopt .g-fn{left:10px;right:8px;font-size:20px;line-height:1.1}
+#stage#stage:not(.m) #s-gauntlet .gx .g-cf .g-fopt span{padding:8px 10px 10px;font-size:14px}
+#stage#stage:not(.m) #s-gauntlet .gx .g-setup .g-rows{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
 #stage#stage #s-gauntlet .gx .g-note{display:flex;align-items:center;gap:8px;margin-top:12px;font:500 15px 'Space Grotesk';color:#7a3a20}
 #stage#stage #s-gauntlet .gx .g-note .g-gi{width:18px;height:18px;color:var(--or)}
 /* a note straight on the city map (Pick a starter deck) reads light, like on phones; the dark rust is for cream panels (2026-12-15 playtest: it was near invisible) */
@@ -380,7 +385,7 @@
 #stage#stage.m #s-gauntlet .gx .g-med.g-sm.g-boss{box-shadow:0 0 0 4px var(--gold),0 0 0 6px #2a1c12,0 0 0 8px #b88a2a}
 #stage#stage #s-gauntlet .gx .g-flag.g-any{background:#3d7bd9;color:#fff7ec}
 #stage#stage.m #s-gauntlet .gx .g-cd .g-flag{font-size:13px}
-#stage#stage #s-gauntlet .gx .g-thw{display:grid;grid-template-columns:1fr 560px;gap:28px;margin-top:20px;flex:1;min-height:0}
+#stage#stage #s-gauntlet .gx .g-thw{display:grid;grid-template-columns:1fr;gap:28px;margin-top:20px;flex:1;min-height:0}
 #stage#stage #s-gauntlet .gx .g-tgrid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:14px}
 #stage#stage #s-gauntlet .gx .g-ttile{padding:0;border-radius:12px;display:flex;flex-direction:column;box-shadow:0 5px 0 #0b0705}
 #stage#stage #s-gauntlet .gx .g-ttile .g-ta{flex:1;min-height:92px;background-size:cover;background-position:center 30%;border-bottom:3px solid var(--ink);margin-top:7px}
@@ -390,6 +395,19 @@
 #stage#stage #s-gauntlet .gx .g-ttile.g-on{border-color:var(--or);box-shadow:0 0 0 4px var(--or2),0 5px 0 #0b0705}
 #stage#stage #s-gauntlet .gx .g-ttile .g-ck{position:absolute;right:8px;top:15px;width:30px;height:30px;border-radius:50%;background:var(--or);border:2px solid var(--ink);color:#fff7ec;display:flex;align-items:center;justify-content:center;z-index:2}
 #stage#stage #s-gauntlet .gx .g-ttile .g-ck .g-gi{width:17px;height:17px;stroke-width:3}
+#stage#stage #s-gauntlet .gx .g-thgo{margin-top:22px}
+#stage#stage #s-gauntlet .gx .g-thgo .g-k.g-big{min-width:420px;justify-content:center}
+#stage#stage #s-gauntlet .gx .g-corew{display:grid;grid-template-columns:1fr max-content;gap:24px;margin-top:20px;flex:1;min-height:0}
+#stage#stage #s-gauntlet .gx .g-coreh{padding:0;display:flex;flex-direction:column;overflow:hidden}
+#stage#stage #s-gauntlet .gx .g-coreh .g-ta{flex:1;min-height:0;margin-top:7px;background-size:cover;background-position:center 30%;border-bottom:3px solid var(--ink)}
+#stage#stage #s-gauntlet .gx .g-coreh .g-ct{padding:20px 24px 24px}
+#stage#stage #s-gauntlet .gx .g-coreh h2{font:700 40px 'Space Grotesk';margin:2px 0 0}
+#stage#stage #s-gauntlet .gx .g-coreh p{font:500 18px/1.35 'Space Grotesk';color:var(--mut);margin:4px 0 14px}
+#stage#stage #s-gauntlet .gx .g-coreh .g-note{align-items:flex-start;margin-top:14px;font-size:16px;line-height:1.35}
+#stage#stage #s-gauntlet .gx .g-coreh .g-note .g-gi{flex:none;margin-top:2px}
+#stage#stage #s-gauntlet .gx .g-coreh .g-k.g-big{display:flex;width:100%;box-sizing:border-box;margin-top:18px;justify-content:center}
+#stage#stage #s-gauntlet .gx .g-corec{padding:27px 24px 20px;display:flex;align-items:center}
+#stage#stage #s-gauntlet .gx .g-corec .g-cgrid{grid-template-columns:repeat(7,162px);gap:12px;margin:0}
 #stage#stage #s-gauntlet .gx .g-core{padding:26px 26px 24px;display:flex;flex-direction:column}
 #stage#stage #s-gauntlet .gx .g-core .g-ch{display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px}
 #stage#stage #s-gauntlet .gx .g-core h2{font:700 32px 'Space Grotesk';margin:2px 0 0}
@@ -426,7 +444,7 @@
 #stage#stage #s-gauntlet .gx .g-rr.g-e{background:linear-gradient(#d7b8ff,#b88af5);color:#3a1670}
 #stage#stage #s-gauntlet .gx .g-rr.g-l{background:linear-gradient(#fff1b0,#f2b41e);color:#5a3a00}
 #stage#stage #s-gauntlet .gx .g-rr.g-m{background:linear-gradient(90deg,#ffb3c1,#ffe9a8,#b6f5d8,#b3dcff,#dcc0ff);color:#2a1440}
-#stage#stage #s-gauntlet .gx .g-stg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,#2a1f18,#0d0a08 72%)}
+#stage#stage #s-gauntlet .gx .g-stg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(42,31,24,.55),rgba(13,10,8,.6) 72%)}
 #stage#stage #s-gauntlet .gx .g-stcap{font:700 15px 'Space Mono';letter-spacing:.24em;text-transform:uppercase;color:#ffb21f;margin-bottom:22px}
 #stage#stage #s-gauntlet .gx .g-stimg{width:1300px;filter:drop-shadow(0 26px 40px rgba(0,0,0,.6))}
 #stage#stage #s-gauntlet .gx .g-stl{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:30px}
@@ -440,7 +458,7 @@
 #stage#stage #s-gauntlet .gx .g-stg.g-m .g-stl span{height:40px;font-size:14px}
 #stage#stage #s-gauntlet .gx .g-stg.g-m .g-stgo{flex-direction:column;gap:12px;width:100%;margin-top:24px}
 #stage#stage #s-gauntlet .gx .g-stg.g-m .g-stgo .g-k{width:100%;height:56px}
-#stage#stage #s-gauntlet .gx .g-rv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,#2a1f18,#0a0806 70%);overflow:hidden;color:#fbf4e4;text-align:center}
+#stage#stage #s-gauntlet .gx .g-rv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,rgba(42,31,24,.7),rgba(10,8,6,.66) 70%);overflow:hidden;color:#fbf4e4;text-align:center}
 #stage#stage #s-gauntlet .gx .g-rv .g-rays{position:absolute;left:50%;top:42%;width:2400px;height:2400px;margin:-1200px 0 0 -1200px;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 30%,transparent) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);opacity:.9;pointer-events:none}
 #stage#stage #s-gauntlet .gx .g-rv>*:not(.g-rays){position:relative}
 #stage#stage #s-gauntlet .gx .g-rvskip{position:absolute!important;z-index:3;cursor:pointer;right:40px;top:34px;font:700 16px 'Space Grotesk';color:#cdbb98;border:2px solid #5a4a3e;border-radius:9px;padding:12px 18px}
@@ -965,7 +983,7 @@
  .g-intro .g-rivalwide .g-cap{color:#ffcf62}
  .g-intro .g-rivalwide .g-ti{color:#f2debf}
  .g-intro .g-rivalwide h1{color:white}
- .g-stg{background:radial-gradient(ellipse at 50% 42%,#492e1c,#130c09 70%)}
+ .g-stg{background:radial-gradient(ellipse at 50% 42%,rgba(73,46,28,.5),rgba(19,12,9,.62) 70%)}
  .g-stg .g-stimg{max-height:44%;width:auto;max-width:90%;border-radius:15px;border:2px solid #e5ac5c;filter:none;object-fit:contain}
  .g-stg.g-m .g-stimg{max-width:100%;max-height:32%;width:auto}
  .g-stg.g-m .g-stcap{font-size:12px;letter-spacing:.09em;margin-bottom:12px}
@@ -1145,3 +1163,9 @@
 /* cards that open the card reader on a tap */
 #stage [data-rd]{cursor:pointer}
 #stage [data-rd]:focus-visible{outline:3px solid #ff6a1f;outline-offset:2px}
+/* the city map behind a stop (Card Shop, Arcade, Between duels), the same as the Gauntlet's other screens */
+#stage#stage #s-gstop .gsMap{position:absolute;inset:0;overflow:hidden;background:#0d0a08;pointer-events:none}
+#stage#stage #s-gstop .gsMap i{position:absolute;inset:0;background-size:cover;background-position:center top;filter:saturate(.85);opacity:.55;image-rendering:pixelated}
+#stage#stage #s-gstop .gsMap::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(23,18,15,.35),rgba(13,10,8,.82) 80%)}
+/* siding between games of a Gauntlet match lies over the city map too */
+#stage#stage .sidescr.gxside::before{background:linear-gradient(rgba(13,10,8,.72),rgba(13,10,8,.84)),var(--map) center top/cover #0d0a08!important}
