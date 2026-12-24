@@ -379,6 +379,17 @@ let KNOW = 1; // how much of the card-value table this level knows (1 = all; low
  the same as a face-up one). */
 const FACEDOWN_ROLES = ['floater', 'recruiter', 'battle_recruiter', 'searcher', 'gy_effect', 'flip'];
 const worksFaceDown = n => { const R = rolesOf(n); return FACEDOWN_ROLES.some(r => R.has(r)); };
+/* A monster of theirs that has used its effect twice or more this turn, with no once-per-turn limit, is what their turn runs on (a player's
+ report R-2459, 2026-12-24, Edison Tournament: Phoenix Wing Wind Blast hit Dupe Frog in Defense over Substitoad, which had activated five times
+ that turn). Worth REPEAT_WORTH more to remove while that turn lasts. Read from the resolved plays, which both players saw. Guard AI136. */
+const REPEAT_WORTH = 700, ONCE = /once per turn|once per Chain|only use|only activate/i;
+let REPEAT = null;
+function repeaters(g) {
+  const n = new Map(); for (const p of g.plays || []) if (p.turn === g.turnNo && p.p === g.tp && p.c && p.c.zone === 'm') n.set(p.c.u, (n.get(p.c.u) || 0) + 1);
+  const us = new Set(); for (const [u, k] of n) { if (k < 2) continue; const c = findCard(g, u); if (c && c.zone === 'm' && c.pos !== 'set' && !c.negated && !ONCE.test(cardText(E().data(c)))) us.add(u); }
+  return us.size ? { turn: g.turnNo, us } : null;
+}
+const repeatWorth = (g, c) => REPEAT && REPEAT.turn === g.turnNo && c.ctrl === g.tp && c.ctrl !== EVAL_ME && REPEAT.us.has(c.u) ? REPEAT_WORTH : 0;
 function cardValue(g, c, onField) {
   const d = E().data(c); const n = d.n;
   if (n === 'Unknown card') return 1000;
@@ -397,7 +408,7 @@ function cardValue(g, c, onField) {
   // field as well and threatens too, so Gorz (2700 ATK, 2500 DEF) came out in Defense Position (a Discord report, 2026-12-06, Edison)
   if (onField && c.pos !== 'atk' && Df > A && rolesOf(n).has('wall')) stats += Df * 0.2;
   if (onField && c.pos === 'set' && !worksFaceDown(n)) return stats; // face-down: no face-up effect bonus (worksFaceDown)
-  if (onField) return stats + (FB[n] != null ? FB[n] : roleFieldBonus(n, G, EVAL_ME != null && c.ctrl !== EVAL_ME)) * KNOW;
+  if (onField) return stats + repeatWorth(g, c) * KNOW + (FB[n] != null ? FB[n] : roleFieldBonus(n, G, EVAL_ME != null && c.ctrl !== EVAL_ME)) * KNOW;
   let v = Math.max(know(VT[n] || 0), stats + (d.k === 'effect' ? 150 : 0));
   // a hand trap is worth its effect while it stays in the hand, not its stats on the field
   if (VT[n] == null && rolesOf(n).has('hand_trap')) v = Math.max(v, know(1000));
@@ -917,7 +928,9 @@ function defaultAnswer(g, pr) {
     let order;
     // a cost (Tribute, discard, material) is paid with fodder, floaters and Graveyard-effect cards first (roles)
     const costRank = c => { if (!c) return 0; const R = rolesOf(E().data(c).n); return val(c) - (R.has('fodder') || R.has('floater') || R.has('gy_effect') ? 400 * KNOW : 0) + (isLive(c) ? 1e5 : 0); }; // a card I could play now goes last (LIVE)
-    if (pr.hint === 'cost') order = cards.slice().sort((a, b) => (mine(b) - mine(a)) || costRank(a) - costRank(b));
+    const detach = pr.opts.length > 0 && pr.opts.every(o => materialOf(g, o.u)); // materials are paid like a cost: the least useful first, no more than asked
+    if (detach) order = cards.slice().sort((a, b) => costRank(a) - costRank(b));
+    else if (pr.hint === 'cost') order = cards.slice().sort((a, b) => (mine(b) - mine(a)) || costRank(a) - costRank(b));
     // removal goes where battle can't reach (2026-12-01, Zack's Goat demo: banish Spirit Reaper, which can't be destroyed by battle,
     // and let Jinzo run over Airknight Parshath; banishing the bigger Parshath left Reaper standing): a monster of theirs that none
     // of my face-up attackers can destroy in battle counts extra as a target
@@ -937,7 +950,7 @@ function defaultAnswer(g, pr) {
     else if (/target|to equip/i.test(pr.text || '') && targetIntent(g, pr)) { const want = targetIntent(g, pr) === 'bad' ? 0 : 1;
       order = cards.slice().sort((a, b) => ((mine(b) === !!want) - (mine(a) === !!want)) || val(b) - val(a)); }
     else order = cards.slice().sort((a, b) => val(b) - val(a));
-    const n = pr.hint === 'cost' ? pr.min : pr.max;
+    const n = detach ? Math.max(1, pr.min) : pr.hint === 'cost' ? pr.min : pr.max;
     return order.slice(0, Math.max(pr.min, n)).map(c => 'u' + c.u);
   }
   return [pr.opts[0].key];
@@ -995,7 +1008,11 @@ function handKeep(g, pr, popts) {
   const keep = cs.filter(([, c]) => !dead(c));
   return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
 }
-function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'deck', 'extra']) for (const c of P[z]) if (c && c.u === u) return c; return null; }
+/* a card under an Xyz Monster. "Choose Xyz material" offers these; findCard didn't know them, so every line that detached one crashed in
+ defaultAnswer and scored as the worst play there is: the computer let Gachi Gachi Gantetsu be destroyed with 2 materials under it (a player's
+ report, 2026-12-24, Tengu). Guard AI135. */
+function materialOf(g, u) { for (const P of g.p) for (const x of P.m) for (const c of (x && x.materials) || []) if (c && c.u === u) return c; return null; }
+function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'deck', 'extra']) for (const c of P[z]) if (c && c.u === u) return c; return materialOf(g, u); }
 function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
   if (pr.declare) { const kn = knownHandNames(g, 1 - pr.p), first = pr.opts.filter(o => kn.includes(o.label)); // known cards in their hand first (I-1357)
@@ -1651,6 +1668,17 @@ function valleyAttack(g, me) { // [attacker, Cyber Valley] or null
   if (!mine.length || theirs.some(t => !valley(t) && (t.pos === 'set' || a(mine[0]) > (t.pos === 'atk' ? a(t) : E().def(g, t) || 0)))) return null;
   return [mine[0], theirs.find(valley)];
 }
+/* A monster that keeps what it destroys (Goyo Guardian) gets the best monster it can take, and a weaker attacker clears the rest (a player's
+ report R-2458, 2026-12-24, Edison Tournament: Vayu destroyed Treeborn Frog and Goyo Guardian a Fluff Token). Only when as many of their
+ monsters still fall. A Token can't be taken. fs: the free attacks, as [option, attacker, target]. Guard AI137. */
+const TAKES = /destroy(?:s|ed) (?:an opponent's|a) monster by battle[^.]*[:,]\s*you can Special Summon that monster/i;
+function takerAttack(g, me, fs, val) {
+  if (!g.p[me].m.some(c => !c)) return null;
+  const atk = c => E().atk(g, c) || 0, uniq = a => [...new Set(a)], as = uniq(fs.map(x => x[1])), ts = uniq(fs.map(x => x[2]));
+  const falls = (A, T) => { const a = A.map(atk).sort((x, y) => x - y); let n = 0; for (const v of T.map(val).sort((x, y) => x - y)) { while (a.length && a[0] <= v) a.shift(); if (!a.length) break; a.shift(); n++; } return n; };
+  const all = falls(as, ts), takes = fs.filter(([, a, t]) => !a.negated && E().data(t).k !== 'token' && TAKES.test(cardText(E().data(a)))).sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true));
+  return takes.find(([, a, t]) => 1 + falls(as.filter(x => x !== a), ts.filter(x => x !== t)) >= all) || null;
+}
 function freeAttack(g, me, cands) {
   const op = 1 - me, pr = g.prompt; if (g.tp !== me || g.phase !== 'battle' || stCount(g, op) > 0) return null;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
@@ -1659,9 +1687,9 @@ function freeAttack(g, me, cands) {
       cands.some(k => k[0] === o.key) && clearsDefense(findCard(g,o.u),findCard(g,o.t))));
     if (clear) return [clear.key];
   }
-  const k = (pr.opts || []).filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u), findCard(g, o.t)])
-    .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !costlyGigantes(g,me,t) && !NOFREE.test(cardText(E().data(t))))
-    .sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true) || (E().atk(g, x[1]) || 0) - (E().atk(g, y[1]) || 0))[0];
+  const fs = (pr.opts || []).filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u), findCard(g, o.t)])
+    .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !costlyGigantes(g,me,t) && !NOFREE.test(cardText(E().data(t)))), take = takerAttack(g, me, fs, val); if (take) return [take[0].key];
+  const k = fs.sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true) || (E().atk(g, x[1]) || 0) - (E().atk(g, y[1]) || 0))[0];
   return k ? [k[0].key] : null;
 }
 // in Main Phase 1, a free attack waiting on the board takes the computer to the Battle Phase (the lookahead scored ending the turn 2 above it:
@@ -1862,7 +1890,7 @@ function weakestFirst(g, me, opts) {
 AI.weakestFirst = weakestFirst;
 function stealPick(g, pr, me) { return pr.type === 'pick' && pr.p === me && STEAL.test(pr.text || '') && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.zone === 'm' && c.ctrl !== me; }); }
 function scoreAll(g, me, L, cands) {
-  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; HANDKEEP = L.handKeep != null ? +L.handKeep : 0.8; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; FITW = L.fitW || 0; FITP = L.fitParts ? Object.fromEntries(L.fitParts.map(k => [k, 1])) : null; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
+  REPEAT = repeaters(g); EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; HANDKEEP = L.handKeep != null ? +L.handKeep : 0.8; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; FITW = L.fitW || 0; FITP = L.fitParts ? Object.fromEntries(L.fitParts.map(k => [k, 1])) : null; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
   const pr = g.prompt; const w2 = L.width2 || L.width;
   /* a monster I take control of (Mind Control, Snatch Steal, Creature Swap...) is worth what I do with it this turn: its effect (Chaos
    Sorcerer's banish) comes at my next free action, which a pick scored at depth 0 never reached, so both targets tied (a player's
@@ -2015,6 +2043,31 @@ function loopedOut(g, me, name) {
   for (let i = log.length - 1; i >= 0 && !/^— Turn /.test(log[i]); i--) if (log[i] === `${who} activated ${name}'s effect.`) n++;
   return n >= LOOP_MAX;
 }
+/* A free search is always taken (a player's report, 2026-12-24, Tengu: a T.G. monster destroyed that turn offered its End Phase search and the
+ computer said no. Its scores said yes every time; the lower levels' random slip or missed response said no, and with two T.G. monsters one pass lost
+ both). Every player takes a card that costs nothing. It's played out on a copy first: a search counts only when my hand grows from my Deck and I
+ keep my LP, field, Graveyard and the rest of my hand. A cost, a discard, a restriction, a search in place of the draw or a Deck about to run out is left
+ to the scores. Guard AI134. */
+const FREE_DECK = 5;
+function freeSearch(g, me, cands) {
+  const pr = g.prompt, P = g.p[me]; if ((pr.type !== 'yesno' && !(pr.type === 'respond' && pr.tstep)) || P.deck.length <= FREE_DECK) return null;
+  const all = Q => [...Q.m, ...Q.st].filter(Boolean).map(c => c.u), mine = g.p.map(all), hand = P.hand.map(c => c.u), gy = P.gy.map(c => c.u), lp = P.lp, n = g.chain.length;
+  const text = pr.type === 'yesno' ? (/^(?:Activate (.+)'s effect\?|(.+?): .*)$/.exec(pr.text || '') || []).slice(1).find(Boolean) : null;
+  if (pr.type === 'yesno' && !text) return null;
+  for (const k of cands) { if (!/^(?:y$|a:)/.test(k[0])) continue;
+    const src = k[0] === 'y' ? null : findCard(g, +k[0].split(':')[1]), d = src ? E().data(src) : [...P.gy, ...P.m, ...P.st, ...P.hand, ...(P.ban || [])].filter(c => c && E().name(c) === text).map(c => E().data(c))[0];
+    const tx = d ? cardText(d) : ''; if (!/\badd\b.{1,120}?from your Deck.{0,40}?to your hand/i.test(tx) || /you (?:cannot|can't|can only) (?:Normal|Special|Summon|conduct|activate|enter)|instead of conducting|to your hand,? then |only use 1 "/i.test(tx)) continue;
+    let h; const drew = DREW;
+    try { h = play(g, me, [k]);
+      for (let i = 0; i < 12 && h.winner == null && h.prompt && h.p[me].hand.length <= hand.length; i++) { const q = h.prompt;
+        if (q.type === 'respond' && q.opts.some(o => o.key === 'pass') && h.chain.length > n) E().act(h, ['pass']);
+        else if (q.p === me && q.type === 'pick') E().act(h, defaultAnswer(h, q)); else break; }
+      const H = h.p[me], now = h.p.map(all);
+      if (h.winner == null && H.hand.length > hand.length && H.lp >= lp && hand.every(u => H.hand.some(c => c.u === u))
+        && gy.every(u => H.gy.some(c => c.u === u) || H.hand.some(c => c.u === u)) && mine[me].every(u => now[me].includes(u))) return k;
+    } catch (e) {} finally { if (h) drop(h); DREW = drew; } }
+  return null;
+}
 function mustDo(g, me, cands, L) {
   const pr = g.prompt; if (pr.p !== me) return null;
   if (pr.type === 'yesno') { const m = /^Activate (.+)'s effect\?$/.exec(pr.text || ''); if (m && loopedOut(g, me, m[1])) { MUSTWHY = 'free'; return ['n']; } }
@@ -2049,6 +2102,7 @@ function mustDo(g, me, cands, L) {
       const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
     }
     if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) { MUSTWHY = 'chain'; return c; } }
+    const fs = freeSearch(g, me, cands); if (fs) { MUSTWHY = 'free'; return fs; } // AI134
     if (pr.type === 'respond') { const s = saveForBigger(g, me, cands); if (s) { MUSTWHY = 'save'; return s; } }
   }
   if ((pr.type === 'pick' || pr.type === 'choose' || pr.type === 'yesno') && UNLOCK) { const k = unlockNext(g, me); if (k) { MUSTWHY = 'win'; return k; } } // AI59: the unlocking play's target
