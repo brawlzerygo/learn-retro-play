@@ -4,10 +4,10 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { ddKey, bindRanks } from './rankSelect.js?v=944&b=1798063726';
-import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=944&b=1798063726';
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=944&b=1798063726';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=944&b=1798063726';   // owned items follow the account (1.95)
+import { ddKey, bindRanks } from './rankSelect.js?v=981';
+import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=981';
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=981';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=981';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -177,9 +177,9 @@ const parse = (s, d) => { try { return s == null ? d : JSON.parse(s); } catch (e
    format's run and its paused duel are stored under the signed-in player's own keys; the account save carries them as lrplay:gxruns,
    one entry per format with the time it last changed, and the newer copy wins. A finished run travels as an empty entry so it can't
    come back on another device. */
-const GXF = ['goat', 'pc', 'edison'], GXS = 'lrplay:gxstamp';
+const GXF = ['goat', 'pc', 'edison', 'tengu', 'redu', 'hat'], GXS = 'lrplay:gxstamp';
 const gxKey = (f, uid, duel) => 'lrplay:gauntlet:' + (duel ? 'duel:' : '') + f + ':user:' + encodeURIComponent(uid);
-const gxMatch = k => { const m = /^lrplay:gauntlet:(duel:)?(goat|pc|edison):user:(.+)$/.exec(k); return m ? { f: m[2], uid: decodeURIComponent(m[3]) } : null; };
+const gxMatch = k => { const m = /^lrplay:gauntlet:(duel:)?(goat|pc|edison|tengu|redu|hat):user:(.+)$/.exec(k); return m ? { f: m[2], uid: decodeURIComponent(m[3]) } : null; };
 function gxCollect() { const uid = st().uid; if (!uid) return null; const t = parse(raw(GXS), {}) || {}, o = {};
   for (const f of GXF) { const run = parse(raw(gxKey(f, uid)), null), duel = parse(raw(gxKey(f, uid, true)), null); if (run || t[f]) o[f] = { t: t[f] || 1, run, duel }; }
   return Object.keys(o).length ? o : null; }
