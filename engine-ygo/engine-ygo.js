@@ -365,6 +365,7 @@ E.newDuel = function (cfg) {
   if (!GOATLIKE() && g.yv >= 14) LIB.loadScript(g.h, 'edison-rules-14.lua', EDISON_LUA14);   // a Special Summon lock that loses a battle holds through Substep 5 (R-2343)
   if (g.yv >= 15) LIB.loadScript(g.h, 'shared-rules-15.lua', SHARED_LUA15);   // every format: negating Goblin Attack Force lifts its hold in Defense Position (R-2369)
   if (g.yv >= 16) LIB.loadScript(g.h, 'shared-rules-16.lua', 'LR_REV16=true');   // card scripts that changed with revision 16 look at this (Goat's Chaos Emperor Dragon R-2467)
+  if (g.yv >= 18) LIB.loadScript(g.h, 'shared-rules-18.lua', 'LR_REV18=true');   // Mist Valley Falcon: the target, then the card returned, then a replay if the opponent's monsters changed
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -1089,7 +1090,7 @@ function surface(g, m) {
       if (m.to_ep) { out.push({ key: 'end', kind: 'phase', label: 'End turn' }); add('end', { type: RT.SELECT_IDLECMD, action: A.TO_EP, index: null }); }
       return ask(g, p, 'idle', PHNAME[g.phase] || 'Main Phase', out);
     }
-    case 'SELECT_BATTLECMD': { g.winEv = null;
+    case 'SELECT_BATTLECMD': { g.winEv = null; g.atkPre = 0;
       const A = MOD.SelectBattleCMDAction, out = [];
       m.attacks.forEach((l, i) => { const a = by(g, l); if (!a) return;
         for (const tgt of attackTargets(g, i, l)) {   // probed on a copy: who this monster can attack
@@ -1188,10 +1189,16 @@ function surface(g, m) {
           if (/^Gladiator Beast .*: Special Summon$/.test(o.label)) o.label+=' (optional)';
           if (o.label==='Gladiator Beast Octavius: Discard or Return') o.label+=' (required)';
         }
+        /* an optional trigger waiting in an open phase window is named (players' reports R-2233 and R-2487, 2026-12-24): alone, Stardust Dragon's return is its own
+         question; with any other card usable too, the window read only "Activate a card or effect before your turn starts?", and a player passed
+         it. Words only: the windows and answers are the same. Guard tests/waiting-trigger.mjs */
+        const waitC = !m.forced && !trigStep && !g.chain.length && ['bp', 'phase', 'turn'].includes(why) ? m.selects.filter(isTrigSel).map(l => by(g, l)).filter(Boolean) : [];
+        const waitN = [...new Set(waitC.map(c => nameFor(c, p)))];
+        const waits = !waitN.length ? '' : waitN.length > 2 ? 'Several of your effects can activate now. ' : `${waitN.join(' and ')} can activate ${waitC.every(c => c.zone === 'gy') ? 'from your Graveyard' : 'now'}. `;
         const text = XYZ() && g.phase==='end' && m.forced && out.some(o=>o.label.endsWith('Return control')) ? 'Choose which End Phase effect to resolve first.' : tagOut ? 'Choose which effect to handle first. You can decline an optional tag out when asked.' : m.forced ? 'Choose which effect to handle first. The first chain link resolves last.' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${again ? `Attack again with ${tName}?` : L.p === p ? (tName ? `Use ${tName}'s triggered effect too?` : 'Use your triggered effect too?') : tName ? `${tName}'s effect can activate now too. Use it?` : 'Your effect can activate now too. Use it?'}` : tName ? `Use ${tName}'s triggered effect?` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?'  : evIn && why === 'phase' && /^set:/.test(lastKey) ? 'A monster was Set. Activate a card or effect?': why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
+          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?'  : evIn && why === 'phase' && /^set:/.test(lastKey) ? 'A monster was Set. Activate a card or effect?': why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). ${waits}Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. ${waits}Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. ${waits}Activate a card or effect?`) : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
         /* trig: your own optional trigger, offered by SEGOC after the opponent's (a player's report R-1126, 2026-12-03: Black Luster Soldier's
@@ -1221,6 +1228,7 @@ function surface(g, m) {
       // the core's own questions (system strings): a replay asks string 30 (found by a rulings check, 2026-12-01)
       // 90: Geartown and the like took the last Tribute away. It read only "Yes or no?", so two players pressed No, were asked for a Tribute and
       // cancelled the Summon (players' reports R-2318 and R-2319, 2026-12-23). Every question the core or a script asks by number needs words here
+      if (Number(m.description) === 30) g.atkPre = 0;
       const q = Number(m.description), sc = q === 90 && g.summoning ? findU(g, g.summoning) : null;
       const sys = { 30: "Your opponent's monsters changed. Attack again? (No ends this monster's attack for the turn.)", 31: 'Attack directly?', 32: 'Take another Battle Phase?',
         90: `${g.summonSet ? 'Set' : 'Summon'} ${sc ? E.name(sc) : 'this monster'} without a Tribute?`, 94: "Use this card's effect now?", 98: "Use a card's effect to replace the cost?" }[q];
@@ -1282,6 +1290,9 @@ function surface(g, m) {
       return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m, t === 'SELECT_PLACE') };
     case 'SELECT_CARD': case 'SELECT_TRIBUTE': case 'SELECT_SUM': {
       const list = m.selects; const cards = list.map(l => by(g, l));
+      /* an attack whose target was chosen before its cost (Mist Valley Falcon, revision 18): YGOPro asks for the target again after the cost, so the
+         one already chosen is given. A replay question in between clears it, and the player chooses anew. Guard tests/rev18-falcon.mjs */
+      if (g.atkPre && t === 'SELECT_CARD' && Number(g.selHint) === 549) { const i = cards.findIndex(c => c && c.u === g.atkPre); g.atkPre = 0; if (i >= 0) return { type: RT.SELECT_CARD, indicies: [i] }; }
       /* a card an earlier chain link already targets says so: two Jinzo - Returners each pick a Jinzo, and the two Jinzos look the same, so
        the second could pick the first one's and fizzle (players' reports R-1117 and R-1129, 2026-12-03: "won't summon multiple Jinzos") */
       const aimed = new Set(); for (const L of g.chain) for (const x of (L.t || [])) if (x) aimed.add(x.u);
@@ -1356,6 +1367,7 @@ function surface(g, m) {
 }
 /* a zone for a card: the one the player tapped (pz), else the free one nearest the center (revision 13, a player's Discord report, Dec 21:
    Normal Summons filled from the center out while a Fusion Summon went to the outer zone); older duels keep the first free one. cfg.cz: the same for online rooms, which keep their own rules revision */
+const TARGET_FIRST = new Set(['Mist Valley Falcon']);   // their script asks for the attack target before the attack's cost
 const ZONE_ORDER = [2, 1, 3, 0, 4];
 function pickPlaces(g, m, place) {
   const out = []; const want = g.pz && g.pz.zi != null ? g.pz.zi : null; const free = [];
@@ -1467,6 +1479,9 @@ E.act = function (g, keys, pz) {
   if (/^Declare /.test(pr.text || '')) { const o = (pr.opts || []).find(o => o.key === keys[0]);
     if (o) log(g, `${PN(g, pr.p)} declared ${/Level/.test(pr.text) ? 'Level ' : ''}${o.label}.`); }
   if (resp.then) g.pending = [() => resp.then];
+  if (g.yv >= 18 && pr.type === 'idle') { const o = pr.opts.find(o => o.key === keys[0]), a = o && o.kind === 'atk' && g.p[pr.p].m.find(c => c && c.u === o.u); g.atkF = !!a && TARGET_FIRST.has(E.name(a)); g.atkPre = g.atkF && o.t || 0; }
+  // another attack cost (Gravekeeper's Servant) can come first: the target is then picked in a window of its own
+  else if (g.atkF && pr.type === 'pick' && Number(g.selHint) === 549 && resp.indicies) g.atkPre = +String(keys[0]).slice(1) || 0;
   const r = { ...resp }; delete r.then;
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;
   const kp = snapKeep('act'), keep = { mem: kp.mem, prompt: pr, sel, hist: g.history.length };
@@ -1729,6 +1744,9 @@ const scriptOf = d => { const own = ydata(+d.id), id = own && own.alias && !scri
 const EVENT_CODE = { EVENT_FLIP: 1001, EVENT_REMOVE: 1011, EVENT_TO_HAND: 1012, EVENT_TO_GRAVE: 1014, EVENT_LEAVE_FIELD: 1015, EVENT_DESTROYED: 1029, EVENT_SUMMON_SUCCESS: 1100, EVENT_FLIP_SUMMON_SUCCESS: 1101, EVENT_SPSUMMON_SUCCESS: 1102, EVENT_ATTACK_ANNOUNCE: 1130, EVENT_BE_BATTLE_TARGET: 1131, EVENT_BATTLED: 1138, EVENT_BATTLE_DESTROYING: 1139, EVENT_BATTLE_DESTROYED: 1140, EVENT_BATTLE_DAMAGE: 1143 };
 const EVENT_WORDS = { 1001: /\bflip/i, 1014: /sent[^.]*(?:GY|Graveyard)|destroyed/i, 1015: /leaves|removed from the field/i, 1016: /leaves|removed|field/i, 1012: /(?:added|returned)[^.]*hand/i, 1027: /activat/i, 1029: /destroyed/i, 1100: /summoned/i, 1101: /flip summoned|summoned/i, 1102: /special summoned|summoned/i,
   1130: /attack/i, 1131: /\btargeted\b[^.]*attack|is attacked|attacks this/i, 1138: /battle/i, 1139: /destroys?|battle/i, 1140: /destroyed|battle/i, 1143: /damage/i };
+/* a sentence that Special Summons this card with no Graveyard in it: T.G. Striker also has a Graveyard effect, so the rules check left its Special
+   Summon out and said nothing was stopping it after Pot of Duality (a player's report R-2488, 2026-12-24). Guard in tests/why.mjs */
+const handSp = E._handSp = txt => String(txt || '').split(/\.\s+/).some(x => /special summon this card/i.test(x) && !/\b(?:GY|Graveyard)\b/i.test(x));
 E.why = function (g, p, u, opts = {}) {
   let c = null; for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'extra']) for (const x of P[z]) if (x && x.u === u) c = x;
   for (const P of g.p) if (P.fz && P.fz.u === u) c = P.fz;
@@ -1746,7 +1764,7 @@ E.why = function (g, p, u, opts = {}) {
      still unused and called the reason unclear (a player's report R-2211, 2026-12-21: Judgment of Anubis waiting for its discard) */
   if (pr && pr.p === p && pr.type === 'pick' && pr.text && g.chain.some(L => L.p === p && L.c && L.c.u === u)) return { u, n: E.name(c), zone: c.zone, acts: [{ act: 'act', ok: false, why: [{ code: 'already_active', n: { ask: pr.text } }] }] };
   let kinds = c.zone === 'hand' ? WHY_KINDS.hand[k] : (WHY_KINDS[c.zone] || []);
-  if (c.zone === 'hand' && k === 'monster') kinds = kinds.filter(a => a !== 'sp' || /cannot be normal summoned|can only be special summoned|must (?:first )?be special summoned/i.test(txt) || /special summon(?:ed)? (?:this card|it)/i.test(txt) && !/(?:if|while) this card is in (?:the |your )?(?:GY|Graveyard)/i.test(txt));   // Goat's 2005 texts say "can only be Special Summoned by ..." (Chaos Emperor Dragon; a player's report R-1376, 2026-12-08); a Special Summon only from the GY (Twin-Headed Behemoth) is not a hand action (a player's report R-1395, 2026-12-08); a hand-only summon with a GY effect too (Dark Necrofear) keeps it (a player's report R-1503, 2026-12-10)
+  if (c.zone === 'hand' && k === 'monster') kinds = kinds.filter(a => a !== 'sp' || /cannot be normal summoned|can only be special summoned|must (?:first )?be special summoned/i.test(txt) || /special summon(?:ed)? (?:this card|it)/i.test(txt) && !/(?:if|while) this card is in (?:the |your )?(?:GY|Graveyard)/i.test(txt) || handSp(txt));   // Goat's 2005 texts say "can only be Special Summoned by ..." (Chaos Emperor Dragon; a player's report R-1376, 2026-12-08); a Special Summon only from the GY (Twin-Headed Behemoth) is not a hand action (a player's report R-1395, 2026-12-08); a hand-only summon with a GY effect too (Dark Necrofear) keeps it (a player's report R-1503, 2026-12-10)
   /* a monster that discards itself from the hand as its cost (King of the Swamp, Thunder Dragon): the rules check answered only about its
      Normal Summon, so a player whose discard Dimensional Fissure stopped was told the Normal Summon was used (R-2326, 2026-12-23) */
   if (c.zone === 'hand' && k === 'monster' && /(?:^|[.\n]\s*)\W*(?:you can discard this card\b|discard this card (?:from your hand )?to the (?:GY|Graveyard)\b)/i.test(txt)) kinds = ['act', ...kinds.filter(a => a !== 'act')];
