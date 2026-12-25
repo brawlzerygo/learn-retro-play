@@ -605,6 +605,13 @@ function searchFrom(c) {
   const from = (m[1] || m[2] || '').toLowerCase() === 'deck' ? 'deck' : 'gy', sent = tx.replace(/\.\s+/g, '.\u0000').split('\u0000').find(x => SEARCH_RE.test(x)) || m[0];
   return { from, what: sent.replace(/\s+/g, ' ').trim() };
 }
+// the effect categories a search clause can belong to (YGOPro's numbers); every bit when a verb in it says nothing about the category
+function clauseCat(what) {
+  const w = String(what || ''); if (/\b(?:select|take|choose|target|excavate|reveal)/i.test(w)) return -1; let n = 0;
+  if (/\badd\b|\bsearch|to (?:your|the|their) hand/i.test(w)) n |= 0x8 | 0x20000;   // to the hand, search
+  if (/special summon/i.test(w)) n |= 0x200; if (/\bsend\b/i.test(w)) n |= 0x20 | 0x40; if (/\bbanish|remove from play/i.test(w)) n |= 0x4;
+  if (/to (?:your|the|their) deck/i.test(w)) n |= 0x10; return n || -1;
+}
 // does the pile hold a card the search clause asks for? true / false, or null when the clause's limits can't be read
 function couldTake(pile, what) {
   const w = String(what || ''); if (/Spell\/Trap/i.test(w)) return null;   // either kind (Magical Hats): left to the old message
@@ -633,6 +640,10 @@ function noFind(g, L) {
      ... from your hand or Deck" level-up, logged "found no valid card" and paused on Fail to find, which looked like the level-up firing off
      a monster it destroyed by its own effect (a player's report R-1797, 2026-12-14). Guard NF13 in tests/nofind.mjs. */
   if (L.cat != null && L.cat !== 0 && /special summon/i.test(s.what) && !(L.cat & 0x200)) return;
+  /* the same for the other ways a clause takes a card: Mermail Abyssmegalo's own Special Summon from the hand read as its later "add 1 "Abyss-"
+     Spell/Trap from your Deck to your hand", so the player saw "found nothing" and Fail to find before the search was even asked about (a
+     player's report R-2479, 2026-12-24). Saved duels: their stored "Fail to find" is skipped (E.act, R-1682). Guard NF15 in tests/nofind.mjs. */
+  if (L.cat && !(L.cat & clauseCat(s.what))) return;
   /* "from your Deck or Graveyard" (Emblem of Dragon Destroyer): a card taken from the other place is a hit too. Picking Buster Blader from the GY
      read as an empty Deck search, paused on "found no valid card in your Deck" and the player was stuck (a Discord report, 2026-12-13).
      Guard NF12 in tests/nofind.mjs. */
@@ -769,9 +780,74 @@ function trigIds(code) {
 // is this chain option a card's optional trigger effect? (by its description; an undescribed trigger counts when the card has one)
 function isTrigSel(l) { const ids = trigIds(l.code); if (!ids) return false; let d = null; try { d = l.description != null ? BigInt(l.description) : null; } catch (e) {}
   return d != null && d !== 0n ? ids.has(d) : ids.has('nodesc'); }
+/* cards that can only be used right after one event (Droll & Lock Bird after a search, Michizure after your monster goes to the GY, D.D. Trap
+ Hole after a Set): the open window after that event is their one chance, but it reads "Activate a card or effect?", so Chain Auto passed
+ it (a player's report R-2472, 2026-12-24; one card at a time before that: R-1717, R-1888). Read from the card's own script: an activation or Quick
+ Effect whose code is an event, not free chain, a phase, an activation, an attack or a summon (those windows are asked by their own
+ settings). A description shared with a free chain effect doesn't count. Guard tests/event-window.mjs */
+const EVENTIDS = new Map(), NOT_EVENT = /EVENT_(?:FREE_CHAIN|PHASE|CHAIN|BECOME_TARGET|ATTACK_ANNOUNCE|BE_BATTLE_TARGET|SUMMON|SPSUMMON|FLIP|PRE_|BATTLE_START|BATTLE_CONFIRM)/;
+function eventIds(code) {
+  if (!code) return null; if (EVENTIDS.has(code)) return EVENTIDS.get(code);
+  const vars = {}, ids = new Set(), other = new Set();
+  for (const ln of (scriptReader('c' + code + '.lua') || '').replace(/--.*$/gm, '').split('\n')) { let k;
+    if ((k = ln.match(/(\w+)\s*=\s*Effect\.CreateEffect\(/))) vars[k[1]] = {};
+    if ((k = ln.match(/(\w+)\s*=\s*(\w+):Clone\(\)/))) vars[k[1]] = { ...(vars[k[2]] || {}) };
+    if ((k = ln.match(/(\w+):SetType\((.+)\)\s*$/)) && vars[k[1]]) vars[k[1]].type = k[2];
+    if ((k = ln.match(/(\w+):SetCode\((.+)\)\s*$/)) && vars[k[1]]) vars[k[1]].code = k[2];
+    if ((k = ln.match(/(\w+):SetDescription\(aux\.Stringid\(id,\s*(\d+)\)\)/)) && vars[k[1]]) vars[k[1]].d = (BigInt(code) << 20n) | BigInt(+k[2]);
+    if ((k = ln.match(/\bc:RegisterEffect\((\w+)/)) && vars[k[1]] && /EFFECT_TYPE_(?:ACTIVATE|QUICK_O)/.test(vars[k[1]].type || '')) { const e = vars[k[1]], id = e.d == null ? 'nodesc' : e.d;
+      if (/EVENT_/.test(e.code || '') && !NOT_EVENT.test(e.code)) ids.add(id); else if (!/EVENT_/.test(e.code || '') || /EVENT_FREE_CHAIN/.test(e.code)) other.add(id); } }
+  for (const x of other) ids.delete(x);
+  const out = ids.size ? ids : null; EVENTIDS.set(code, out); return out;
+}
+function isEventSel(l) { const ids = eventIds(l.code); if (!ids) return false; let d = null; try { d = l.description != null ? BigInt(l.description) : null; } catch (e) {}
+  return d != null && d !== 0n ? ids.has(d) : ids.has('nodesc'); }
+/* what an effect does, where the card database's own words say something else: "Recover" for a search or a return from the Graveyard reads
+ like gaining Life Points (a player's report R-2479, 2026-12-24: Mermail Abyssmegalo asked "Recover?" and the search was turned down), a
+ few name another effect of the card, and a few are only "-". Used only when the effect itself is offered or named (desc with a code), never
+ for a script's own option list, which can share the line (Koa'ki Meiru Crusader). Guard: tests/effect-words.mjs. */
+const FXWORDS = {
+  21954587: { 1: 'Add 1 "Abyss-" Spell/Trap from your Deck to your hand' },   // Mermail Abyssmegalo
+  37781520: { 1: 'Add 1 "Abyss-" Spell/Trap from your Graveyard to your hand' },   // Mermail Abyssleed
+  5861892: { 1: 'Add 1 card from your Graveyard to your hand' },   // Arcana Force EX - The Light Ruler
+  23846921: { 2: "Add the top card of the opponent's Graveyard to their hand" },   // Arcana Force XXI - The World
+  32314730: { 0: 'Add 1 "Koa\'ki Meiru" card from your Graveyard to your hand' },   // Koa'ki Meiru Crusader
+  31560081: { 0: 'Add 1 Spell from your Graveyard to your hand' },   // Magician of Faith
+  40737112: { 0: 'Add 1 Spell from your Graveyard to your hand' },   // Dark Magician of Chaos
+  48505422: { 0: 'Add 1 "Six Samurai" monster from your Graveyard to your hand' },   // Legendary Six Samurai - Shinai
+  57108202: { 1: 'Add 1 "Morphtronic" monster from your Graveyard to your hand' },   // Morphtronic Remoten
+  57731460: { 0: 'Add 1 "Gladiator Beast" card from your Graveyard to your hand' },   // Gladiator Beast Equeste
+  59509952: { 1: 'Add 1 Fairy monster from your Graveyard to your hand' },   // Archlord Kristya
+  83039729: { 0: 'Add 1 "Six Samurai" monster from your Graveyard to your hand' },   // Grandmaster of the Six Samurai
+  87292536: { 0: 'Add 1 "X-Saber" monster from your Graveyard to your hand' },   // XX-Saber Ragigura
+  15771991: { 1: 'Add 1 Spell/Trap from your Deck to your hand' },   // Guardian Slime
+  74153887: { 0: 'Add 1 "Dark Scorpion" card from your Deck or Graveyard to your hand' },   // Dark Scorpion - Meanae the Thorn
+  504700125: { 0: 'Add 1 "Dark Scorpion" card from your Deck or Graveyard to your hand' },   // the same card, Goat
+  71880877: { 0: 'Special Summon 1 "Super Defense Robot" monster or "Orbital 7" from your hand', 1: 'Add 1 "Super Defense Robot" monster or "Orbital 7" from your Graveyard to your hand' },   // Super Defense Robot Monki
+  83519853: { 0: 'Equip 1 "Noble Arms" Equip Spell from your Deck', 1: 'Add 1 "Noble Knight" or "Noble Arms" card from your Deck to your hand' },   // Ignoble Knight of High Laundsallyn
+  39537362: { 0: 'Your opponent guesses the type of 1 card in your hand' },   // Ordeal of a Traveler
+  9560338: { 0: 'Use its effects for the "Spellbook" Spells in your Graveyard' },   // Reaper of Prophecy
+  46291010: { 0: "Banish 1 Psychic monster from your Deck to copy its Level" },   // Psi-Beast
+  94230224: { 0: 'Pay 2000 Life Points to inflict 1000 damage' },   // Needle Ball
+  38757297: { 0: 'Your opponent shuffles their hand into the Deck and draws the same number' },   // Photon Leo
+  10406322: { 1: "Place 1 card on the field on the top or bottom of the Deck" },   // Alsei, the Sylvan High Protector
+  29357956: { 1: 'Shuffle it into the Extra Deck to Special Summon 2 "Gladiator Beast" monsters from your Deck' },   // Gladiator Beast Nerokius
+  66970002: { 0: 'Return 1 Xyz Monster from your Graveyard to the Extra Deck' },   // Number C39: Utopia Ray V
+  // the lines that were only "-"
+  12183332: { 0: "Shuffle your Deck or your opponent's Deck" },   // Card Shuffle
+  51351302: { 0: "Look at 1 Set card your opponent controls" },   // A Man with Wdjat
+  770365: { 0: 'Excavate the top 5 cards of your Deck' },   // Empress of Prophecy
+  15893860: { 0: "Place Ice Counters on your opponent's monsters" },   // Snowman Creator
+  37164373: { 0: 'Shuffle "Madolche" cards from your Graveyard into the Deck' },   // Madolche Queen Tiaramisu
+  60470713: { 0: 'Add 1 "Madolche" monster from your Deck to your hand' },   // Madolche Ticket
+  73659078: { 0: 'Reveal WATER monsters to place Ice Counters' },   // Snowdust Giant
+  88409165: { 0: "Return 1 monster from a Graveyard to the Deck" },   // Abyss Warrior
+  95352218: { 0: 'The turn player declares a Level and sends their other monsters to the Graveyard' },   // Unification
+};
 function desc(code, d) {   // an effect's description string (str1..str16 of a card), or a system string
   if (d == null) return ''; const n = typeof d === 'bigint' ? d : BigInt(d); const cc = Number(n >> 20n), i = Number(n & 0xfffffn);
   if (cc) {
+    const fx = code && FXWORDS[cc] && FXWORDS[cc][i]; if (fx) return fx;
     const s = Y().S[cc] || Y().S[ourIdOrCode(cc)];
     const label = (s?.[i] || '').replace(/\s{2,}/g, ' ');
     if (/^change (?:the )?battle position[.!]?$/i.test(label))
@@ -899,7 +975,10 @@ function apply(g, m) {
     /* the summon went through: its second window (Bottomless Trap Hole, Torrential Tribute) is about the summon too. Passing the first
        window (Solemn Judgment) used the event up, so this one read "Activate a card or effect?" and 1.92's Chain Auto passed it on the
        computer's turn (a player's report R-1402, 2026-12-08; guard in tests/edison-reports.mjs) */
-    case 'SUMMONED': case 'SPSUMMONED': case 'FLIPSUMMONED': if (g.lastSum && !g.chain.length) { g.lastEv = 'summon'; g.lastBy = g.lastSum.ctrl != null ? g.lastSum.ctrl : g.tp; } break;
+    /* revision 17 (a player's report R-2480, 2026-12-24): the turn player's own window to negate the Summon (their Set Solemn Judgment) comes before
+       it goes through, and passing it used up ignition priority, so Dark Grepher's effect was never offered before Bottomless Trap Hole. The one
+       chance per Summon starts when the Summon is successful. Guard tests/rev17-priority.mjs */
+    case 'SUMMONED': case 'SPSUMMONED': case 'FLIPSUMMONED': if (g.lastSum && !g.chain.length) { g.lastEv = 'summon'; g.lastBy = g.lastSum.ctrl != null ? g.lastSum.ctrl : g.tp; if (g.yv >= 17 && g.lastBy === g.tp) g.ipOk = true; } break;
     case 'SET': { const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) c.pos = 'set';
       if (m.location === LOC.MZONE) g.ns[p]++;   // a Set monster uses the turn's Normal Summon too: only Summons were counted, so after a Set the Rules check named no reason (R-2267)
       log(g, `${PN(g, p)} Set ${m.location === LOC.MZONE ? 'a monster' : 'a card'}.`); if (c) ev(g, { type: 'set', c }); break; }
@@ -1075,7 +1154,8 @@ function surface(g, m) {
          history like any answer, so replays play the same */
         if (!g.seen) g.seen = [null, null];
         const quiet = !m.forced && (why === 'phase' || why === 'bp' || why === 'turn') && g.seen[p] === (g.evN || 0) && !(p !== g.tp && (g.phase === 'end' || g.phase === 'standby' || g.phase === 'battle' && g.p[g.tp].m.some(c => c && c.pos === 'atk')));
-        const minor = (!why ? !(m.spe_count > 0) : quiet && m.spe_count !== 0x7f) && !m.selects.some(isTrigSel);   // a quiet phase window passes even with a Quick-Play in hand; a waiting trigger never does
+        const evIn = !m.forced && !g.chain.length && !['attack', 'summon'].includes(why) && m.selects.some(isEventSel);   // a card's one chance after its event (R-2472)
+        const minor = (!why ? !(m.spe_count > 0) : quiet && m.spe_count !== 0x7f) && !evIn && !m.selects.some(isTrigSel);   // a quiet phase window passes even with a Quick-Play in hand; a waiting trigger never does
         if (!m.forced) g.seen[p] = g.evN || 0;
         const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: m.forced && c ? `${nameFor(c, p)}: ${desc(l.code, l.description) || 'its effect'}` : desc(l.code, l.description) || 'Activate' }; });
         if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
@@ -1111,12 +1191,12 @@ function surface(g, m) {
         const text = XYZ() && g.phase==='end' && m.forced && out.some(o=>o.label.endsWith('Return control')) ? 'Choose which End Phase effect to resolve first.' : tagOut ? 'Choose which effect to handle first. You can decline an optional tag out when asked.' : m.forced ? 'Choose which effect to handle first. The first chain link resolves last.' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${again ? `Attack again with ${tName}?` : L.p === p ? (tName ? `Use ${tName}'s triggered effect too?` : 'Use your triggered effect too?') : tName ? `${tName}'s effect can activate now too. Use it?` : 'Your effect can activate now too. Use it?'}` : tName ? `Use ${tName}'s triggered effect?` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
+          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?'  : evIn && why === 'phase' && /^set:/.test(lastKey) ? 'A monster was Set. Activate a card or effect?': why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
         /* trig: your own optional trigger, offered by SEGOC after the opponent's (a player's report R-1126, 2026-12-03: Black Luster Soldier's
          "Attack again" came as "Gravekeeper's Spy was activated. Respond?", he passed it as a response and lost the second attack) */
-        return ask(g, p, m.forced ? 'choose' : 'respond', text, out, 1, 1, m.forced ? {} : { minor, trig: trigStep && !!(L && L.p !== p), tstep: trigIn });   // tstep: an optional trigger is waiting; 1.92's Chain Auto never passes it (R-1423, 2026-12-09) // must activate: a choice of which first, not a response
+        return ask(g, p, m.forced ? 'choose' : 'respond', text, out, 1, 1, m.forced ? {} : { minor, trig: trigStep && !!(L && L.p !== p), tstep: trigIn || evIn, ...(evIn && !trigIn ? { evw: true } : {}) });   // tstep: an optional trigger is waiting; 1.92's Chain Auto never passes it (R-1423, 2026-12-09) // must activate: a choice of which first, not a response
       }
       if (m.forced) return { type: RT.SELECT_CHAIN, index: 0 };   // an effect that must activate (a mandatory trigger) just does, as in our engine
       // the windows our engine asks in: a summon, an activation, an attack, the start of a phase, the Damage Step; others pass quietly
