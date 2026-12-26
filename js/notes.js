@@ -159,6 +159,11 @@ export const NOTES = [
     ['Every way to play.', 'The computer, Online, Draft, Sealed, Practice, the Gauntlet and the Deck Builder all have the new formats.'],
     ['48 more Battle City era cards.', 'Play them in Goat with No banlist, alongside the three Egyptian God Cards: Slifer, Obelisk and Ra.'],
   ], items: [
+    { t: 'Protect only the copies you want to keep. Protect a card, pick how many copies stay safe, and trade the rest. Copies you pull later can be traded too.', shot: '1991/protect-copies', notour: 'one row under the Protect key' },
+    { t: 'Protect a card right after you open a pack: tap the card, then Protect this card. Protected cards can\'t be traded in or traded away.', shot: '1991/protect', notour: 'one key on the card page, the same as in My cards' },
+    { t: 'The percent collected on each pack now leaves out Commons. Every rarity still shows its own.', noshot: 'the same line on the pack, counted differently' },
+    { t: '765 more monsters, from every format, now stand on the Victory screen by themselves, instead of as a whole card.', shot: '1991/cutouts' },
+    { t: 'With Chain on Auto, the game no longer asks to negate or destroy your own cards with cards like Solemn Judgment and Mystical Space Typhoon. Set Chain to On to be asked.', noshot: 'a question that no longer comes up' },
     { t: 'Merry Christmas! Open your gift on the home screen for 1,000 tickets, the Snowman Eater Christmas 2026 sleeve and a Legendary card. It\'s there through January 1.', shot: '1991/gift', notour: 'a pop-up on the home screen' },
     { t: '25 new Chibi sleeves in Collection > Sleeves, 500 tickets each. They can also drop after duels.', shot: '1991/chibis', notour: 'one more set in the same list' },
     { t: 'The Duel picture on the home screen now moves.', shot: '1991/home', notour: 'same layout' },

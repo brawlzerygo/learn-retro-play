@@ -923,7 +923,7 @@ function defaultAnswer(g, pr) {
   if (pr.type === 'choose') return [pr.opts[0].key];
   if (pr.type === 'pick' && pr.declare) { const kn = knownHandNames(g, 1 - pr.p), o = pr.opts.find(x => kn.includes(x.label)); if (o) return [o.key]; }
   if (pr.type === 'pick') {
-    const cards = megaChoices(g,pr).map(o => findCard(g, o.u));
+    const mc = megaChoices(g,pr), cards = (deckNotField(g, pr, mc) || mc).map(o => findCard(g, o.u));
     const val = c => c ? cardValue(g, c, E().onField(c)) : 0;
     const mine = c => c && (E().onField(c) ? c.ctrl : c.owner) === pr.p;
     let order;
@@ -988,6 +988,16 @@ function dumpKeep(g, pr, popts) {
   let keep = cs.filter(([, c]) => worth(c) > 0); if (keep.length < pr.min) keep = cs.filter(([, c]) => worth(c) >= 0);
   return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
 }
+/* Sending one of my own cards to the Graveyard, from the Deck or from my field, by an effect (Swap Frog): from the Deck whenever it can, never my
+ own monster on the field. A Treeborn Frog on the field looked like a gain, because the free revive is only counted from the Graveyard, so
+ Advanced and Tournament sent theirs with 6 Frogs left in the Deck (a player's report R-2617, 2026-12-26, Edison). Every level, slips
+ too, and the lookahead's own picks. Guard AI143. null: no change. */
+function deckNotField(g, pr, popts) {
+  if (!/to the (GY|Graveyard)/i.test(pr.text || '')) return null;
+  const cs = popts.map(o => [o, findCard(g, o.u)]); if (!cs.every(([, c]) => c && (c.zone === 'deck' ? c.owner === pr.p : c.zone === 'm' && c.ctrl === pr.p))) return null;
+  const keep = cs.filter(([, c]) => c.zone === 'deck');
+  return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
+}
 /* Banishing from their Graveyard by choice (Book of Life, Kycoo the Ghost Destroyer): take a card that does something
  there (the brain's gyValue, else a Graveyard-effect or recursion role) over one that doesn't. Every choice scored the same in the
  lookahead, so the computer's Book of Life banished Ryko, Lightsworn Hunter over Blackwing - Vayu (a Discord report, 2026-12-06,
@@ -1022,6 +1032,7 @@ function candidates(g, pr) {
   if (pr.type === 'pick') {
     let popts = megaChoices(g,pr);
     if (pr.hint === 'cost' || handDiscard(g, pr)) { const keep = popts.filter(o => !liveKeep(g, pr.p, findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
+    { const deck = deckNotField(g, pr, popts); if (deck) popts = deck; }
     { const keep = dumpKeep(g, pr, popts) || banishKeep(g, pr, popts) || handKeep(g, pr, popts); if (keep) popts = keep; }
     // never aim at a card already being used and on its way to the Graveyard while another card of theirs can be hit (spentCard, AI132)
     if (pr.hint === 'bad') { const cs = popts.map(o => findCard(g, o.u)), keep = popts.filter((o, i) => !spentCard(g, cs[i])); if (keep.length >= pr.min && keep.length < popts.length && keep.some(o => { const c = findCard(g, o.u); return c && c.ctrl !== pr.p; })) popts = keep; }
@@ -2538,6 +2549,34 @@ function humanSlip(g, me, L, cands) {
  Notes never change a choice: no extra dice are rolled. */
 let SINFO = null, MUSTWHY = null;
 AI.lastWhy = null;
+/* Giving up (a player's report R-2626, 2026-12-26, Goat Tournament: under a Yata-Garasu lock with no cards left the computer played on for 11
+ more turns). Every level, and only when nothing is left to play for: its own turn, no draw this turn and none on its turn before, no hand and
+ no monsters, nothing it can use or that could still stop the lock, and Yata-Garasu back in their hand or face-up on their field (both are
+ public). A Set card that only destroys Spells and Traps (Dust Tornado) doesn't keep it going. It plays on when their Deck is nearly empty
+ and their attackers can't finish it first. The worker asks once per turn (js/worker.js runComputer). Guard AI144. */
+const YATA = 'Yata-Garasu', ONLY_ST = /destroy .{0,60}(?:Spell|Trap)/i, DOES_MORE = /\b(?:monsters?|attack|Summon|draw|damage|Life Points|LP)\b/i;
+const GY_LIFE = /this card from (?:your|the) (?:GY|Graveyard)|(?:remove|banish) this card (?:in|from) (?:your|the) (?:GY|Graveyard)|this card is in (?:your|the) (?:GY|Graveyard)/i, LATER = ['Final Countdown', 'Gold Sarcophagus'];
+function surrender(g, me) {
+  const pr = g.prompt, P = g.p[me], O = g.p[1 - me]; if (!pr || pr.p !== me || pr.type !== 'idle' || g.tp !== me || g.winner != null || (g.chain || []).length) return false;
+  if (P.hand.length || P.m.some(Boolean) || P.fz) return false;
+  const names = c => { const d = E().data(c); return [d.n, (d.ps || '') + ' ' + (d.tx || '')]; };
+  for (const c of P.st) if (c) { const [, t] = names(c); if (c.pos !== 'set' || !ONLY_ST.test(t) || DOES_MORE.test(t.replace(/Spell(?: Cards?)?(?:\/| or | and )Traps?(?: Cards?)?/gi, ''))) return false; }
+  const held = new Set(P.st.filter(Boolean).map(c => c.u));
+  if (pr.opts.some(o => !['end', 'endbp', 'bp'].includes(o.key) && !held.has(o.u))) return false;
+  if (P.gy.some(c => { const [n, t] = names(c); return LATER.includes(n) || GY_LIFE.test(t.split(`"${n}"`).join('this card').replace(/a this card exists/g, 'this card is')); })) return false;   // older texts name the card itself (Sinister Serpent)
+  const yata = c => c && E().data(c).n === YATA;
+  if (!O.hand.some(yata) && !O.m.some(c => yata(c) && c.pos !== 'set')) return false;
+  // back from now over my last two turns: no draw in either, and their Yata-Garasu went back to their hand on the turn between them
+  const who = (g.names && g.names[me]) || (g.cfg && g.cfg.names && g.cfg.names[me]) || '', log = g.log || []; let turns = 0, back = O.m.some(c => yata(c) && c.pos !== 'set');
+  for (let i = log.length - 1; i >= 0 && turns < 2; i--) { const l = log[i];
+    if (l.startsWith(`${who} drew `) || l.startsWith(`${who} added `)) return false;
+    if (turns === 1 && l === `${YATA} returned to the hand.`) back = true;
+    if (l.startsWith('— Turn ') && l.endsWith(`: ${who} —`)) turns++; }
+  if (turns < 2 || !back) return false;
+  const hit = O.m.reduce((n, c) => n + (c && c.pos === 'atk' ? E().atk(g, c) || 0 : 0), 0) + (O.hand.some(yata) ? 200 : 0);
+  return O.deck.length > 8 || Math.ceil(P.lp / Math.max(1, hit)) <= O.deck.length;
+}
+AI.surrender = (g, me) => { try { return surrender(g, me); } catch (e) { return false; } };
 /* A slip that only hurts the computer (a player's report R-1099, 2026-12-03: an Intermediate slip activated Tribute to the Doomed with only
  its own Berserk Gorilla to destroy). A planned mistake should look like a player's mistake, and no player discards a card to destroy
  their own monster. An activation picked as a slip is checked against doing nothing (one quick look, no look-ahead): when it scores
