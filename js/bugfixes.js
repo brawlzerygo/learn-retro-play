@@ -5,6 +5,10 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 200, date: 'Dec 26, 2026', items: [
+      {"cards":["Home screen"],"group":"Phone layouts","bug":"On phones, the five buttons on Home were squeezed when you had a duel to resume.","fix":"All five fit on one row.","dc":"Home buttons on phones fit when you have a duel to resume"},
+      {"cards":["Deck Builder"],"group":"Deck Builder","bug":"On iPads and other Apple devices, the page buttons in the card pool could float over the middle of the cards.","fix":"They stay at the bottom of the card pool. Other bars that stick to the bottom of a list got the same fix.","dc":"The card pool's page buttons stay at the bottom on iPads"},
+  ] },
   { v: 199.1, date: 'Dec 26, 2026', items: [
       {"cards":["Sound effects"],"group":"Sound","bug":"Big sound effects, like Synchro Summons, attacks and wins, sounded distorted on some speakers.","fix":"The deep bass that small speakers can't play is gone from every effect, and the loudest hits are smoother.","dc":"Sound effects no longer distort on small speakers"},
       {"cards":["Yata-Garasu"],"group":"The CPU","bug":"Locked by Yata-Garasu with no cards left, the CPU still played on until its Life Points ran out.","fix":"It surrenders on its second turn in a row with no draw, once nothing it has can save it. You get the full win.","dc":"The CPU surrenders when Yata-Garasu has it locked with nothing left"},

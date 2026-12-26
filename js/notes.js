@@ -151,6 +151,16 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  { v: 200, date: 'Dec 26, 2026', popTitle: 'Tournaments are here!', pop: [
+    ['Tournaments.', 'Enter an 8 or 16-player bracket against the computer, in any format. Every match is best of three. You won\'t know what your opponents play until you duel them.'],
+    ['Star Chips.', 'Start with 2 star chips and bet them on duels. Collect 10 to reach the finals.'],
+    ['The winner\'s drop.', 'Every win pays a card pack and a random drop. On Advanced and Tournament level it\'s Legendary or Mythic. You need a free account.'],
+  ], items: [
+    { t: 'Tournaments: enter an 8 or 16-player bracket against the computer, in all six formats. Every match is best of three with siding, and you can come back to it any time. It\'s in Duel, under Tournament.', shot: '200/tourney', tour: 'tourn-200' },
+    { t: 'Star Chips: start with 2 star chips, pick your opponents and bet chips on each duel. Reach 10 for the semifinal and final. At 0 you\'re out.', shot: '200/chips', notour: 'part of the new Tournament screen, named in its tour' },
+    { t: 'Every tournament win pays a card pack and a random drop, with no daily limit. On Advanced and Tournament level it\'s a Legendary or Mythic card, a Legendary sleeve or a board. 16 players and Star Chips also pay 100 tickets and 500 XP, 8 players 50 tickets and 250 XP. You need a free account.', shot: '200/prize' },
+    { t: 'Six new titles: Tournament Winner, one for your first win in each format.', noshot: 'shown in the prize picture' },
+  ] },
   /* 1.99.1 (duel-simulator, 2026-12-24): animations, sounds, menu songs and the new start screen */
   { v: 199.1, date: 'Dec 24, 2026', popTitle: 'New animations and 3 new formats!', icymi: ['Look through your friends\' binders', 'Search for a Quick match in several formats at once'], pop: [   // animations first, then the formats (Zack, 2026-12-24)
     ['New animations.', '100 boss monsters and eight big Spells and Traps now fill the screen when you play them.'],
