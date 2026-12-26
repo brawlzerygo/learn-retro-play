@@ -290,6 +290,9 @@ function cardReader(code) {
 /* ---------- a duel ---------- */
 let U = 1;
 const newCard = (g, code, owner) => ({ u: g.nextU++, code, id: ourId(code), zone: 'deck', pos: null, ctrl: owner, owner, turnIn: 0, flags: {}, mods: [] });
+/* Zones a card has blocked right now (Ojama King, Ojama Knight, Ground Collapse; a player's idea, 2026-12-25), from YGOPro's own list, so
+ no card names are needed: { m: [zones], st: [zones] } for that seat, or null when nothing is blocked. For the board only. Guard blocked-zones.mjs. */
+E.blocked = (g, p) => { const b = (g.noZone || 0) >>> (coreOf(g, p) ? 16 : 0), at = k => [0, 1, 2, 3, 4].filter(i => b & (1 << (i + k))), m = at(0), st = at(8); return m.length || st.length ? { m, st } : null; };
 function seatOf(g, q) { return q ^ g.swap; } function coreOf(g, p) { return p ^ g.swap; }
 const ZONES = ['deck', 'hand', 'gy', 'ban', 'extra'];
 function emptyP(name, deckName) { return { lp: 8000, name, deckName, hand: [], deck: [], extra: [], gy: [], ban: [], m: [null, null, null, null, null], st: [null, null, null, null, null], fz: null }; }
@@ -370,6 +373,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 21) LIB.loadScript(g.h, 'shared-rules-21.lua', 'LR_REV21=true');   // every format: Appropriate works in your own Draw Phase, as printed (R-2507)
   if (g.yv >= 20) LIB.loadScript(g.h, 'shared-rules-20.lua', 'LR_REV20=true');   // Edison and later: Royal Oppression can negate as it is flipped face-up (R-2539)
   if (g.yv >= 22) LIB.loadScript(g.h, 'shared-rules-22.lua', 'LR_REV22=true');   // every format: about 40 cards play by their period text and rulings (the wording check of 2026-12-25, tests/rev22-period-text.mjs)
+  if (g.yv >= 23) LIB.loadScript(g.h, 'shared-rules-23.lua', 'LR_REV23=true');   // Edison and later: five cards do nothing more when the card they send to the Graveyard is removed from play instead (Tri-Blaze Accelerator R-2563, tests/rev23-sent-to-gy.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -907,6 +911,7 @@ function apply(g, m) {
   switch (t) {
     case 'RETRY': throw new Error('YGOPro refused that answer');
     case 'HINT': if (m.hint_type === 3) g.selHint = Number(m.hint); break;
+    case 'FIELD_DISABLED': g.noZone = m.field_mask >>> 0; break;   // the core sends the whole list again each time it changes
     case 'NEW_TURN': g.eotD = false; if (g.later) g.later = g.later.filter(d => dueTurn(d) >= g.turnNo + 1); g.turnNo++; g.prevPh = null; g.tp = seatOf(g, m.player); g.ns = [0, 0]; timers(g, 'turn'); log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
     case 'NEW_PHASE': { g.ipOk = false; const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { if (ph !== g.phase) g.prevPh = ph === 'draw' ? null : g.phase; g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); if (ph === 'standby' || ph === 'end') timers(g, ph); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
     case 'DRAW': { const p = seatOf(g, m.player), P = g.p[p];
