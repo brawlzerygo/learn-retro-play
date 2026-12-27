@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 200.1, date: 'Dec 27, 2026', items: [
+      {"cards":["Emotes"],"group":"Online","bug":"On phones, sending an emote could also press what was under it, such as the key that ends your Battle Phase.","fix":"A tap on an emote only sends the emote.","dc":"On phones, sending an emote no longer presses the key under it"},
+      {"cards":["Sealed"],"group":"Phone layouts","bug":"On phones, the cards from a Sealed pack were very small when you opened it.","fix":"They fill the space, three in a row.","dc":"Bigger cards when you open Sealed packs on phones"},
+      {"cards":["Tournament prize card"],"group":"Tournament","bug":"On iPhone, the card you won in a tournament was stretched and cut off.","fix":"The card shows whole and in its real shape.","dc":"The tournament prize card is no longer stretched on iPhone"},
       {"cards":["Cards in your hand"],"group":"Duel","bug":"In a later game, cards in your hand could show as plain card backs when their pictures were slow to load.","fix":"Every card in your hand shows its name until its picture arrives.","dc":"Cards in your hand are always readable, even on a slow connection"},
       {"cards":["iPhone held sideways"],"group":"Phone layouts","bug":"An iPhone opened sideways could get the tablet layout with a very large board, which could crash the game.","fix":"It stays on the phone layout and asks you to turn the phone upright.","dc":"iPhones opened sideways no longer load the oversized tablet board"},
       {"cards":["Trade in"],"group":"Cards","bug":"Trading in many cards one at a time could stop with a message that blamed your connection.","fix":"The limit is much higher, and if you reach it the message says to wait a few minutes.","dc":"You can trade in many more cards one at a time"},

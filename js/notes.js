@@ -165,6 +165,7 @@ export const NOTES = [
     { t: 'Two new tournament types. In a points tournament, 16 players duel for four rounds and the top 4 play the finals. In a draft tournament, you and seven opponents each draft a deck from the same cards, then play a bracket. Pick them under Type.', shot: '200/tourney-types', notour: 'one new list on the setup screen, and each type explains itself there' },
     { t: 'Pause a tournament: leave from the bracket or in the middle of a duel, and pick it back up from Home or Tournaments with no time limit. Star Chips has it too.', shot: '200/pause', notour: 'one new button that says what it does' },
     { t: 'Tournaments can have 32 players now, in all six formats. That\'s five best-of-three matches in a row, and the winner gets 150 tickets and 750 XP with the card pack and random drop. Pick it under Players.', shot: '200/players-32', notour: 'one more choice in the Players list' },
+    { t: 'Your alternate art can be your profile picture. Open the picture picker on your Profile and choose Alternate art. It works for your player card too.', shot: '200/alt-pfp', notour: 'one more list in the picture picker' },
   ] },
   { v: 200, date: 'Dec 26, 2026', popTitle: 'Tournaments are here!', pop: [
     ['Tournaments.', 'Enter an 8 or 16-player bracket against the computer, in any format. Every match is best of three. You won\'t know what your opponents play until you duel them.'],
