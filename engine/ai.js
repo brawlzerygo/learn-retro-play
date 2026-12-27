@@ -1991,13 +1991,20 @@ function returnPick(g, me, c) { // what Swap Frog returns
   if (c.owner === me && c.pos !== 'set' && REUSE.test(cardText(E().data(c)))) return REUSE_W;
   return E().name(c) === 'Swap Frog' && !pr.opts.some(o => o.u !== c.u && REUSE.test(cardText(E().data(findCard(g, o.u)) || {}))) ? BACKSELF_W : 0;
 }
+/* Nobleman of Crossout before the attack (a player's report R-2740, 2026-12-27, Perfect Circle Tournament: it attacked a Set Gravekeeper's Spy with
+ Nobleman in hand, 9053 against 8933). A push, not a must: in Main Phase 1, with an attacker of mine ready to run into their Set monster that I
+ can't see and none of my own monsters face-down for it to hit. Guard AI162. */
+const NOBLEMAN_W = 450;
+const noblemanFirst = (g, me) => g.phase === 'main1' && g.prompt.opts.some(o => o.key === 'bp') && !g.p[me].m.some(c => c && c.pos === 'set')
+  && g.p[1 - me].m.some(c => c && c.pos === 'set' && !known(c)) && g.p[me].m.some(c => c && c.pos === 'atk' && E().atk(g, c) > 0);
 function followUp(g, me, k) {
   const pr = g.prompt, key = String(k[0]);
   if (pr.type === 'idle' && g.tp === me && /^(?:ns|set|sp):/.test(key)) return extraFrog(g, me, k);
   if (pr.type === 'pick' && pr.max === 1 && /^u\d/.test(key)) { const c = findCard(g, +key.slice(1)), n = c && E().name(c); if (c && c.zone === 'm') return returnPick(g, me, c);
     return n && STARTER.has(n) && c.owner === me && c.zone === 'deck' && ![...g.p[me].hand, ...g.p[me].m, ...g.p[me].gy].some(x => x && E().name(x) === n) ? STARTER_W : 0; }
   if (pr.type === 'idle' && g.tp === me && /^a:/.test(key) && !(g.phase === 'main1' && pr.opts.some(o => o.key === 'bp') && !g.p[1 - me].m.some(Boolean))) { const c = findCard(g, +key.split(':')[1]);
-    if (c && c.zone === 'm' && E().name(c) === 'Swap Frog') return SWAPBACK_W; }
+    if (c && c.zone === 'm' && E().name(c) === 'Swap Frog') return SWAPBACK_W;
+    if (c && E().name(c) === 'Nobleman of Crossout' && noblemanFirst(g, me)) return NOBLEMAN_W; }
   return 0;
 }
 function pointlessSwitch(g, me, c) {
@@ -2230,6 +2237,29 @@ function freeSearch(g, me, cands) {
     } catch (e) {} finally { if (h) drop(h); DREW = drew; } }
   return null;
 }
+/* A free revive is always taken (a player's report, 2026-12-27, REDU: Lightpulsar Dragon left the field and Darkflare Dragon stayed in the Graveyard
+ because the other side had something bigger). The scores said yes on every board but one, an exact tie when the duel already looked lost; the lower
+ levels' random slips said no as well. Only for a monster that leaves the field or goes to the Graveyard and revives with no cost and no restriction, and only when, played
+ out on a copy, I end with a monster more and keep my LP, hand, field and the rest of my Graveyard. Guard AI161. */
+const REVIVES = /\b(?:sent|destroyed|leaves the field)\b[^:.;]*: You can target 1 [^.;]* in your (?:GY|Graveyard)[^.;]*; Special Summon (?:that|it)\b/i;
+function freeRevive(g, me, cands) {
+  const pr = g.prompt, P = g.p[me]; if (pr.type !== 'yesno' && !(pr.type === 'respond' && pr.tstep && !pr.evw)) return null;
+  const all = Q => [...Q.m, ...Q.st].filter(Boolean).map(c => c.u), mine = all(P), hand = P.hand.map(c => c.u), gy = P.gy.map(c => c.u), lp = P.lp, n = g.chain.length;
+  const text = pr.type === 'yesno' ? (/^(?:Activate (.+)'s effect\?|(.+?): .*)$/.exec(pr.text || '') || []).slice(1).find(Boolean) : null;
+  for (const k of cands) { if (!/^(?:y$|a:)/.test(k[0])) continue;
+    const src = k[0] === 'y' ? [...P.gy, ...(P.ban || [])].find(c => c && E().name(c) === text) : findCard(g, +k[0].split(':')[1]), d = src && src.zone !== 'hand' && E().data(src);
+    const tx = d ? cardText(d) : ''; if (!REVIVES.test(tx) || /you cannot (?:Normal|Special) Summon/i.test(tx)) continue;
+    let h; const drew = DREW;
+    try { h = play(g, me, [k]); const up = () => h.p[me].m.filter(c => c && gy.includes(c.u)).length;
+      for (let i = 0; i < 12 && h.winner == null && h.prompt; i++) { const q = h.prompt; if (up() && h.chain.length <= n) break;
+        if (q.type === 'respond' && q.opts.some(o => o.key === 'pass') && h.chain.length > n) E().act(h, ['pass']);
+        else if (q.p === me && (q.type === 'pick' || q.type === 'choose')) E().act(h, defaultAnswer(h, q)); else break; }
+      const H = h.p[me], now = all(H);
+      if (h.winner == null && up() === 1 && H.lp >= lp && hand.every(u => H.hand.some(c => c.u === u)) && mine.every(u => now.includes(u))
+        && gy.filter(u => !H.gy.some(c => c.u === u)).length === 1) return k;
+    } catch (e) {} finally { if (h) drop(h); DREW = drew; } }
+  return null;
+}
 function mustDo(g, me, cands, L) {
   const pr = g.prompt; if (pr.p !== me) return null;
   if (pr.type === 'yesno') { const m = /^Activate (.+)'s effect\?$/.exec(pr.text || ''); if (m && loopedOut(g, me, m[1])) { MUSTWHY = 'free'; return ['n']; } }
@@ -2260,11 +2290,13 @@ function mustDo(g, me, cands, L) {
        closer (a player's report R-1880, 2026-12-16, Edison Tournament: it paid twice to stay alive and the payments put it in range of the
        2300 attack that ended the duel). Guard AI91. */
       const outs = cands.filter(k => k[0] !== no && !oppressVayu(g, me, k) && !losesAfter(g, me, k));
-      MUSTWHY = 'alive'; if (outs.length <= 1) return outs[0] || null;
+      MUSTWHY = 'alive'; if (!outs.length) { const fr = freeRevive(g, me, cands); if (fr) MUSTWHY = 'free'; return fr; } // lost on the board either way: still take the free monster (AI161)
+      if (outs.length === 1) return outs[0];
       const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
     }
     if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) { MUSTWHY = 'chain'; return c; } }
     const fs = freeSearch(g, me, cands); if (fs) { MUSTWHY = 'free'; return fs; } // AI134
+    const fr = freeRevive(g, me, cands); if (fr) { MUSTWHY = 'free'; return fr; } // AI161
     if (pr.type === 'respond') { const s = saveForBigger(g, me, cands); if (s) { MUSTWHY = 'save'; return s; } }
   }
   if ((pr.type === 'pick' || pr.type === 'choose' || pr.type === 'yesno') && UNLOCK) { const k = unlockNext(g, me); if (k) { MUSTWHY = 'win'; return k; } } // AI59: the unlocking play's target

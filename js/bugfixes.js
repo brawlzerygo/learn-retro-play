@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 200.1, date: 'Dec 27, 2026', items: [
+      {"cards":["Nobleman of Crossout"],"group":"The CPU","bug":"The computer attacked into a Set monster with Nobleman of Crossout still in its hand.","fix":"It uses Nobleman of Crossout on the Set monster first.","dc":"The computer uses Nobleman of Crossout before it attacks into a Set monster"},
+      {"cards":["Lightpulsar Dragon"],"group":"The CPU","bug":"The computer sometimes passed up a free revive, like Lightpulsar Dragon's.","fix":"It always takes a revive that costs nothing.","dc":"The computer always takes a free revive, like Lightpulsar Dragon's"},
       {"cards":["Emotes"],"group":"Online","bug":"On phones, sending an emote could also press what was under it, such as the key that ends your Battle Phase.","fix":"A tap on an emote only sends the emote.","dc":"On phones, sending an emote no longer presses the key under it"},
       {"cards":["Sealed"],"group":"Phone layouts","bug":"On phones, the cards from a Sealed pack were very small when you opened it.","fix":"They fill the space, three in a row.","dc":"Bigger cards when you open Sealed packs on phones"},
       {"cards":["Tournament prize card"],"group":"Tournament","bug":"On iPhone, the card you won in a tournament was stretched and cut off.","fix":"The card shows whole and in its real shape.","dc":"The tournament prize card is no longer stretched on iPhone"},
