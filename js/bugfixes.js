@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 200.1, date: 'Dec 27, 2026', items: [
+      {"cards":["Tournament prize card"],"group":"Tournament","bug":"An alternate art won in a tournament showed a number instead of the card's name.","fix":"It shows the card's name.","dc":"Alternate arts won in a tournament show the card's name, not a number"},
       {"cards":["Nobleman of Crossout"],"group":"The CPU","bug":"The computer attacked into a Set monster with Nobleman of Crossout still in its hand.","fix":"It uses Nobleman of Crossout on the Set monster first.","dc":"The computer uses Nobleman of Crossout before it attacks into a Set monster"},
       {"cards":["Lightpulsar Dragon"],"group":"The CPU","bug":"The computer sometimes passed up a free revive, like Lightpulsar Dragon's.","fix":"It always takes a revive that costs nothing.","dc":"The computer always takes a free revive, like Lightpulsar Dragon's"},
       {"cards":["Emotes"],"group":"Online","bug":"On phones, sending an emote could also press what was under it, such as the key that ends your Battle Phase.","fix":"A tap on an emote only sends the emote.","dc":"On phones, sending an emote no longer presses the key under it"},
