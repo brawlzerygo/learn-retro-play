@@ -160,6 +160,8 @@ export const NOTES = [
     { t: 'Star Chips: start with 2 star chips, pick your opponents and bet chips on each duel. Reach 10 for the semifinal and final. At 0 you\'re out.', shot: '200/chips', notour: 'part of the new Tournament screen, named in its tour' },
     { t: 'Every tournament win pays a card pack and a random drop, with no daily limit. On Advanced and Tournament level it\'s a Legendary or Mythic card, a Legendary sleeve or a board. 16 players and Star Chips also pay 100 tickets and 500 XP, 8 players 50 tickets and 250 XP. You need a free account.', shot: '200/prize' },
     { t: 'Six new titles: Tournament Winner, one for your first win in each format.', noshot: 'shown in the prize picture' },
+    { t: 'Sealed with a friend: the host can now pick the 10 packs, like some DARK packs and some LIGHT ones. In the room, set Packs to Your own mix. You both open the same mix, with different cards inside.', shot: '200/room-mix', notour: 'one new choice in the room\'s Packs list' },
+    { t: 'Profile pictures: use any Spell or Trap\'s art, not only monsters. It works for your player card too.', shot: '200/spell-pictures', notour: 'two new lists in the picture picker' },
   ] },
   /* 1.99.1 (duel-simulator, 2026-12-24): animations, sounds, menu songs and the new start screen */
   { v: 199.1, date: 'Dec 24, 2026', popTitle: 'New animations and 3 new formats!', icymi: ['Look through your friends\' binders', 'Search for a Quick match in several formats at once'], pop: [   // animations first, then the formats (Zack, 2026-12-24)
