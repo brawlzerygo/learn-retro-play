@@ -512,7 +512,7 @@ function sync(g, first) {
   for (const p of [0, 1]) {
     const P = g.p[p], N = next[p];
     for (const [z, loc] of [['deck', LOC.DECK], ['hand', LOC.HAND], ['gy', LOC.GRAVE], ['ban', LOC.REMOVED], ['extra', LOC.EXTRA]]) {
-      const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
+      const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; if (z === 'ban' && r.status != null) c.proper = !!(r.status & 8); else delete c.proper; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
     }
     const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; if (r.position & POS.FDA) c.fdAtk = true; else delete c.fdAtk; negMark(c, r); c.atk = stat(r.attack); c.def = stat(r.defense); c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); return c; });
     // The core reports attached materials separately from ordinary monster zones.
@@ -542,6 +542,8 @@ function sync(g, first) {
  so the game never guesses from names; c.negBy names the cause when it's a face-up card that negates by itself (NEG_BY), set after
  the field is read (negCauses). Guard neg-mark.mjs. */
 const STATUS_DISABLED = 0x1;
+// c.proper (banished cards): YGOPro's own mark for a monster that was properly Summoned, which an Extra Deck monster needs to come back
+const BRINGS_BACK = new Set(['Silent Psychic Wizard']);
 function negMark(c, r) { if (c.pos !== 'set' && r.status != null && (r.status & STATUS_DISABLED)) c.negated = true; else { delete c.negated; delete c.negBy; } }
 const NEG_BY = { 'Skill Drain': () => true, 'Light-Imprisoning Mirror': d => d.a === 'LIGHT', 'Shadow-Imprisoning Mirror': d => d.a === 'DARK' };
 function negCauses(g) { const up = []; for (const P of g.p) for (const x of [...P.st, P.fz]) if (x && x.pos === 'up' && NEG_BY[E.name(x)]) up.push(E.name(x));
@@ -609,11 +611,16 @@ const zoneName = l => !l || (XYZ() && l.overlay_sequence != null) ? null : l.loc
  "Fail to find" choice, so they see their Deck with nothing valid in it. The computer's search tells only that it found nothing: no
  Deck contents. Read from the card's period text (its Edison or Goat wording), not from the core, which says nothing when a search is empty. */
 const SEARCH_RE = /(?:add|special summon|send|banish|remove from play|select|take|search|choose)[^.]*?from (?:your|their own|the owner's)? ?(?:hand or |hand, )?(deck|graveyard)|from (?:your|their own) (deck|graveyard)[^.]*?(?:to your hand|special summon|to the graveyard)/i;
+/* a card banishing, sending or Summoning itself isn't a search: Breakthrough Skill's "You can banish this card from your Graveyard, then target 1
+   face-up Effect Monster" read as one, so the game said "found nothing" and paused on Fail to find after it worked (a Discord report,
+   2026-12-27; many cards share the wording). Saved duels: their stored "Fail to find" is skipped (E.act, R-1682). Guard NF16 in tests/nofind.mjs. */
+const SELF_RE = /\b(?:banish|remove from play|send|special summon|add) (?:both )?this (?:face-up )?card(?: and [^.;:]*?)? from (?:your|the) (?:hand or |hand, )?(?:deck|graveyard|gy|hand)(?: or graveyard| or gy)?/gi;
+const noSelf = x => x.replace(SELF_RE, ' ');
 function searchFrom(c) {
   // the trigger condition before a colon isn't the search: Wulf's "If this card is sent from your Deck to the GY:" read as a Deck search
   // and logged "found no valid card in the Deck" after it summoned itself (R-1249, 2026-12-05). Guard NF5 in tests/nofind.mjs.
-  const d = D(c); if (!d) return null; const tx = String(PTXT(d)).replace(/[①-⑩]/g, '').replace(/[^.:;\n]*:/g, ' '), m = tx.match(SEARCH_RE); if (!m) return null;
-  const from = (m[1] || m[2] || '').toLowerCase() === 'deck' ? 'deck' : 'gy', sent = tx.replace(/\.\s+/g, '.\u0000').split('\u0000').find(x => SEARCH_RE.test(x)) || m[0];
+  const d = D(c); if (!d) return null; const tx = String(PTXT(d)).replace(/[①-⑩]/g, '').replace(/[^.:;\n]*:/g, ' '), m = noSelf(tx).match(SEARCH_RE); if (!m) return null;
+  const from = (m[1] || m[2] || '').toLowerCase() === 'deck' ? 'deck' : 'gy', sent = tx.replace(/\.\s+/g, '.\u0000').split('\u0000').find(x => SEARCH_RE.test(noSelf(x))) || m[0];
   return { from, what: sent.replace(/\s+/g, ' ').trim() };
 }
 // the effect categories a search clause can belong to (YGOPro's numbers); every bit when a verb in it says nothing about the category
@@ -952,6 +959,10 @@ function apply(g, m) {
         c.pos = 'up';
         if (host) (host.materials ??= [])[to.overlay_sequence] = c;
       } else c.zone = 'gone';
+      /* Silent Psychic Wizard brings back the monster it banished once it goes to the Graveyard (a player's report, 2026-12-26): which one is noted
+       on the Wizard, for the computer's scoring. By its number, so a copy of the duel keeps it. Display and rules don't use it. */
+      if (c.backU != null) delete c.backU;
+      if (tz === 'ban' && g.solving && g.solving.L && g.solving.L.c && g.solving.L.c.zone === 'm' && BRINGS_BACK.has(E.name(g.solving.L.c))) g.solving.L.c.backU = c.u;
       const reason = m.reason & R.DRAW ? 'draw' : m.reason & R.DISCARD ? 'discard' : m.reason & R.COST ? 'cost' : m.reason & R.BATTLE ? 'battle' : m.reason & R.EFFECT ? 'effect' : m.reason & R.SUMMON ? 'summon' : null;
       if (g.solving && (fz === 'deck' || fz === 'gy' || fz === 'extra') && (m.reason & R.DRAW) === 0) g.solving.out.add(fz + seatOf(g, from.controller));
       const hid = fz === 'deck' && tz === 'hand' && hiddenAdd(g);

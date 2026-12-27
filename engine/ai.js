@@ -482,6 +482,18 @@ function pendingSummon(g, c) { const w = PENDING_SUMMON[E().name(c)]; if (!w) re
 const FLIPBURN = /(?:When this card is (?:Flip Summoned|flipped face-up)|FLIP:)[^.]*?[Ii]nflict (\d+) damage to your opponent/;
 function flipBurn(g, c, myLp) { if (!known(c)) return 0; const m = FLIPBURN.exec(cardText(E().data(c)) || ''); if (!m) return 0;
   const dmg = +m[1]; return Math.min(dmg, myLp) * 0.55 + (dmg >= myLp ? 2500 : 0); }
+/* Silent Psychic Wizard banishes a Psychic from my Graveyard and Special Summons it once the Wizard goes from the field to the Graveyard (a
+ player's report, 2026-12-26, HAT Tournament: the computer always said no). Every Graveyard card counts 15 and the coming monster counted
+ nothing, so yes lost by 15 each time. The Wizard now carries part of that monster's worth; it turns into the whole monster when the Wizard
+ is destroyed or used for a Synchro Summon, so the lookahead also wants that. A loss, clear of the lower levels' wobble, when the Wizard would be banished instead (Macro
+ Cosmos), or for an Extra Deck monster that was never properly Summoned: it can't come back. Guard AI145. */
+const BACK_SHARE = 0.35, BACK_LOST = -300, NO_GY = ['Macro Cosmos', 'Dimensional Fissure', 'Banisher of the Radiance', 'Banisher of the Light'];
+function backWorth(g, c) {
+  if (c.backU == null) return 0; const b = g.p[c.owner].ban.find(x => x && x.u === c.backU); if (!b) return 0;
+  if (/fusion|ritual|synchro|xyz/.test((E().data(b) || {}).k || '') && b.proper === false) return BACK_LOST;
+  if (g.p.some(P => [...P.m, ...P.st].some(x => x && x.pos !== 'set' && !x.negated && NO_GY.includes(E().name(x))))) return BACK_LOST;
+  return cardValue(g, b) * BACK_SHARE;
+}
 function evalCore(g, me) {
   let s = 0; const BRN = brainOf(brainKey());
   // an empty Deck loses at its owner's next draw (a player's report, 2026-11-30: the CPU drew its last card with Jar of Greed)
@@ -491,6 +503,7 @@ function evalCore(g, me) {
     let v = Math.min(P.lp, 8000) * 0.55 + Math.max(0, P.lp - 8000) * 0.15;
     if (P.lp <= 2000) v -= (2000 - P.lp) * fw(0.4, FIT.low, 'low'); // low LP is extra dangerous
     for (const c of P.m) if (c) {
+      if (c.backU != null) v += backWorth(g, c) * (c.owner === p ? 1 : -1);
       if (c.pos === 'set') v += p === me ? cardValue(g, c, true) * 0.9 * fw(1, FIT.mySetM, 'mySetM') + (isFlipMon(E().data(c)) ? FLIP_WORTH : 0) + (CARDPLUS && BRN.setBonus && BRN.setBonus[E().data(c).n] || 0) * KNOW : fw(1000, FIT.theirSetM, 'theirSetM') + flipBurn(g, c, g.p[me].lp);
       else v += cardValue(g, c, true) * fw(1, FIT.mon, 'mon') * (c.ctrl !== c.owner && c.flags.ctrlUntil != null ? 0.15 : 1);
     }
