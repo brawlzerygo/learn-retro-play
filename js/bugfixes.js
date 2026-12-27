@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 200.1, date: 'Dec 27, 2026', items: [
+      {"cards":["Finished duels"],"group":"Duels","bug":"If a finished duel couldn't be saved online, its XP was gone for good.","fix":"The game keeps the duel and sends it again by itself, and its XP arrives then.","dc":"A duel that can't be saved right away is kept and sent again, with its XP"},
+      {"cards":["Tournament"],"group":"Tournament","bug":"If a tournament's final couldn't be saved online, the win had no prize.","fix":"The final is sent again and your prize opens after that. If you are missing a prize from December 27, open Tournament to get it.","dc":"A tournament win whose final wasn't saved still gets its prize"},
       {"cards":["Cards in your hand"],"group":"Duel","bug":"In a later game, cards in your hand could show as plain card backs when their pictures were slow to load.","fix":"Every card in your hand shows its name until its picture arrives.","dc":"Cards in your hand are always readable, even on a slow connection"},
       {"cards":["iPhone held sideways"],"group":"Phone layouts","bug":"An iPhone opened sideways could get the tablet layout with a very large board, which could crash the game.","fix":"It stays on the phone layout and asks you to turn the phone upright.","dc":"iPhones opened sideways no longer load the oversized tablet board"},
       {"cards":["Trade in"],"group":"Cards","bug":"Trading in many cards one at a time could stop with a message that blamed your connection.","fix":"The limit is much higher, and if you reach it the message says to wait a few minutes.","dc":"You can trade in many more cards one at a time"},
