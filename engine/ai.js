@@ -391,9 +391,19 @@ function repeaters(g) {
   return us.size ? { turn: g.turnNo, us } : null;
 }
 const repeatWorth = (g, c) => REPEAT && REPEAT.turn === g.turnNo && c.ctrl === g.tp && c.ctrl !== EVAL_ME && REPEAT.us.has(c.u) ? REPEAT_WORTH : 0;
+/* A card I can never Summon (a player's report R-2718, 2026-12-27, Edison: Machina Gearframe added Machina Force, 4600 ATK, instead of Machina
+ Fortress): its text says it must be Special Summoned by one named card, and that card isn't left in my Deck, hand or field. My own cards only.
+ Guard AI158. */
+const ONLYBY = /must be Special Summoned (?:by|with) "([^"]+)"/i, STUCK_WORTH = 200;
+function stuckCard(g, c) {
+  if (EVAL_ME == null || c.owner !== EVAL_ME || (c.zone !== 'hand' && c.zone !== 'deck')) return false;
+  const m = cardText(E().data(c)).match(ONLYBY); if (!m) return false; const P = g.p[c.owner];
+  return ![...P.deck, ...P.hand, ...P.m, ...P.st].some(x => x && x !== c && E().name(x) === m[1]);
+}
 function cardValue(g, c, onField) {
   const d = E().data(c); const n = d.n;
   if (n === 'Unknown card') return 1000;
+  if (!onField && stuckCard(g, c)) return STUCK_WORTH;
   const G = goat(), B = brainOf(brainKey()), VT = B.value, FB = B.fieldBonus; // each format's own card values (pc reads BRAINS.pc)
   const know = v => KNOW >= 1 ? v : v * KNOW + (1 - KNOW) * 750;
   if (d.k === 'spell' || d.k === 'trap') {
@@ -1891,6 +1901,12 @@ function directDmg(h, me) { // my Battle Phase idle: the most direct attacks can
   const seen = new Set(); let d = 0; for (const o of p.opts) if (o.kind === 'atk' && o.t == null && !seen.has(o.u)) { seen.add(o.u); d += E().atk(h, findCard(h, o.u)) || 0; }
   return d;
 }
+/* Necro Gardna in their Graveyard (R-2718, 2026-12-27): each one can stop an attack, and a player stops the strongest. The win only counts when
+ the rest is still enough; until then my other plays come first (another attacker). In the Battle Phase I attack all the same. Guard AI159. */
+function gardnaCut(g, me) {
+  const n = g.p[1 - me].gy.filter(c => c && E().name(c) === 'Necro Gardna').length; if (!n) return 0;
+  return g.p[me].m.filter(c => c && c.pos === 'atk').map(c => E().atk(g, c) || 0).sort((a, b) => b - a).slice(0, n).reduce((s, a) => s + a, 0);
+}
 const LETHAL_SEEN = new WeakMap();
 function lethalOnBoard(g, me) {
   if (!rawLethal(g, me)) return false;
@@ -1899,7 +1915,7 @@ function lethalOnBoard(g, me) {
   let v = true;
   if (g.phase === 'battle') { const d = directDmg(g, me); if (d != null) v = d >= g.p[1 - me].lp; }
   else if (g.phase === 'main1' && g.prompt && g.prompt.p === me && g.prompt.type === 'idle' && g.prompt.opts.some(o => o.key === 'bp')) {
-    try { const h = play(g, me, [['bp']]); rollout(h, me, true); const d = directDmg(h, me); drop(h); if (d != null) v = d >= g.p[1 - me].lp; } catch (e) {} }
+    try { const h = play(g, me, [['bp']]); rollout(h, me, true); const d = directDmg(h, me); drop(h); if (d != null) v = d - gardnaCut(g, me) >= g.p[1 - me].lp; } catch (e) {} }
   LETHAL_SEEN.set(g, { n, me, v }); return v;
 }
 /* Unlock the win (R-1345): their monster field is empty and my face-up Attack Position monsters are lethal on paper, but something
@@ -1957,10 +1973,28 @@ const HANDCARD = new Set(['Honest', 'Bujingi Crane']);
    - Reinforcement of the Army or E - Emergency Call with Elemental HERO Stratos in the Deck: players rated 1500+ take it 79% of the time and Neos Alius 4%
      (R-2703). Bujin Yamato the same way in its deck (R-2708). Only while I have none in hand or on the field, and not one used already. Guard AI156.
    - Swap Frog's return: they use it in 52% of the turns they can, since it's Special Summoned again for another card from the Deck (R-2669). Guard AI157. */
-const STARTER = new Set(['Elemental HERO Stratos', 'Bujin Yamato']), STARTER_W = 700, SWAPBACK_W = 350;
+/*  - What it returns, and the extra Frog after it (the same player, 2026-12-27; 6,802 returns by players in saved Edison duels): with a Monarch on the
+     field they return that 83% of the time, to use it again, else Swap Frog itself. With nothing else on the field they then Summon the extra Frog 21% of the
+     time (the computer: 94%), about 40% with another monster out. So it stays in the hand on an empty field, unless their attackers could finish me. The same goes for discarding
+     a card to Special Summon Swap Frog again (players 19%, the computer 36%). Guard AI160. */
+const STARTER = new Set(['Elemental HERO Stratos', 'Bujin Yamato']), STARTER_W = 700, SWAPBACK_W = 350, REUSE_W = 900, BACKSELF_W = 450, EXTRAFROG_W = 1200;
+const REUSE = /(?:when|if) this card is Tribute Summoned/i;
+const swapReturn = (g, me) => (g.plays || []).some(p => p.turn === g.turnNo && p.p === me && !p.neg && p.c && p.c.n === 'Swap Frog' && p.phase && /^main/.test(p.phase) && !(p.ctx && p.ctx.kind === 'summon'));
+function extraFrog(g, me, k) { // an extra Normal Summon from Swap Frog's return that only leaves a lone Frog on the field
+  const m = String(k[0]).match(/^(?:ns|set|sp):(\d+)/); if (!m || g.p[me].m.some(Boolean) || !swapReturn(g, me)) return 0;
+  const c = findCard(g, +m[1]); if (!c || !/\bfrog\b/i.test(E().name(c))) return 0;
+  return g.p[1 - me].m.reduce((s, x) => s + (x && x.pos === 'atk' ? E().atk(g, x) || 0 : 0), 0) >= g.p[me].lp ? 0 : -EXTRAFROG_W;
+}
+function returnPick(g, me, c) { // what Swap Frog returns
+  const pr = g.prompt, L = g.chain && g.chain[g.chain.length - 1]; if (!c || c.zone !== 'm' || c.ctrl !== me || g.tp !== me) return 0;
+  const src = L ? L.c : g.lastAct && findCard(g, g.lastAct.u); if (!src || E().name(src) !== 'Swap Frog' || (L && L.p !== me)) return 0;
+  if (c.owner === me && c.pos !== 'set' && REUSE.test(cardText(E().data(c)))) return REUSE_W;
+  return E().name(c) === 'Swap Frog' && !pr.opts.some(o => o.u !== c.u && REUSE.test(cardText(E().data(findCard(g, o.u)) || {}))) ? BACKSELF_W : 0;
+}
 function followUp(g, me, k) {
   const pr = g.prompt, key = String(k[0]);
-  if (pr.type === 'pick' && pr.max === 1 && /^u\d/.test(key)) { const c = findCard(g, +key.slice(1)), n = c && E().name(c);
+  if (pr.type === 'idle' && g.tp === me && /^(?:ns|set|sp):/.test(key)) return extraFrog(g, me, k);
+  if (pr.type === 'pick' && pr.max === 1 && /^u\d/.test(key)) { const c = findCard(g, +key.slice(1)), n = c && E().name(c); if (c && c.zone === 'm') return returnPick(g, me, c);
     return n && STARTER.has(n) && c.owner === me && c.zone === 'deck' && ![...g.p[me].hand, ...g.p[me].m, ...g.p[me].gy].some(x => x && E().name(x) === n) ? STARTER_W : 0; }
   if (pr.type === 'idle' && g.tp === me && /^a:/.test(key) && !(g.phase === 'main1' && pr.opts.some(o => o.key === 'bp') && !g.p[1 - me].m.some(Boolean))) { const c = findCard(g, +key.split(':')[1]);
     if (c && c.zone === 'm' && E().name(c) === 'Swap Frog') return SWAPBACK_W; }

@@ -151,6 +151,21 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  /* 2.00.1 (Zack, 2026-12-27: "an update 2.00.1 that includes the new animations and sound effects") */
+  { v: 200.1, date: 'Dec 27, 2026', popTitle: 'New animations and sounds!', pop: [
+    ['Every card you play.', 'Monsters smack down, and Spells and Traps rise in their own light.'],
+    ['Every attack.', 'Hits land harder, and the one that wins the duel has its own finish.'],
+    ['New duel sounds.', 'One matched set for drawing, summons, Spells, Traps and battles.'],
+    ['More tournaments.', 'Play for points, draft your deck, or enter a 32-player bracket. You can pause and come back to it.'],
+  ], items: [
+    { t: 'New duel animations: monsters lift and smack onto the field, Spells and Traps rise in their own light, and attacks drive into their target. Direct attacks send light into your opponent\'s Life Points.', noshot: 'motion in a duel, seen on the first card you play', notour: 'nothing to press, it plays by itself' },
+    { t: 'More new duel animations: the card you draw comes up and shows its face, Set cards press into their zone, and Special Summons burst out and slam down. A targeted card is lit by a flash, and a card turned face-down lifts and turns over. Chains show numbered links, lost Life Points get cut away, and the hit that wins the duel has its own finish.', noshot: 'motion in a duel, seen as you play', notour: 'nothing to press, it plays by itself' },
+    { t: 'Four more duel animations: a negated card is struck out and goes dark, a card sent back to the hand is kicked up and whips away, a monster that changes sides is carried over and slammed down, and gained Life Points fly to your total before it counts up.', noshot: 'motion in a duel, seen as you play', notour: 'nothing to press, it plays by itself' },
+    { t: 'New duel sounds: one matched set of short, sharp hits for drawing, playing cards, summons, Spells, Traps, battles, flips, targeting, the Graveyard, and turn and phase changes.', noshot: 'a sound', notour: 'a sound' },
+    { t: 'Two new tournament types. In a points tournament, 16 players duel for four rounds and the top 4 play the finals. In a draft tournament, you and seven opponents each draft a deck from the same cards, then play a bracket. Pick them under Type.', shot: '200/tourney-types', notour: 'one new list on the setup screen, and each type explains itself there' },
+    { t: 'Pause a tournament: leave from the bracket or in the middle of a duel, and pick it back up from Home or Tournaments with no time limit. Star Chips has it too.', shot: '200/pause', notour: 'one new button that says what it does' },
+    { t: 'Tournaments can have 32 players now, in all six formats. That\'s five best-of-three matches in a row, and the winner gets 150 tickets and 750 XP with the card pack and random drop. Pick it under Players.', shot: '200/players-32', notour: 'one more choice in the Players list' },
+  ] },
   { v: 200, date: 'Dec 26, 2026', popTitle: 'Tournaments are here!', pop: [
     ['Tournaments.', 'Enter an 8 or 16-player bracket against the computer, in any format. Every match is best of three. You won\'t know what your opponents play until you duel them.'],
     ['Star Chips.', 'Start with 2 star chips and bet them on duels. Collect 10 to reach the finals.'],
