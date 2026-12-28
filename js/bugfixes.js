@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 200.1, date: 'Dec 27, 2026', items: [
+      {"cards":["Full screen cards"],"group":"Phones","bug":"On phones, tapping a full screen card could also press what was behind it, so you could end up outside your deck.","fix":"A tap only closes the card. The next cards load sooner as you swipe.","dc":"Tapping a full screen card on phones only closes it now, and the next cards load sooner"},
+      {"cards":["Friend rooms"],"group":"Online","bug":"In a friend's room, a Ready that didn't reach the room still showed as Ready, and both players kept waiting.","fix":"The game sends it again. If that fails, it tells you why.","dc":"Friend rooms: the game tells you when your Ready didn't go through"},
+      {"cards":["Stuck screens"],"group":"Loading","bug":"When something got stuck, the game often didn't say so.","fix":"A pop-up tells you what happened when the game knows, and offers a Refresh.","dc":"If the game gets stuck, a pop-up now says so and offers a Refresh"},
       {"cards":["Draft"],"group":"Draft","bug":"On iPads, after cutting one card from a draft, no other card could be tapped.","fix":"You can cut cards one after another.","dc":"Drafts on iPad: you can cut cards one after another"},
       {"cards":["Duel effects"],"group":"Duel screen","bug":"Attack, Summon and Spell effects used a lot of memory at the same time on phones.","fix":"They share it now, and look the same.","dc":"Duel effects use less memory on phones"},
       {"cards":["Duel board"],"group":"Duel screen","bug":"On some phones the board could turn black, with only the cards in your hand showing.","fix":"The game tells you why and builds the board again. If it keeps happening, it offers a Refresh. Fix a frozen screen in the menu works too.","dc":"A board that turns black builds itself again"},
