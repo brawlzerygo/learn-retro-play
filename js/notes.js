@@ -168,7 +168,8 @@ export const NOTES = [
     { t: 'Points and Draft tournaments can have 32 players too. Points is five rounds with 32, then the top 4 play the finals. A draft can have 8, 16 or 32. Winning with 32 pays 150 tickets and 750 XP. Pick it under Players.', shot: '200/all-32', notour: 'one more choice in the Players list' },
     { t: 'On phones, you can see a card full screen. In your deck, tap a card, then its picture, and swipe to go through the whole deck. It works on the cards from a Sealed pack too.', shot: '200/card-full', has: 'phone', notour: 'the picture has its own icon' },
     { t: 'Every alternate art can be your profile picture. Open the picture picker on your Profile and choose Alternate art. It works for your player card too.', shot: '200/alt-pfp', notour: 'one more list in the picture picker' },
-    { t: 'The computer opens better: it Sets small monsters on its first turn, the way players do, instead of leaving them face-up.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' }
+    { t: 'The computer opens better: it Sets small monsters on its first turn, the way players do, instead of leaving them face-up.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' },
+    { t: 'The computer Sets small monsters later in the duel too, where players usually do.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' }
   ] },
   { v: 200, date: 'Dec 26, 2026', popTitle: 'Tournaments are here!', pop: [
     ['Tournaments.', 'Enter an 8 or 16-player bracket against the computer, in any format. Every match is best of three. You won\'t know what your opponents play until you duel them.'],
