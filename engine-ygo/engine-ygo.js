@@ -780,10 +780,12 @@ function negatedBy(g, a) {
     return x.p !== a.ctrl && c && (NEG_NEXT.test(TXT(c)) || x.phase !== 'battle' && NEG_ATK.test(TXT(c))); });
   return r ? r.c.n : null;
 }
+// a card that answers a Summon before it goes through (Solemn Judgment, Solemn Warning, Black Horn of Heaven, Thunder King Rai-Oh)
+const SUM_NEG = /\bwould be [^.;]*\bSummoned\b|\bnegate the (?:[\w-]+ )*Summon\b/i;
 function keepPlay(g, L, link) {
   if (L.kept || !g.plays) return; L.kept = true;
   g.plays.push({ id: L.id, at: L.at, c: pref(L.c, L.p), p: L.p, link, turn: L.turn, phase: L.phase, ctx: L.ctx || null, dmg: !!L.dmg, t: L.tref || (L.t || []).map(x => pref(x)),
-    neg: !!L.negated, negKind: L.negKind || null, negBy: L.negBy || null, ...(L.c && BACK_BAN.test(TXT(L.c)) ? { banu: g.p[L.p].ban.map(x => x.u) } : {}), ...(o => o ? { shut: o } : {})(shutOut(g, L)), snap: L.snap || null, fx: L.fx || [], log: g.log.slice(L.log0 != null ? L.log0 : g.log.length, g.log.length) });
+    ...(L.c && L.ctx && L.ctx.kind === 'summon' && !L.ctx.self && SUM_NEG.test(TXT(L.c)) ? { sumNeg: true } : {}), neg: !!L.negated, negKind: L.negKind || null, negBy: L.negBy || null, ...(L.c && BACK_BAN.test(TXT(L.c)) ? { banu: g.p[L.p].ban.map(x => x.u) } : {}), ...(o => o ? { shut: o } : {})(shutOut(g, L)), snap: L.snap || null, fx: L.fx || [], log: g.log.slice(L.log0 != null ? L.log0 : g.log.length, g.log.length) });
   if (g.plays.length > 40) g.plays.splice(0, g.plays.length - 40);
 }
 /* the yes/no for an optional trigger comes with only the system "activate?" string (221), so it read "Activate X's effect?" and never said
@@ -2349,6 +2351,8 @@ E.plays = function (g, me = 0) {
   const W = hpWords(g, me);
   return (g.plays || []).slice().reverse().map(r => { const h = E.happened(g, r.id, me); return { id: r.id, at: r.at, u: r.c.u, n: r.c.n, p: r.p, who: W.nm(r.p), turn: r.turn, phase: r.phase, link: r.link, title: h ? h.title : `What did ${r.c.n} do?`, covered: !!(h && h.covered) }; });
 };
+// the Solemn card that tried to stop this play's Summon and was negated, or null
+const stoppedNeg = (g, r) => (g.plays || []).slice(0, g.plays.indexOf(r)).reverse().find(q => q.sumNeg && q.neg && q.turn === r.turn && q.ctx.c && q.ctx.c.u === r.ctx.c.u && q.ctx.how === r.ctx.how) || null;
 E.happened = function (g, id, me = 0) {
   const r = (g.plays || []).find(x => x.id === id); if (!r) return null;
   const W = hpWords(g, me), C = r.c.n;
@@ -2360,6 +2364,12 @@ E.happened = function (g, id, me = 0) {
   if (x.kind === 'chain' && x.by) add('in_response', `${W.cap(P)} activated ${C} in response to ${W.cn(x.by)}${x.by.k && x.by.k !== 'spell' && x.by.k !== 'trap' ? "'s effect" : ''} (Chain Link ${r.link}).`, [r.c.u, x.by.u]);
   else if (x.kind === 'attack' && x.a) add('on_attack', `${W.cap(W.own(x.a.p))} ${x.a.n} declared an attack${x.t ? ' on ' + W.cn(x.t) : ''}, so ${P} could activate ${C}.`, [x.a.u, r.c.u]);
   else if (x.kind === 'summon' && x.c && x.self) add('own_summon', `${C} was ${x.how === 'flip' ? 'Flip' : x.how === 'normal' ? 'Normal' : 'Special'} Summoned, so its effect activated.`, [r.c.u]);
+  /* a card that stops a Summon comes before the Summon goes through; once it is negated, the Summon succeeds and that is a new chance to respond (a player's
+     report R-2749, 2026-12-27: Wiretap stopped Solemn Warning, then Bottomless Trap Hole). Guard in tests/happened.mjs. */
+  else if (r.sumNeg && x.c) add('on_summon_try', `${W.cap(P)} could activate ${C} while ${W.own(x.c.p)} ${x.c.n} was being ${x.how === 'flip' ? 'Flip' : x.how === 'normal' ? 'Normal' : 'Special'} Summoned, before the Summon went through.`, [x.c.u, r.c.u]);
+  else if (x.kind === 'summon' && x.c && stoppedNeg(g, r)) { const q = stoppedNeg(g, r);
+    add('summon_went_through', `${W.cap(W.own(q.p))} ${q.c.n} tried to stop ${W.own(x.c.p)} ${x.c.n}'s Summon before it went through${q.negBy ? `, but ${W.own(q.negBy.p)} ${q.negBy.n} negated it` : ', but it was negated'}.`, [q.c.u, x.c.u]);
+    add('on_summon', `So ${x.c.n} was ${x.how === 'flip' ? 'Flip' : x.how === 'normal' ? 'Normal' : 'Special'} Summoned after that chain ended. A successful Summon is a new chance to respond, so ${P} could activate ${C}.`, [x.c.u, r.c.u]); }
   else if (x.kind === 'summon' && x.c) add('on_summon', `${W.cap(W.own(x.c.p))} ${x.c.n} was ${x.how === 'flip' ? 'Flip' : x.how === 'normal' ? 'Normal' : 'Special'} Summoned, so ${P} could activate ${C}.`, [x.c.u, r.c.u]);
   else if (x.kind === 'self') add('own_move', `${C} was ${x.destroyed ? (x.battle ? 'destroyed by battle' : 'destroyed') : HP_MOVE[x.to] || 'moved'}, so its effect activated.`, [r.c.u]);
   else if (x.kind === 'flip') add('own_flip', `${C} was flipped face-up, so its effect activated.`, [r.c.u]);

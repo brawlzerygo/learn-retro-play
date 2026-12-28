@@ -1072,6 +1072,7 @@ function candidates(g, pr) {
     { const keep = dumpKeep(g, pr, popts) || banishKeep(g, pr, popts) || handKeep(g, pr, popts); if (keep) popts = keep; }
     // never aim at a card already being used and on its way to the Graveyard while another card of theirs can be hit (spentCard, AI132)
     if (pr.hint === 'bad') { const cs = popts.map(o => findCard(g, o.u)), keep = popts.filter((o, i) => !spentCard(g, cs[i])); if (keep.length >= pr.min && keep.length < popts.length && keep.some(o => { const c = findCard(g, o.u); return c && c.ctrl !== pr.p; })) popts = keep; }
+    { const keep = negateTheirs(g, pr, popts); if (keep) popts = keep; }
     if (pr.max === 1) return popts.map(o => [o.key]);
     const out = []; const keys = popts.map(o => o.key);
     const rec = (s, cur) => { if (out.length > 40) return; if (cur.length >= pr.min && cur.length <= pr.max && cur.length) out.push(cur.slice()); if (cur.length === pr.max) return; for (let i = s; i < keys.length; i++) { cur.push(keys[i]); rec(i + 1, cur); cur.pop(); } };
@@ -1949,13 +1950,22 @@ function unlockWin(g, me, cands) {
    - never when none of their face-up Effect Monsters can be negated: it could only hit my own (a player's report R-2710, 2026-12-27, HAT: Fiendish Chain on
      the computer's own Ghostrick Alucard). Guard AI152.
    - one that lasts only this turn, in my own turn with nothing of theirs to answer: only on a monster that one of my attackers then destroys, or one that
-     could answer my plays (a player's report R-2706, 2026-12-27, HAT: Breakthrough Skill on Mecha Phantom Beast Dracossack, then no attack on it). Guard AI153. */
-const NEGATES = /target(?:ing)? 1 (?:face-up )?Effect Monster (?:on the field|your opponent controls)[^]*negate/i, THISTURN = /until the end of this turn/i, ANSWERS = /Quick Effect|either player's turn|opponent's turn|negate/i;
+     could answer my plays (a player's report R-2706, 2026-12-27, HAT: Breakthrough Skill on Mecha Phantom Beast Dracossack, then no attack on it). Guard AI153.
+   - one that stays on the field (Fiendish Chain), in my own turn with nothing of theirs to answer: it waits for their turn, unless one of their monsters
+     could answer my plays or holds me back (LOCKS). And its target is never my own monster while they have one (a player's report R-2747, 2026-12-27, REDU
+     Tournament: all three targets scored the same, and it took its own Machina Gearframe). Guard AI163. */
+const NEGATES = /target(?:ing)? 1 (?:face-up )?Effect Monster (?:on the field|your opponent controls)[^]*negate/i, THISTURN = /until the end of this turn/i, ANSWERS = /Quick Effect|either player's turn|opponent's turn|negate/i,
+  LOCKS = /Quick Effect|either player's turn|opponent's turn|negate (?:the|that) (?:activation|summon|attack)|(?:opponent|neither player|players?) (?:cannot|can't|can)\b|cannot be (?:destroyed|targeted)|unaffected/i;
+function negateTheirs(g, pr, opts) {
+  const L = g.chain && g.chain[g.chain.length - 1], d = L && L.p === pr.p && L.c && E().data(L.c); if (!d || !/^(spell|trap)$/.test(d.k) || !NEGATES.test(cardText(d))) return null;
+  const keep = opts.filter(o => { const c = o.u != null && findCard(g, o.u); return c && c.ctrl !== pr.p; }); return keep.length >= pr.min && keep.length < opts.length ? keep : null;
+}
 function pointlessNegate(g, me, c) {
   const d = c && E().data(c); if (!d || !/^(spell|trap)$/.test(d.k)) return false; const t = cardText(d); if (!NEGATES.test(t)) return false;
   const theirs = g.p[1 - me].m.filter(x => { const y = x && E().data(x); return y && x.pos !== 'set' && !x.negated && y.k !== 'token' && /Effect/.test(y.ab || ''); });
   if (!theirs.length) return true;
-  if (!THISTURN.test(t) || g.tp !== me || (g.chain && g.chain.length && g.chain[g.chain.length - 1].p !== me)) return false;
+  if (g.tp !== me || (g.chain && g.chain.length && g.chain[g.chain.length - 1].p !== me)) return false;
+  if (!THISTURN.test(t)) return !theirs.some(x => LOCKS.test(cardText(E().data(x))));
   if (theirs.some(x => ANSWERS.test(cardText(E().data(x))))) return false;
   if (g.phase !== 'main1' && g.phase !== 'battle') return true;
   const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [], mine = g.p[me].m.filter(x => x && x.pos === 'atk' && !done.includes(x.u)).map(x => E().atk(g, x) || 0);
