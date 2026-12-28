@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 200.1, date: 'Dec 27, 2026', items: [
+      {"cards":["Draft"],"group":"Draft","bug":"On iPads, after cutting one card from a draft, no other card could be tapped.","fix":"You can cut cards one after another.","dc":"Drafts on iPad: you can cut cards one after another"},
+      {"cards":["Duel board"],"group":"Duel screen","bug":"On some phones the board could turn black, with only the cards in your hand showing.","fix":"The game notices and builds the board again. Fix a frozen screen in the menu does it too.","dc":"A board that turns black builds itself again"},
       {"cards":["Fiendish Chain"],"group":"The CPU","bug":"The computer could use Fiendish Chain on its own monster.","fix":"It negates one of yours instead.","dc":"The computer no longer uses Fiendish Chain on its own monster when you have one it could negate"},
       {"cards":["Solemn Warning","Solemn Judgment"],"group":"Rules check","bug":"The rules check did not say why a Summon could still be answered after a Solemn card was stopped.","fix":"It explains that the Summon then went through, so players can respond to it.","dc":"When a Solemn card is stopped, the rules check now explains why the Summon can still be answered"},
       {"cards":["Replace"],"group":"Deck Builder","bug":"Replace called a card At limit when your copy was in the Side Deck, so you could not trade it with a Main Deck card.","fix":"The two cards trade places, also with a full Side Deck. Dropping a card on one in a full Side Deck does the same.","dc":"Replace can trade a Main Deck card with one in your Side Deck, also when it is full"},
