@@ -7,6 +7,7 @@
 export const BUGFIXES = [
   { v: 200.1, date: 'Dec 27, 2026', items: [
       {"cards":["Draft"],"group":"Draft","bug":"On iPads, after cutting one card from a draft, no other card could be tapped.","fix":"You can cut cards one after another.","dc":"Drafts on iPad: you can cut cards one after another"},
+      {"cards":["Duel effects"],"group":"Duel screen","bug":"Attack, Summon and Spell effects used a lot of memory at the same time on phones.","fix":"They share it now, and look the same.","dc":"Duel effects use less memory on phones"},
       {"cards":["Duel board"],"group":"Duel screen","bug":"On some phones the board could turn black, with only the cards in your hand showing.","fix":"The game tells you why and builds the board again. If it keeps happening, it offers a Refresh. Fix a frozen screen in the menu works too.","dc":"A board that turns black builds itself again"},
       {"cards":["Fiendish Chain"],"group":"The CPU","bug":"The computer could use Fiendish Chain on its own monster.","fix":"It negates one of yours instead.","dc":"The computer no longer uses Fiendish Chain on its own monster when you have one it could negate"},
       {"cards":["Solemn Warning","Solemn Judgment"],"group":"Rules check","bug":"The rules check did not say why a Summon could still be answered after a Solemn card was stopped.","fix":"It explains that the Summon then went through, so players can respond to it.","dc":"When a Solemn card is stopped, the rules check now explains why the Summon can still be answered"},
