@@ -1043,7 +1043,10 @@ function apply(g, m) {
       g.atkd = { t: g.turnNo, u: g.atkd?.t === g.turnNo ? [...g.atkd.u, a.u] : [a.u] }; // who attacked this turn (the computer saves a one-target attack Trap for a bigger attacker still to come)
       log(g, d ? `${E.name(a)} attacks ${d.pos === 'set' ? 'a face-down monster' : E.name(d)}.` : `${E.name(a)} attacks directly.`);
       ev(g, { type: 'attack', a, t: d, p: a.ctrl }); g.lastEv = 'attack'; g.lastBy = a.ctrl; g.lastAtk = a; break; }
-    case 'BATTLE': g.inBattle = true; g.lastEv = 'battle'; break;
+    /* what this attack did, kept on the attacker for the rules check (R-2745, 2026-12-27: a player asked why Plasma Vice did no piercing damage; it did 1000 and
+       the answer only said it had attacked). Replaced whole, never changed in place: a copy of the duel shares it. Guard in tests/why.mjs. */
+    case 'BATTLE': g.inBattle = true; g.lastEv = 'battle'; if (g.aw && g.aw.a) { const { a, t } = g.aw, A = m.card || {}, T = m.target || {}, def = !!t && t.pos !== 'atk';
+      a.hit = { turn: g.turnNo, atk: A.attack, d0: 0, d1: 0, ...(t ? { on: E.name(t), def, val: def ? T.defense : T.attack, ...(def && /piercing|inflict the difference/i.test(TXT(a)) ? { pierce: true } : {}) } : {}) }; } break;
     // an attack stopped by a card (Necro Gardna banished earlier in the turn, Negate Attack, Sakuretsu's chain...): the core sends ATTACK_DISABLED and
     // the log used to say nothing, so the attack just looked swallowed (a player's report R-1546, 2026-12-11: Garoth's attack "did nothing")
     case 'ATTACK_DISABLED': if (g.aw && g.aw.a) { g.aw.a.atkNegT = g.turnNo; g.aw.a.atkNegBy = negatedBy(g, g.aw.a); } if (g.aw && g.aw.a) log(g, `${E.name(g.aw.a)}'s attack was negated.`); break;
@@ -1058,6 +1061,7 @@ function apply(g, m) {
     case 'DAMAGE': { const p = seatOf(g, m.player);
       // how many monsters the hit player's Graveyard held when this monster's battle damage landed (the rules check on Kycoo, R-2320)
       if (g.inBattle && g.aw) for (const x of [g.aw.a, g.aw.t]) if (x && x.ctrl !== p) x.dmgGy = { t: g.turnNo, n: g.p[p].gy.filter(c => /monster|normal|effect|ritual|fusion|synchro|xyz/i.test((D(c) || {}).k || '') && !['spell', 'trap'].includes((D(c) || {}).k)).length };
+      if (g.inBattle && g.aw && g.aw.a && g.aw.a.hit && g.aw.a.hit.turn === g.turnNo) { const h = g.aw.a.hit, k = p === g.aw.a.ctrl ? 'd0' : 'd1'; g.aw.a.hit = { ...h, [k]: h[k] + m.amount }; }   // d1: to the player attacked, d0: to the attacker's own side
       fx(g, { k: 'damage', p, n: m.amount }); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} took ${m.amount} ${g.inBattle ? 'battle ' : ''}damage.`); ev(g, { type: 'damage', p, n: m.amount, battle: !!g.inBattle }); break; }
     case 'PAY_LPCOST': { const p = seatOf(g, m.player); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} paid ${m.amount} LP.`); ev(g, { type: 'damage', p, n: m.amount, battle: false }); break; }
     case 'RECOVER': { const p = seatOf(g, m.player); fx(g, { k: 'recover', p, n: m.amount }); g.p[p].lp += m.amount; log(g, `${PN(g, p)} gained ${m.amount} LP.`); break; }
@@ -1924,7 +1928,7 @@ E.why = function (g, p, u, opts = {}) {
     const q = rule(/(?:cannot|can't|can only|must)[^.]*(?:special |fusion |synchro )summoned[^.]*\b(?:by|with|except|when|while)\b/i, /(?:can only|must)[^.]*(?:fusion|synchro|special) summoned/i); return q && { code: 'summon_condition', n: { rule: 'by_card', q } }; };   // null: it has no such Summon from here
   const forAct = a => { const R = [];
     const add = (code, by, n) => R.push({ code, ...(by ? { by } : {}), ...(n ? { n } : {}) });
-    const negd = c.atkNegT === g.turnNo && c.atkNegBy ? { neg: c.atkNegBy } : undefined;   // its attack this turn was negated: by which card (R-2721)
+    const negd = c.atkNegT === g.turnNo && c.atkNegBy ? { neg: c.atkNegBy } : c.hit && c.hit.turn === g.turnNo ? { hit: { ...c.hit } } : undefined;   // its attack this turn was negated: by which card (R-2721)
     for (const w of lock('prohibited')) add('prohibited', w.by); if (R.length) return R;
     const turnGate = () => { if (!myTurn) { add('not_your_turn'); return true; } if (!main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return true; } if (chainUp) { add('spell_speed', null, { chain: g.chain.length }); return true; } return false; };
     if (d.n === 'Ocean Dragon Lord - Neo-Daedalus' && c.zone === 'hand' && ['ns','set','sp'].includes(a) && !turnGate()) {
