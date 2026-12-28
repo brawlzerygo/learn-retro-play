@@ -5,6 +5,11 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 201, date: 'Dec 28, 2026', items: [
+      {"cards":["Turn change"],"group":"Phones","bug":"On phones, a black bar covered your Life Points each time the turn changed.","fix":"The bar is gone on phones.","dc":"On phones, a black bar no longer covers your Life Points when the turn changes"},
+      {"cards":["Card piles"],"group":"Phones","bug":"Empty card piles could leave a small dark mark in the top left corner of a duel.","fix":"An empty pile shows nothing.","dc":"Empty card piles no longer leave a dark mark in the corner of a duel"},
+      {"cards":["Profile"],"group":"Profile","bug":"On Profile, Stats, online duels that loaded late didn't show until you left the page and came back.","fix":"They show as soon as they load.","dc":"Online duels show in your stats as soon as they load"},
+    ] },
   { v: 200.1, date: 'Dec 27, 2026', items: [
       {"cards":["My cards","Binders","Packs"],"group":"Collection","bug":"When your cards couldn't open, the game always said to check your connection, even when something else was wrong.","fix":"It waits for a slow sign-in, and says what went wrong.","dc":"When your cards can't open, the game now says why, and it waits for a slow sign-in"},
       {"cards":["Meteo the Matchless","Ulevo","King of Destruction - Xexex","Queen of Fate - Eternia"],"group":"Cards","bug":"These four Perfect Circle cards had no picture.","fix":"Their pictures are in.","dc":"Four Perfect Circle cards, like Meteo the Matchless, now have their pictures"},

@@ -151,6 +151,22 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  /* 2.01 (game-design, 2026-12-28): the Road to Nationals. The date is set at the live push. Ranked's own entry waits in the design notes for its release */
+  { v: 201, date: 'Dec 28, 2026', popTitle: 'Road to Nationals is here!', icymi: ['New duel animations and sounds', 'Points and draft tournaments, with up to 32 players'], pop: [
+    ['The Gauntlet, rebuilt.', 'It has a new name and a new look. Duel your way from the Locals to Regionals to Nationals.'],
+    ['Choose who you duel.', 'New choices, new opponents and new perks in every run.'],
+    ['New places to stop.', 'Visit the Card Shop or the Arcade once in each stage, and rest before every boss.'],
+    ['Set the difficulty.', 'It now changes how good your opponents\' decks are, and there\'s a new Tournament level.'],
+  ], items: [
+    { t: 'Road to Nationals: the Gauntlet has a new name and a new look. Win 10 duels, from the Locals to Regionals to Nationals, with a boss at the end of each. It\'s in Duel, under Gauntlet.', shot: '201/road', notour: 'Kari shows you around on your first run' },
+    { t: 'Choose your opponent: most duels give you two people to pick from. One is a hard duel with its own rule. It pays 90 Credits, not 60, and you keep 2 cards if you aren\'t using your own deck.', shot: '201/choose', notour: 'Kari explains it on the map' },
+    { t: 'The Card Shop sells 8 cards at a time, two of each rarity, and each stage has its own shopkeeper. You can visit the Card Shop or the Arcade once in each stage.', shot: '201/shop', notour: 'the shop players know, with more cards' },
+    { t: 'Rest before each boss: buy one of 3 more cards, start the boss with 1000 extra Life Points, or get a life back.', shot: '201/rest', notour: 'one screen with three choices' },
+    { t: 'Difficulty sets how good your opponents\' decks are, as well as how well they play. Tournament is the new hardest level.', shot: '201/difficulty', notour: 'one more choice on the setup screen' },
+    { t: 'New opponents every run: regular duels pick from 47 people, and you never face the same one twice.', noshot: 'who you meet, seen in the picture above', notour: 'nothing to press' },
+    { t: 'After a loss with lives left, press Duel Again to go straight back in.', noshot: 'one button', notour: 'one button' },
+    { t: 'A Gauntlet run you already started keeps its old look and rules until it ends.', noshot: 'nothing changes in that run', notour: 'nothing changes in that run' },
+  ] },
   /* 2.00.1 (Zack, 2026-12-27: "an update 2.00.1 that includes the new animations and sound effects") */
   { v: 200.1, date: 'Dec 27, 2026', popTitle: 'New animations and sounds!', pop: [
     ['Every card you play.', 'Monsters smack down, and Spells and Traps rise in their own light.'],
