@@ -158,6 +158,7 @@ export const NOTES = [
     ['New places to stop.', 'Visit the Card Shop or the Arcade once in each stage, and rest before every boss.'],
     ['Set the difficulty.', 'It now changes how good your opponents\' decks are, and there\'s a new Tournament level.'],
   ], items: [
+    { t: 'Sound packs: choose the sound effects you hear in a duel. Pick New, Classic (from 1.99.1) or Original (from before it), and play each one first. It\'s in Settings, under Sound.', shot: '201/soundpack', notour: 'one more choice in Settings' },
     { t: 'Road to Nationals: the Gauntlet has a new name and a new look. Win 10 duels, from the Locals to Regionals to Nationals, with a boss at the end of each. It\'s in Duel, under Gauntlet.', shot: '201/road', notour: 'Kari shows you around on your first run' },
     { t: 'Choose your opponent: most duels give you two people to pick from. One is a hard duel with its own rule. It pays 90 Credits, not 60, and you keep 2 cards if you aren\'t using your own deck.', shot: '201/choose', notour: 'Kari explains it on the map' },
     { t: 'The Card Shop sells 8 cards at a time, two of each rarity, and each stage has its own shopkeeper. You can visit the Card Shop or the Arcade once in each stage.', shot: '201/shop', notour: 'the shop players know, with more cards' },
