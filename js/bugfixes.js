@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 201, date: 'Dec 28, 2026', items: [
+      {"cards":["Friends and Cards"],"group":"Online","bug":"Friends and Cards didn't load when the server failed to answer once.","fix":"The game asks again by itself.","dc":"Friends and Cards load by themselves after a short server problem"},
+      {"cards":["Player card"],"group":"Profile","bug":"On computers, the buttons under a player card, like Add friend, were hidden behind the community bar.","fix":"The card and all its buttons fit above the bar.","dc":"On computers, the buttons under a player card are no longer hidden"},
       {"cards":["Turn change"],"group":"Phones","bug":"On phones, a black bar covered your Life Points each time the turn changed.","fix":"The bar is gone on phones.","dc":"On phones, a black bar no longer covers your Life Points when the turn changes"},
       {"cards":["Card piles"],"group":"Phones","bug":"Empty card piles could leave a small dark mark in the top left corner of a duel.","fix":"An empty pile shows nothing.","dc":"Empty card piles no longer leave a dark mark in the corner of a duel"},
       {"cards":["Profile"],"group":"Profile","bug":"On Profile, Stats, online duels that loaded late didn't show until you left the page and came back.","fix":"They show as soon as they load.","dc":"Online duels show in your stats as soon as they load"},

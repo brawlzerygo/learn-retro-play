@@ -946,10 +946,7 @@ function megaChoices(g,pr) {
  lookahead pictured the computer's Dust Tornado hitting the very Mystical Space Typhoon that was about to destroy it, so chaining it scored
  below losing it (a player's report R-2437, 2026-12-24, Perfect Circle Tournament). Swords of Revealing Light and the like stay on the
  field, so they still count. Guard AI132. */
-/* Dragon Ravine's rule (cfg.hide: a Spell or Trap can't destroy a Level 7 or higher monster): not a target for one that destroys. The lookahead
- pictured Tribute to the Doomed on the biggest monster, saw nothing happen and never used it on the Level 4 beside it. Guard AI149. */
-function shielded(g, c) { if (!g.cfg || !g.cfg.hide || !c || Number(g.selHint) !== 502 || !E().hideSafe) return false;
-  const L = (g.solving && g.solving.L) || (g.chain && g.chain[g.chain.length - 1]); return !!(L && L.c) && E().hideSafe(g, L.c, c); }
+function shielded() { return false; }
 function spentCard(g, c) { if (!c || c.zone !== 'st' || !(g.chain || []).some(L => L.c && L.c.u === c.u)) return false; const d = E().data(c) || {};
   return (d.k === 'spell' || d.k === 'trap') && !/Continuous|Equip|Field/i.test(d.sub || '') && !/remains? (?:face-up )?on the field|equip (?:it|this card)/i.test((d.tx || '') + ' ' + cardText(d)); }
 function defaultAnswer(g, pr) {
@@ -1777,21 +1774,9 @@ AI.pressAttackers = pressAttackers;
  damage from their Attack Position monsters counts, and every attacker left over attacks directly. switchLethal: switching my face-up
  Defense Position monsters to Attack makes lethal that isn't there without them; checked by playing the switches and the battle out.
  Every player makes that switch (must-do, every level; guard AI66). */
-/* The Shadow Realm's Sanctuary rule (cfg.ward, 2026-12-26): the first battle damage each player takes is 0. While the other player's is
- still to come, the smallest hit goes first, at every level, and a win on paper counts without that hit. The computer opened with its
- biggest monster and wasted it: 900 and 3000 ATK against 3000 Life Points never won. Duels without the rule are unchanged. Guard AI142. */
-const WARD = new WeakMap();
-function wardLeft(g, p) { if (!g.cfg || !g.cfg.ward || !E().wardLeft) return false;
-  const n = g.history ? g.history.length : -1; let c = WARD.get(g); if (!c || c.n !== n) WARD.set(g, c = { n, v: [] });
-  return c.v[p] != null ? c.v[p] : (c.v[p] = E().wardLeft(g, p)); }
-const wardCut = (g, p, hits) => { const h = hits.filter(x => x > 0); return h.length && wardLeft(g, p) ? Math.min(...h) : 0; };   // what the rule takes off these hits
+const wardCut = () => 0;
 function hitOf(g, o) { const a = findCard(g, o.u), t = o.t == null ? null : findCard(g, o.t), v = a ? E().atk(g, a) || 0 : 0; return !t ? v : t.pos === 'atk' ? v - (E().atk(g, t) || 0) : 0; }
-function wardFirst(g, me, pick) {   // the same attack, made by the monster that wastes the least
-  const pr = g.prompt; if (!pick || !g.cfg || !g.cfg.ward || pr.type !== 'idle' || g.tp !== me || g.phase !== 'battle' || !/^atk:/.test(pick[0])) return pick;
-  const o0 = pr.opts.find(o => o.key === pick[0]); if (!o0 || hitOf(g, o0) <= 0 || !wardLeft(g, 1 - me)) return pick;
-  const low = pr.opts.filter(o => o.kind === 'atk' && o.t === o0.t && hitOf(g, o) > 0).sort((a, b) => hitOf(g, a) - hitOf(g, b))[0];
-  return low && hitOf(g, low) < hitOf(g, o0) ? [low.key] : pick;
-}
+const wardFirst = (g, me, pick) => pick;
 function paperLethal(g, me, extra) {
   const op = 1 - me, done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
   const att = g.p[me].m.filter(c => c && !done.includes(c.u) && (c.pos === 'atk' || (extra && extra.includes(c)))).map(c => E().atk(g, c) || 0).sort((a, b) => a - b);
@@ -2777,7 +2762,6 @@ function sweepFirst(g, me, pick) {
   return [sw.slice().sort((x, y) => beats(y) - beats(x))[0].key];
 }
 function weakFirst(g, me, pick) {
-  if (pick && g.cfg && g.cfg.ward && g.phase === 'battle' && /^atk:/.test(pick[0]) && wardLeft(g, 1 - me)) return wardFirst(g, me, pick);   // AI142
   const pr = g.prompt; if (!pick || pr.type !== 'idle' || g.tp !== me || g.phase !== 'battle' || !/^atk:/.test(pick[0])) return pick;
   const o0 = pr.opts.find(o => o.key === pick[0]); if (!o0 || o0.t != null) return pick;
   const opp = g.p[1 - me]; if (!opp.hand.length) return pick;
