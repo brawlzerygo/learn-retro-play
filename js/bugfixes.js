@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 200.1, date: 'Dec 27, 2026', items: [
+      {"cards":["Side Deck"],"group":"Deck Builder","bug":"On phones and tablets, dragging a card from the Main Deck to the Side Deck did nothing.","fix":"Hold a card and drag it to the Side Deck, or back.","dc":"On phones and tablets, hold a card and drag it between the Main Deck and Side Deck"},
       {"cards":["Silent Magician LV4","Silent Magician LV8","Magician's Circle","Des Volstgalph"],"group":"Card pool","bug":"Four cards that came out after August 17, 2005 were in the Goat card pool.","fix":"They are no longer in it. You can still use them with No banlist.","dc":"Silent Magician LV4 and LV8, Magician's Circle and Des Volstgalph are no longer in the Goat card pool. They came out after August 17, 2005, and you can still use them with No banlist"},
       {"cards":["Rules check"],"group":"Rules check","bug":"The rules check said a monster had attacked, but not what its attack did.","fix":"It says how much damage the attack did, and why.","dc":"The rules check now says how much damage an attack did, and why"},
       {"cards":["Report a bug"],"group":"Rules check","bug":"After Still wrong, report it, the Cancel button stayed as Back and no longer closed the window.","fix":"It goes back to Cancel and closes the window.","dc":"Cancel closes Report a bug again after you go back to the rules check"},
