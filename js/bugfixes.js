@@ -6,7 +6,6 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 201, date: 'Dec 28, 2026', items: [
-      {"cards":["Computer tournaments"],"group":"Tournament","bug":"In tournaments against the computer, Level 7 or higher monsters couldn't be destroyed by Spells or Traps, like Bottomless Trap Hole on Machina Fortress.","fix":"Spells and Traps destroy them again.","dc":"In computer tournaments, Spells and Traps destroy Level 7 or higher monsters again"},
       {"cards":["Turn change"],"group":"Phones","bug":"On phones, a black bar covered your Life Points each time the turn changed.","fix":"The bar is gone on phones.","dc":"On phones, a black bar no longer covers your Life Points when the turn changes"},
       {"cards":["Card piles"],"group":"Phones","bug":"Empty card piles could leave a small dark mark in the top left corner of a duel.","fix":"An empty pile shows nothing.","dc":"Empty card piles no longer leave a dark mark in the corner of a duel"},
       {"cards":["Profile"],"group":"Profile","bug":"On Profile, Stats, online duels that loaded late didn't show until you left the page and came back.","fix":"They show as soon as they load.","dc":"Online duels show in your stats as soon as they load"},
