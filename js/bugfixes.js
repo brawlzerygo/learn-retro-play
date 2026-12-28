@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 200.1, date: 'Dec 27, 2026', items: [
+      {"cards":["Opponent screens"],"group":"Gauntlet","bug":"If an opponent's screen froze and you refreshed, the game did not count it as a freeze.","fix":"After a second refresh there, the duel starts right away without that screen.","dc":"If an opponent's screen freezes and you refresh twice, the duel starts without it"},
+      {"cards":["Refresh"],"group":"Loading","bug":"Refresh on a stuck screen pop-up took you to Home.","fix":"It brings you back to the screen you were on, with your unsaved deck, Draft or Sealed run.","dc":"Refresh on a stuck screen brings you back to where you were, with your unsaved deck, Draft or Sealed run"},
       {"cards":["Full screen cards"],"group":"Phones","bug":"On phones, tapping a full screen card could also press what was behind it, so you could end up outside your deck.","fix":"A tap only closes the card. The next cards load sooner as you swipe.","dc":"Tapping a full screen card on phones only closes it now, and the next cards load sooner"},
       {"cards":["Friend rooms"],"group":"Online","bug":"In a friend's room, a Ready that didn't reach the room still showed as Ready, and both players kept waiting.","fix":"The game sends it again. If that fails, it tells you why.","dc":"Friend rooms: the game tells you when your Ready didn't go through"},
       {"cards":["Stuck screens"],"group":"Loading","bug":"When something got stuck, the game often didn't say so.","fix":"A pop-up tells you what happened when the game knows, and offers a Refresh.","dc":"If the game gets stuck, a pop-up now says so and offers a Refresh"},
