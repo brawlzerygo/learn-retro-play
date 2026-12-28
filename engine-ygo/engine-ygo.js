@@ -243,19 +243,40 @@ Auxiliary.AddUnionProcedure=function(c,f,oldequip,oldprotect)
   return addUnion(c,f,true,c:GetOriginalCode()~=23265594)
 end
 `;
-E.boot = (lib, mod) => { MOD = mod; M = lib[mod.OcgCoreInternal].module; LIB = new Proxy(lib, { get: (t, k) => { const v = t[k]; return typeof v === 'function' ? (...a) => { ZT = -1; return v.apply(t, a); } : v; } }); BASE = snap(); };
+E.boot = (lib, mod) => { MOD = mod; M = lib[mod.OcgCoreInternal].module; LIB = new Proxy(lib, { get: (t, k) => { const v = t[k]; return typeof v === 'function' ? (...a) => { ZT = -1; return v.apply(t, a); } : v; } }); TOP = 0; BASE = snap(); TOP = findTop(); };
 E.ready = () => !!LIB;
 const heap = () => M.HEAPU8;
 /* a copy of the core's memory holds only the part in use (2026-12-01): the core has 16 MB but a duel uses about 2.5 MB, and every
  copy was the whole 16 MB (each E.act and each of the computer's tries), which ran phones out of memory and closed the game.
  Everything above the last non-zero byte is zero, so the short copy plus zeros (load) is the same memory, byte for byte. */
 let ZT = -1; // -1: unknown
+/* Where the core's own data ends, read instead of searched for (a player's report R-2761, 2026-12-27: the computer took 2 minutes a turn on a phone).
+ Looking back from the end of the 16 MB for the last byte in use was 63% of the computer's thinking time: every move of every line it tries copies the
+ memory. The core's allocator keeps that end itself (sbrk's break); nothing is ever written above it. findTop finds that number once at the start with
+ two trial allocations, then puts the memory back; if it isn't clearly there, TOP stays 0 and used() searches as before. Guard: tests/core-memory.mjs. */
+let TOP = 0;
+function findTop() {
+  try {
+    const cells = () => new Int32Array(heap().buffer, 0, heap().length >> 2); let c = null;
+    for (const n of [300000, 700000]) {
+      const p = M._malloc(n), V = cells(), lim = c ? c.length : p >> 2, out = [];
+      for (let j = 0; j < lim; j++) { const i = c ? c[j] : j; if (V[i] >= p + n && V[i] < p + n + 65536 && V[i] <= heap().length) out.push(i); }
+      c = out;
+    }
+    ZT = -1; load(BASE); const V = cells(), end = BASE.length;
+    for (const i of c) if (V[i] >= end && V[i] < end + 65536) return i * 4;   // the lowest one is the allocator's own; the others are copies of it
+  } catch (e) { try { ZT = -1; load(BASE); } catch (x) {} }
+  return 0;
+}
+E._top = v => { if (v !== undefined) TOP = v; return TOP; };   // tests only
 function used() {
   const H = heap(), V = new Int32Array(H.buffer, H.byteOffset, H.length >> 2);
+  if (TOP) { const t = V[TOP >> 2]; if (t >= BASE.length && t <= H.length) return ZT = t; }
   let i = V.length - 8; while (i > 0 && (V[i] | V[i + 1] | V[i + 2] | V[i + 3] | V[i + 4] | V[i + 5] | V[i + 6] | V[i + 7]) === 0) i -= 8;
   i += 7; while (i > 0 && V[i] === 0) i--;
   return ZT = (i + 1) * 4;
 }
+E._mem = () => ({ top: TOP ? new Int32Array(heap().buffer)[TOP >> 2] : 0, scan() { const t = TOP, z = ZT; TOP = 0; const n = used(); TOP = t; ZT = z; return n; } });   // tests only
 function snap() { const n = used(); return heap().slice(0, n); }
 function save(g) { if (g.dirty) { g.mem = snap(); g.dirty = false; } }
 // a short-lived copy (put back only if YGOPro refuses an answer, or after looking ahead at attack targets): one reused buffer each,
@@ -272,7 +293,7 @@ function use(g) {
 }
 function load(mem) {
   let H = heap(); if (mem.length > H.length) { M.wasmMemory ? M.wasmMemory.grow(Math.ceil((mem.length - H.length) / 65536)) : null; H = heap(); }
-  H.set(mem); const z = ZT < 0 ? H.length : ZT; if (z > mem.length) H.fill(0, mem.length, z); ZT = mem.length;
+  const z = ZT >= 0 ? ZT : TOP ? used() : H.length; H.set(mem); if (z > mem.length) H.fill(0, mem.length, z); ZT = mem.length;
 }
 const STAND_LUA = 'local s,id=GetID()\nfunction s.initial_effect(c) end\n';
 function scriptReader(name) { if (name === 'c999999901.lua' || name === 'c999999902.lua') return STAND_LUA; const S = (root.YGO_SCRIPTS || {})[FMT] || {}; if (name in S) return S[name]; return null; }
@@ -1740,6 +1761,9 @@ each('cant_activate',nil,c:IsHasEffect(EFFECT_CANNOT_TRIGGER))
 each('no_attack',nil,c:IsHasEffect(EFFECT_CANNOT_ATTACK))
 each('no_attack',nil,c:IsHasEffect(EFFECT_CANNOT_ATTACK_ANNOUNCE))
 each('no_attack',nil,Duel.GetPlayerEffect(tp,EFFECT_CANNOT_ATTACK_ANNOUNCE))
+if c:IsLocation(LOCATION_MZONE) and #(c:GetAttackableTarget())==0 then for x in aux.Next(Duel.GetFieldGroup(tp,0,LOCATION_MZONE)) do
+  local function hits(o) return function(e) local v=e:GetValue() if type(v)~='function' then return true end return v(e,o) end end
+  each('no_target',hits(c),x:IsHasEffect(EFFECT_CANNOT_BE_BATTLE_TARGET)) each('no_target',hits(c),x:IsHasEffect(EFFECT_IGNORE_BATTLE_TARGET)) each('no_target',hits(x),c:IsHasEffect(EFFECT_CANNOT_SELECT_BATTLE_TARGET)) end end
 each('forced_pos',nil,c:IsHasEffect(EFFECT_SET_POSITION))
 each('no_pos_change',nil,c:IsHasEffect(EFFECT_CANNOT_CHANGE_POSITION))
 each('no_pos_change',nil,c:IsHasEffect(EFFECT_CANNOT_FLIP_SUMMON))
@@ -1998,6 +2022,11 @@ E.why = function (g, p, u, opts = {}) {
       for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv, ...stops(w), ...(w.by && w.by.u === c.u || !w.by ? w.from && w.from !== d.n ? { from: w.from } : { q: say(/(?:cannot|can't|unless|only)[^.]*attack|attack[^.]*(?:cannot|can't|unless|only)/i) } : {}) });
       if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
       if (st.attacked) add(d.n === 'Chimeratech Overdragon' && !g.p[1-p].m.some(Boolean) ? 'attacks_monsters_only' : 'already_attacked', null, negd);
+      /* nothing to attack: every monster they have is protected, and a monster on their field also rules out a direct attack. This blamed the attacker's own
+         text (a player's reports R-2759 and R-2760, 2026-12-27: Machina Fortress against a lone Earthbound Immortal Aslla piscu). Guard in tests/why.mjs */
+      if (!R.length) { const foes = g.p[1 - p].m.filter(Boolean), by = lock('no_target').filter(w => w.by && w.by.u !== c.u).map(w => w.by);
+        if (foes.length && by.length) { const k = g.p.flatMap(X => [...X.m, ...X.st, X.fz]).find(x => x && x.u === by[0].u);
+          add('no_attack_target', by[0], { lone: foes.length === 1 && foes[0].u === by[0].u, also: [...new Set(by.slice(1).map(x => x.n))].filter(x => x !== by[0].n), q: k && k.pos !== 'set' ? quoteOf(D(k) || {}, [/(?:cannot|can't)[^.]*attack|attack[^.]*(?:cannot|can't)/i]) : null }); } }
       if (!R.length) { const q = say(...(g.p[1 - p].m.some(Boolean) ? [] : [/attack[^.]*\bdirectly|only attack/i]), ...(P.lp <= 1000 ? [/pay[^.]*attack|attack[^.]*\bpay|cost[^.]*attack/i] : []), /(?:cannot|can't|unless|must|cost|pay|only|each time)[^.]*attack|attack[^.]*(?:cannot|can't|unless|must|cost|pay|only)/i); add('attack_rule', null, { q, empty: !g.p[1 - p].m.some(Boolean) }); }
       return R; }
     // activations: from the hand, a Set card, a face-up card's effect, a monster's effect
@@ -2306,6 +2335,10 @@ E.why = function (g, p, u, opts = {}) {
       if (q) { R.length = 0; const fus = (P.extra || []).map(x => D(x) || {}).filter(x => x.k === 'fusion');
         if (!fus.length) R.push({ code: 'no_fusion' }); else R.push({ code: 'fusion_none_fit', n: { cards: [...new Set(fus.map(x => x.n))].join(', '), q } }); } }
     if (!R.length && a === 'act' && d.n === 'Miracle Fusion') R.push({code:'miracle_materials'});
+    /* a HERO whose name an effect changed isn't a HERO for "1 "HERO" monster" (a player's report R-2764, 2026-12-28: Prisma named Neo-Spacian Aqua
+       Dolphin, Miracle Fusion and Absolute Zero). Only said with a Fusion Monster that asks for any HERO. Guard in tests/why.mjs */
+    { const w = R.find(x => /^(?:miracle_materials|fusion_none_fit)$/.test(x.code)), was = w && mine.find(x => x.pos !== 'set' && x.nameAs && /\bHERO\b/.test(E.name(x)) && !/\bHERO\b/.test(x.nameAs));
+      if (was && (P.extra || []).some(x => /\d "(?:Elemental )?HERO" monster/.test(String((D(x) || {}).tx).split('\n')[0]))) w.n = { ...(w.n || {}), renamed: { n: E.name(was), as: was.nameAs } }; }
     /* a face-up card whose only effect to activate starts "When this card is destroyed / is Normal or Special Summoned": it waits for that. Geartown
        and Green Gadget said the reason was unclear (players' reports R-2318 and R-2319, 2026-12-23). Guard in tests/why.mjs */
     if (!R.length && a === 'act' && ['m', 'st', 'fz'].includes(c.zone) && c.pos !== 'set') {
