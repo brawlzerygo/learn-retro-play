@@ -417,6 +417,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 24) LIB.loadScript(g.h, 'shared-rules-24.lua', 'LR_REV24=true');   // Inspection any number of times (R-2602), Darius lets go of an effect on the chain (R-2613), A Wingbeat of Giant Dragon targets (tests/rev24-dec26.mjs)
   if (g.yv >= 25) LIB.loadScript(g.h, 'shared-rules-25.lua', 'LR_REV25=true');   // Tengu, REDU, HAT: a monster can Special Summon itself from the Graveyard by its own text under Necrovalley (Grapha, a player's report 2026-12-26, tests/rev25-necrovalley.mjs)
   if (g.yv >= 26) LIB.loadScript(g.h, 'shared-rules-26.lua', SHARED_LUA26);   // every format: Sinister Serpent and Treeborn Frog can't be activated while negated in the Graveyard (R-2849)
+  if (g.yv >= 27) LIB.loadScript(g.h, 'shared-rules-27.lua', 'LR_REV27=true');   // Edison and later: Geartown misses the timing when its controller activates a new Field Spell (R-2867, tests/rev27-geartown.mjs); Goat and Perfect Circle: Mirror Wall halves the ATK with its bonuses once (R-2876, tests/rev27-mirror-wall.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -1025,6 +1026,11 @@ function apply(g, m) {
       /* Silent Psychic Wizard brings back the monster it banished once it goes to the Graveyard (a player's report, 2026-12-26): which one is noted
        on the Wizard, for the computer's scoring. By its number, so a copy of the duel keeps it. Display and rules don't use it. */
       if (c.backU != null) delete c.backU;
+      /* a Field Spell its controller replaced by activating a new one misses the timing of its "When this card is destroyed ... you can" (Geartown,
+         revision 27, R-2867): noted on the card with the new one's name, for the rules check. Replaced by a Set one or by the opponent's: not noted. */
+      if (c.missedBy) delete c.missedBy;
+      if (g.yv >= 27 && fz === 'fz' && tz === 'gy' && (m.reason & 0x401) === 0x401) g.fzOut = { u: c.u, p: prevCtrl };
+      else if (g.fzOut) { const old = g.fzOut; g.fzOut = null; if (tz === 'fz' && c.ctrl === old.p && c.pos !== 'set') for (const P of g.p) for (const x of P.gy) if (x.u === old.u) x.missedBy = E.name(c); }
       if (tz === 'ban' && g.solving && g.solving.L && g.solving.L.c && g.solving.L.c.zone === 'm' && BRINGS_BACK.has(E.name(g.solving.L.c))) g.solving.L.c.backU = c.u;
       const reason = m.reason & R.DRAW ? 'draw' : m.reason & R.DISCARD ? 'discard' : m.reason & R.COST ? 'cost' : m.reason & R.BATTLE ? 'battle' : m.reason & R.EFFECT ? 'effect' : m.reason & R.SUMMON ? 'summon' : null;
       if (g.solving && (fz === 'deck' || fz === 'gy' || fz === 'extra') && (m.reason & R.DRAW) === 0) g.solving.out.add(fz + seatOf(g, from.controller));
@@ -1852,6 +1858,16 @@ function quoteOf(d, res, rules) {
     q = q.replace(/([^.])\.\.$/, '$1.').replace(/\s*[;:,]\.?$/, '.'); return /[.!?)"\u201d]$/.test(q) ? q : q + '.'; }
   return rules != null ? null : quoteOf(d, res, true);
 }
+/* the "You must control no cards" sentence right after the one that says when: Gorz's check quoted only "When you take damage" to a player with
+   Set cards (a player's report, 2026-12-28). Every card written this way; "this effect" is the sentence before, so only the next one counts.
+   Guard in tests/why.mjs */
+const alsoMust = (d, q) => { const flat = x => x.replace(/\s+/g, ' ').trim().toLowerCase(), key = flat(q).replace(/(?:\.\.\.|[.!?])$/, '');
+  for (const t of [PTXT(d), d.tx]) { const parts = String(t || '').replace(/([.!?]["\u201d)]*)\s+/g, '$1\n').split(/\n+/).map(x => x.trim()), i = parts.findIndex(x => flat(x).includes(key)), next = i >= 0 && parts[i + 1];
+    if (next && /^You must (?:also )?(?:control|have)\b.*\bto activate\b/i.test(next) && !/\bcontrol this\b/i.test(next)) return next; }
+  return null; };
+const emptyField = (P, line) => { const m = line.match(/\bcontrol no (cards|monsters|Spell\/Trap Cards|Spells or Traps)\b/i); if (!m) return {};
+  const what = m[1].toLowerCase(), mon = P.m.filter(Boolean).length, st = P.st.filter(Boolean).length + (P.fz ? 1 : 0);
+  return { none: what === 'cards' ? 'card' : what === 'monsters' ? 'monster' : 'Spell/Trap Card', have: what === 'cards' ? mon + st : what === 'monsters' ? mon : st }; };
 const scriptOf = d => { const own = ydata(+d.id), id = own && own.alias && !scriptReader('c' + d.id + '.lua') ? own.alias : d.id; return String(scriptReader('c' + id + '.lua') || ''); };
 const EVENT_CODE = { EVENT_FLIP: 1001, EVENT_REMOVE: 1011, EVENT_TO_HAND: 1012, EVENT_TO_GRAVE: 1014, EVENT_LEAVE_FIELD: 1015, EVENT_DESTROYED: 1029, EVENT_SUMMON_SUCCESS: 1100, EVENT_FLIP_SUMMON_SUCCESS: 1101, EVENT_SPSUMMON_SUCCESS: 1102, EVENT_ATTACK_ANNOUNCE: 1130, EVENT_BE_BATTLE_TARGET: 1131, EVENT_BATTLED: 1138, EVENT_BATTLE_DESTROYING: 1139, EVENT_BATTLE_DESTROYED: 1140, EVENT_BATTLE_DAMAGE: 1143 };
 const EVENT_WORDS = { 1001: /\bflip/i, 1014: /sent[^.]*(?:GY|Graveyard)|destroyed/i, 1015: /leaves|removed from the field/i, 1016: /leaves|removed|field/i, 1012: /(?:added|returned)[^.]*hand/i, 1027: /activat/i, 1029: /destroyed/i, 1100: /summoned/i, 1101: /flip summoned|summoned/i, 1102: /special summoned|summoned/i,
@@ -1898,6 +1914,8 @@ E.why = function (g, p, u, opts = {}) {
   // Royal Oppression face-up: when its effect can be used, and why not against the card it was flipped against (R-2539, 2026-12-25)
   if (d.n === 'Royal Oppression' && c.zone === 'st' && c.pos !== 'set' && !c.negated && !(pr && pr.p === p && pr.opts.some(o => o.u === u))) return { u, n: d.n, zone: c.zone,
     acts: [{ act: 'act', ok: false, why: [{ code: 'oppression', n: { now: g.chain.some(L => L.c && L.c.u === u && L.p === p), flip: !GOATLIKE() } }] }] };
+  // Geartown, Morphtronic Map: replaced by a new Field Spell you activated (R-2867, 2026-12-28)
+  if (c.zone === 'gy' && c.missedBy) { const q = sentenceOf(txt, x => /^\W*when this card is destroyed\b.*\byou can\b/i.test(x)); if (q) return { u, n: d.n, zone: c.zone, acts: [{ act: 'act', ok: false, why: [{ code: 'missed_timing', n: { new: c.missedBy, q } }] }] }; }
   // Volcanic Scattershot in the Graveyard: three reports (R-1673, R-2513, R-2539) asked for the 500 damage after Blaze Accelerator
   if (d.n === 'Volcanic Scattershot' && c.zone === 'gy') return { u, n: d.n, zone: c.zone, acts: [{ act: 'act', ok: false, why: [{ code: 'scattershot' }] }] };
   let kinds = c.zone === 'hand' ? WHY_KINDS.hand[k] : (WHY_KINDS[c.zone] || []);
@@ -2407,6 +2425,7 @@ E.why = function (g, p, u, opts = {}) {
       if (can.length && can.every(x => on.test(x))) R.push({ code: 'waits_event', n: { q: (say(on) || can[0]).replace(/^\W*(?=\w)/, '').replace(/:.*$/s, '').replace(/\.$/, '').trim() + '.', working: c.zone !== 'm' && String(d.tx || '').search(on) > 0 || c.zone === 'fz' } }); }
     if (!R.length && a === 'act') R.push(...unfound());
     if (!R.length) R.push(a === 'act' ? inWords() : { code: 'own_condition', n: { q: say(/position|flip|summon/i, /./) } });
+    for (const w of R) if (w.code === 'waits_event' && w.n && w.n.q && !w.n.working) { const also = alsoMust(d, w.n.q); if (also) Object.assign(w.n, { also }, emptyField(P, also)); }
     res.acts.push({ act: a, ok: false, why: R }); }
   if (opts.record) { (g.told = g.told || []).push({ turn: g.turnNo, phase: g.phase, u, n: res.n, acts: res.acts.filter(x => !x.ok).map(x => ({ act: x.act, why: x.why.map(w => ({ code: w.code, by: w.by ? w.by.n : undefined, n: w.n })) })) }); if (g.told.length > 50) g.told.shift(); }
   return res;
