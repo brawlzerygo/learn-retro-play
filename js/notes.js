@@ -159,7 +159,7 @@ export const NOTES = [
     ['Set the difficulty.', 'It now changes how good your opponents\' decks are, and there\'s a new Tournament level.'],
   ], items: [
     { t: 'Protect several cards at once: in My cards, press Protect beside Trade in, pick the ones you want or Pick all, then press Protect again. Protected cards can\'t be traded in or traded away.', shot: '201/protect-many', notour: 'one more key beside Trade in cards' },
-    { t: 'On phones, when you drag a Spell or Trap from your hand onto a zone, you now choose Activate or Set there. Tap anywhere else to take it back.', shot: '201/drop-choice', notour: 'the card menu players already know' },
+    { t: 'On phones, when you drag a Spell or Trap from your hand onto a zone, you now choose Activate or Set there. Tap anywhere else to take it back.', shot: '201/drop-choice', has: 'phone', notour: 'the card menu players already know' },
     { t: 'Sound packs: choose the sound effects you hear in a duel. Pick New, Classic (from 1.99.1) or Original (from before it), and play each one first. It\'s in Settings, under Sound.', shot: '201/soundpack', notour: 'one more choice in Settings' },
     { t: 'Road to Nationals: the Gauntlet has a new name and a new look. Win 10 duels, from the Locals to Regionals to Nationals, with a boss at the end of each. It\'s in Duel, under Gauntlet.', shot: '201/road', notour: 'Kari shows you around on your first run' },
     { t: 'Choose your opponent: most duels give you two people to pick from. One is a hard duel with its own rule. It pays 90 Credits, not 60, and you keep 2 cards if you aren\'t using your own deck.', shot: '201/choose', notour: 'Kari explains it on the map' },
