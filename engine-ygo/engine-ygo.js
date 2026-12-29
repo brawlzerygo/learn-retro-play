@@ -1127,6 +1127,9 @@ function apply(g, m) {
     case 'SHUFFLE_HAND':
       if (XYZ() && g.revealed) for (const c of g.p[seatOf(g, m.player)].hand) g.revealed.delete(c);
       break;
+    /* Set cards shuffled on the field (Magical Hats, Shifting Shadows): the screen has to mix them, or the opponent follows the real one as it
+       slides to its new zone (a player's report, R-2902, 2026-12-29). us is sorted, so it says nothing about who went where */
+    case 'SHUFFLE_SET_CARD': { const cs = (m.cards || []).map(x => findAt(g, x.from)).filter(Boolean); if (cs.length > 1) ev(g, { type: 'shufset', cs: cs.sort((a, b) => a.u - b.u), p: cs[0].ctrl }); break; }
     case 'CONFIRM_CARDS': { const p = seatOf(g, m.player); const cs = m.cards.map(l => findAt(g, l)).filter(Boolean); g.revealed = new Set(cs);
       /* m.player is who gets to see the cards; the one revealing them is the cards' holder (a reported duel logged "Computer revealed"
        for the player's own Deck shown by Toon Table of Contents, 2026-12-01). Looking at your own hidden cards is not a reveal */
@@ -2000,7 +2003,12 @@ E.why = function (g, p, u, opts = {}) {
     { const tk = no.some(y => y.no === 'tg') && txt.match(/Special Summon (\d|two|three|four) "[^"]*Tokens?"[^.;]*?(opponent's (?:side of the )?field)?(?=[.;]|$)/i), need = tk && NUM(tk[1]), open = tk && (tk[2] ? g.p[1 - p].m.filter(x => !x).length : freeM); if (tk && open < need) return { code: 'zones_need', n: { need, have: open, ...(tk[2] ? { opp: true } : {}) } }; }
     // an effect about this turn's attacks, when there is no Battle Phase left to use it in
     if (no.some(y => y.no === 'cond') && c.zone === 'm' && /IsAbleToEnterBP|bpcon/.test(scriptOf(d)) && (g.phase === 'main2' || g.turnNo === 1)) return { code: 'no_battle_left', n: { first: g.phase !== 'main2' } };
-      if (c.zone === 'm' && c.pos === 'def' && /change this card[^.]*to[^.]*defense position/i.test(txt)) return { code: 'need_atk_pos', n: { q: say(/change this card[^.]*to[^.]*defense position/i) } };
+      /* (not a change that only happens by itself when it's Summoned: Summoner Monk works in Defense Position; a player's report R-2916, 2026-12-29) */
+      if (c.zone === 'm' && c.pos === 'def' && /change this card[^.]*to[^.]*defense position/i.test(txt.replace(/\b(?:if|when) this card is [^.:,]*Summoned[^.]*\./gi, ''))) return { code: 'need_atk_pos', n: { q: say(/change this card[^.]*to[^.]*defense position/i) } };
+      // a cost that discards a Spell, a Trap or a monster, with too few in the hand (Summoner Monk, R-2916)
+      { const dk = no.some(y => y.no === 'cost') && txt.match(/\byou can (?:[^.;:]*\band )?discard (\d+|one|two|an?) (Spell\/Trap|Spell|Trap|monster)s?(?: Cards?)?(?=\s*[;:]| from your hand\b| to (?:the|activate)\b)/i), kd = dk && dk[2].toLowerCase(), need = dk && NUM(dk[1]);
+        if (dk) { const have = P.hand.filter(x => { if (x === c) return false; const y = (D(x) || {}).k; return kd === 'spell' ? y === 'spell' : kd === 'trap' ? y === 'trap' : kd === 'monster' ? y !== 'spell' && y !== 'trap' : y === 'spell' || y === 'trap'; }).length;
+          if (have < need) return { code: 'cost_cant_pay', n: { what: 'hand_kind', kind: kd === 'monster' ? kd : dk[2], need, have } }; } }
       { const mult = stage === 'cost' && txt.match(/pay(?:ing)? any multiple of (\d+) (?:LP|Life Points)/i); if (mult && P.lp <= +mult[1]) return { code: 'cost_cant_pay', n: { what: 'lp', need: +mult[1], have: P.lp } }; }
       if (stage === 'cost' && g.phase === 'main2' && /(?:cannot|can't) conduct your Battle Phase (?:the|this) turn/i.test(txt)) return { code: 'battle_done', n: { q: say(/(?:cannot|can't) conduct your Battle Phase/i) } };
       // you already used another card this turn, and this one can't share a turn with it (Linear Accelerator Cannon; found with R-2467, 2026-12-24)
