@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 201, date: 'Dec 28, 2026', items: [
+    {"cards":["Siding"],"group":"Online","bug":"Between online games, the siding screen could show a different deck, even one from another format.","fix":"Siding now always shows the deck you are playing in that match.","dc":"Online siding always shows the deck you are playing in that match"},
       {"cards":["Sinister Serpent","Dark Balter the Terrible"],"group":"Cards","bug":"When Dark Balter the Terrible destroyed Sinister Serpent, its negated effect was offered again and again and the duel never left the Standby Phase.","fix":"A negated Sinister Serpent or Treeborn Frog can't be activated from the Graveyard.","dc":"Sinister Serpent destroyed by Dark Balter the Terrible no longer keeps a duel stuck in the Standby Phase"},
       {"cards":["Machine Duplication"],"group":"Rules check","bug":"With no other copy of your monster in your Deck, the rules check said nothing on the field fits Machine Duplication.","fix":"It now says there is no other copy left in your Deck.","dc":"For Machine Duplication, the rules check says when no other copy is left in your Deck"},
       {"cards":["D.D. Warrior Lady"],"group":"The CPU","bug":"The computer attacked D.D. Warrior Lady with Black Luster Soldier and lost it to her effect.","fix":"It now expects her to banish what battles her.","dc":"The computer no longer runs Black Luster Soldier into D.D. Warrior Lady"},
