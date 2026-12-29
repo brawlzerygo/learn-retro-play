@@ -751,6 +751,23 @@ function effCat(g, n) {
   let out; try { out = probe(g, `local te=Duel.GetChainInfo(${n},CHAININFO_TRIGGERING_EFFECT) if te then Debug.Message('C|'..te:GetCategory()) end`); } catch (x) { return null; }
   const m = (out || []).map(x => String(x).match(/^C\|(\d+)/)).find(Boolean); return m ? +m[1] : null;
 }
+/* the card on the field (or already used) whose effect negates the resolving chain link, when no other link did it: Royal Decree, Jinzo, Skill Drain, Effect
+   Veiler. The core says only "negated", so the Rules check couldn't name it (a player's report R-2940, 2026-12-29: Call of the Haunted under Royal Decree).
+   Asked while the link resolves: first who disables the card itself, then the one face-up card that negates effects as they resolve. Only for real
+   duels, never the computer's copies. Guard in tests/happened.mjs */
+function disabler(g, n, L) {
+  if (g.noLoop) return null;
+  let out; try { out = probe(g, `local te=Duel.GetChainInfo(${n},CHAININFO_TRIGGERING_EFFECT) local c=te and te:GetHandler() if not c then return end
+local function say(k,o) Debug.Message('D|'..k..'|'..o:GetControler()..'|'..o:GetLocation()..'|'..o:GetSequence()..'|'..o:GetOriginalCode()) end
+for _,code in ipairs({EFFECT_DISABLE,EFFECT_DISABLE_EFFECT}) do for _,e in ipairs({c:IsHasEffect(code)}) do
+  if e~=nil and type(e)~='boolean' and type(e)~='number' then local o=e:GetOwner() if o and o~=c then say('own',o) return end end end end
+local f=Duel.GetFieldGroup(0,LOCATION_ONFIELD,LOCATION_ONFIELD) for x in aux.Next(f) do if x~=c and x:IsFaceup() and not x:IsDisabled() then
+  for _,e in ipairs({x:GetCardEffect(EVENT_CHAIN_SOLVING)}) do if e~=nil and type(e)~='boolean' and type(e)~='number' and e:GetOwner()==x and e:IsHasType(EFFECT_TYPE_CONTINUOUS) then say('see',x) break end end end end`); } catch (x) { return null; }
+  const got = (out || []).map(x => String(x).match(/^D\|(own|see)\|(\d+)\|(\d+)\|(\d+)\|(\d+)$/)).filter(Boolean);
+  const card = m => findAt(g, { controller: +m[2], location: +m[3], sequence: +m[4] }), own = got.find(m => m[1] === 'own');
+  if (own) { const k = card(own); return k ? pref(k) : null; }
+  const see = got.map(card).filter(k => k && k !== L.c && /\bnegat/i.test(TXT(k))); return see.length === 1 ? pref(see[0]) : null;
+}
 // the card stopping a player's Special Summons right now (its name), or null; a blanket lock only (Scapegoat, not "from the Extra Deck")
 function spLock(g, p) {
   let out; try { out = probe(g, `local tp=${coreOf(g, p)}
@@ -1087,7 +1104,7 @@ function apply(g, m) {
       note(g, { type: 'chain', L }); g.lastEv = 'chain'; g.lastBy = p; g.lastChain = L; break; }
     // targets YGOPro picks after the activation (Brain Control, a player's report R-1053, 2026-12-01): the screen is told so it rings them
     case 'BECOME_TARGET': { const L = g.chain[g.chain.length - 1]; const cs = []; if (L) for (const l of m.cards) { const c = findAt(g, l); if (c) { L.t.push(c); cs.push(c); (L.tref = L.tref || []).push(pref(c)); } } if (cs.length) ev(g, { type: 'target', cs, p: L.p, link: g.chain.length }); break; }
-    case 'CHAIN_NEGATED': case 'CHAIN_DISABLED': { const L = g.chain[m.chain_size - 1]; if (L) { L.negated = true; L.negKind = t === 'CHAIN_NEGATED' ? 'activation' : 'effect'; if (g.solving && g.solving.L !== L) L.negBy = pref(g.solving.L.c); log(g, `${E.name(L.c)}'s ${t === 'CHAIN_NEGATED' ? 'activation' : 'effect'} was negated.`); } break; }
+    case 'CHAIN_NEGATED': case 'CHAIN_DISABLED': { const L = g.chain[m.chain_size - 1]; if (L) { L.negated = true; L.negKind = t === 'CHAIN_NEGATED' ? 'activation' : 'effect'; if (g.solving && g.solving.L !== L) L.negBy = pref(g.solving.L.c); else if (t === 'CHAIN_DISABLED') L.negBy = disabler(g, m.chain_size, L); log(g, `${E.name(L.c)}'s ${t === 'CHAIN_NEGATED' ? 'activation' : 'effect'} was negated.`); } break; }
     case 'CHAIN_SOLVING': { const L = g.chain[m.chain_size - 1]; g.solving = L ? { L, out: new Set() } : null; if (L) { L.snap = boardSnap(g); L.fx = []; L.log1 = g.log.length; if (g.cfg && g.cfg.nofind && L.c && searchFrom(L.c)) L.cat = effCat(g, m.chain_size); } break; }
     case 'CHAIN_SOLVED': { const L = g.chain[m.chain_size - 1]; if (L) { keepPlay(g, L, m.chain_size); note(g, { type: 'resolve', L }); noFind(g, L); later(g, L); } g.solving = null; break; }
     case 'CHAIN_END': for (let i = 0; i < g.chain.length; i++) if (!g.chain[i].kept) keepPlay(g, g.chain[i], i + 1); g.chain = []; g.eotD = false; break;
@@ -2104,7 +2121,8 @@ E.why = function (g, p, u, opts = {}) {
       if (redirect) add('servant_cost', source(redirect));
       // another card's lock quotes that card's own line, so the player sees which text stops the attack (a player's report R-2631, 2026-12-26: Mermail Abyssgaios)
       const stops = w => { const k = w.by && w.by.u !== c.u && g.p.flatMap(P => [...P.m, ...P.st, P.fz]).find(x => x && x.u === w.by.u), q = k && k.pos !== 'set' && quoteOf(D(k) || {}, [/(?:cannot|can't)(?: declare an)? attack/i]); return q ? { byq: q } : {}; };
-      for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv, ...stops(w), ...(w.by && w.by.u === c.u || !w.by ? w.from && w.from !== d.n ? { from: w.from } : { q: say(/(?:cannot|can't|unless|only)[^.]*attack|attack[^.]*(?:cannot|can't|unless|only)/i) } : {}) });
+      // Summoned this turn: the line about that turn, not the one on paying 500 Life Points (R-2939, 2026-12-29: Blue-Eyes Toon Dragon). Guard in tests/why.mjs
+      for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv, ...stops(w), ...(w.by && w.by.u === c.u || !w.by ? w.from && w.from !== d.n ? { from: w.from } : { q: (st.summonTurn || c.turnIn === g.turnNo) && rule(/(?:cannot|can't) attack[^.]*\bturn\b[^.]*\bSummoned/i) || say(/(?:cannot|can't|unless|only)[^.]*attack|attack[^.]*(?:cannot|can't|unless|only)/i) } : {}) });
       if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
       if (st.attacked) add(d.n === 'Chimeratech Overdragon' && !g.p[1-p].m.some(Boolean) ? 'attacks_monsters_only' : 'already_attacked', null, negd);
       /* nothing to attack: every monster they have is protected, and a monster on their field also rules out a direct attack. This blamed the attacker's own

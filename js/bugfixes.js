@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 201, date: 'Dec 28, 2026', items: [
+      {"cards":["Call of the Haunted","Royal Decree"],"group":"Rules check","bug":"When a face-up card like Royal Decree negated an effect, the Rules check didn't say which card did it.","fix":"It now names the card.","dc":"For Call of the Haunted, it now names the face-up card that negated it, like Royal Decree"},
+      {"cards":["Blue-Eyes Toon Dragon"],"group":"Rules check","bug":"When a Toon monster couldn't attack the turn it was Summoned, the Rules check quoted the wrong line of its text.","fix":"It now quotes the line about that turn.","dc":"For Blue-Eyes Toon Dragon, it now quotes the right line when it can't attack the turn it's Summoned"},
       {"cards":["Cyber Jar","Des Koala"],"group":"The CPU","bug":"When Cyber Jar Summoned a Flip monster like Des Koala, the computer put it in Attack Position.","fix":"It now puts Flip monsters face-down there, unless attacking wins the duel.","dc":"The computer puts Flip monsters like Des Koala face-down when Cyber Jar Summons them"},
       {"cards":["Duel menu"],"group":"Duels","bug":"Esc did nothing during your opponent's turn.","fix":"It now opens the duel menu, with Give up in it, on either turn.","dc":"Esc opens the duel menu on your opponent's turn too, so you can give up at any time"},
       {"cards":["Siding"],"group":"Duel screen","bug":"Swapping many cards between games could feel slow, because every tap redrew the whole siding screen.","fix":"Only the cards you change are redrawn.","dc":"Swapping cards between games is faster"},
