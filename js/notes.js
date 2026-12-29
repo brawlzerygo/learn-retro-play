@@ -158,6 +158,7 @@ export const NOTES = [
     ['New places to stop.', 'Visit the Card Shop or the Arcade once in each stage, and rest before every boss.'],
     ['Set the difficulty.', 'It now changes how good your opponents\' decks are, and there\'s a new Tournament level.'],
   ], items: [
+    { t: 'Trade in all your Commons at once: in My cards, open Trade in cards, then press Select Commons (Commons on phones). Protected cards and one of each alternate artwork stay.', shot: '201/trade-commons', notour: 'one more key beside Select spares' },
     { t: 'You can now remove a friend from their profile: press ···, then Remove friend. It\'s in the Friends list\'s ··· menu too.', shot: '201/remove-friend', notour: 'one more row in a menu' },
     { t: 'After a Quick match, Find another match is now the main button, with Rematch beside it. When your opponent wants a rematch, a large notice and a sound tell you.', shot: '201/rematch-notice', notour: 'the same buttons in a new order' },
     { t: 'Protect several cards at once: in My cards, press Protect beside Trade in, pick the ones you want or Pick all, then press Protect again. Protected cards can\'t be traded in or traded away.', shot: '201/protect-many', notour: 'one more key beside Trade in cards' },

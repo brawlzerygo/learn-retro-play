@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 201, date: 'Dec 28, 2026', items: [
+      {"cards":["Duel menu"],"group":"Duels","bug":"Esc did nothing during your opponent's turn.","fix":"It now opens the duel menu, with Give up in it, on either turn.","dc":"Esc opens the duel menu on your opponent's turn too, so you can give up at any time"},
       {"cards":["Exchange"],"group":"Online","bug":"In online duels, your opponent's play and the cards it revealed could be missing if they took a while to choose, for example with Exchange.","fix":"You now see the whole play.","dc":"Online, plays like Exchange always show for both players, even when one takes a while to choose"},
       {"cards":["Exchange","Confiscation","The Forceful Sentry"],"group":"Duels","bug":"You could look at your opponent's hand with these cards and then cancel.","fix":"Cancel is gone once you've seen the cards.","dc":"Exchange, Confiscation and The Forceful Sentry can't be cancelled after you've seen your opponent's hand"},
       {"cards":["Online duels"],"group":"Online","bug":"Online duels could stutter on slower phones, because the clock made the page redo its work twice a second.","fix":"The clock is much lighter now.","dc":"Online duels run lighter on slower phones"},
