@@ -1130,7 +1130,7 @@ function apply(g, m) {
     /* Set cards shuffled on the field (Magical Hats, Shifting Shadows): the screen has to mix them, or the opponent follows the real one as it
        slides to its new zone (a player's report, R-2902, 2026-12-29). us is sorted, so it says nothing about who went where */
     case 'SHUFFLE_SET_CARD': { const cs = (m.cards || []).map(x => findAt(g, x.from)).filter(Boolean); if (cs.length > 1) ev(g, { type: 'shufset', cs: cs.sort((a, b) => a.u - b.u), p: cs[0].ctrl }); break; }
-    case 'CONFIRM_CARDS': { const p = seatOf(g, m.player); const cs = m.cards.map(l => findAt(g, l)).filter(Boolean); g.revealed = new Set(cs); if (cs.length) g.told = (g.told || 0) | 1 << p;
+    case 'CONFIRM_CARDS': { const p = seatOf(g, m.player); const cs = m.cards.map(l => findAt(g, l)).filter(Boolean); g.revealed = new Set(cs); if (cs.length) g.shownNew = (g.shownNew || 0) | 1 << p;
       /* m.player is who gets to see the cards; the one revealing them is the cards' holder (a reported duel logged "Computer revealed"
        for the player's own Deck shown by Toon Table of Contents, 2026-12-01). Looking at your own hidden cards is not a reveal */
       if (cs.length) { const by = cs[0].ctrl != null ? cs[0].ctrl : cs[0].owner; log(g, by === p ? `${PN(g, p)} looked at ${cs.length} of ${PN(g, p) === 'You' ? 'your' : 'their'} own cards.` : `${PN(g, by)} revealed ${cs.map(c => E.name(c)).join(', ')}.`);
@@ -1139,13 +1139,13 @@ function apply(g, m) {
         if (by === p) ev(g, { type: 'look', p, cs }); } break; }
     /* the top cards of a Deck shown to both players (Cyber Jar, Morphing Jar #2...): the core sends CONFIRM_DECKTOP with the Deck's owner as
      player; it used to log nothing, so Cyber Jar's 5 cards each were never shown (game-design, 2026-12-04) */
-    case 'CONFIRM_DECKTOP': { const cs = (m.cards || []).filter(c => c && c.code); if (cs.length) { g.told = 3; const by = seatOf(g, cs[0].controller != null ? cs[0].controller : m.player);
+    case 'CONFIRM_DECKTOP': { const cs = (m.cards || []).filter(c => c && c.code); if (cs.length) { g.shownNew = 3; const by = seatOf(g, cs[0].controller != null ? cs[0].controller : m.player);
       const ours = l => { const c = findAt(g, l); if (c && +c.code === +l.code) return E.name(c); const d = g.p[by].deck.find(x => x && +x.code === +l.code); return d ? E.name(d) : (Y().N[l.code] || '?'); };
       log(g, `${PN(g, by)} revealed ${cs.map(ours).join(', ')}.`); } break; }
     case 'ADD_COUNTER': case 'REMOVE_COUNTER': break;   // sync() reads counters
     // coin tosses and die rolls also go to the screen (a player's report R-1111, 2026-12-03: Blowback Dragon 'not flipping coins', the result was only in the log)
-    case 'TOSS_COIN': g.told = 3; log(g, `${m.results.map(r => r ? 'Heads' : 'Tails').join(', ')}.`); ev(g, { type: 'coin', res: m.results.map(r => r ? 'Heads' : 'Tails'), p: seatOf(g, m.player) }); break;
-    case 'TOSS_DICE': g.told = 3; log(g, `The die rolled ${m.results.join(', ')}.`); ev(g, { type: 'dice', res: m.results.slice(), p: seatOf(g, m.player) }); break;
+    case 'TOSS_COIN': g.shownNew = 3; log(g, `${m.results.map(r => r ? 'Heads' : 'Tails').join(', ')}.`); ev(g, { type: 'coin', res: m.results.map(r => r ? 'Heads' : 'Tails'), p: seatOf(g, m.player) }); break;
+    case 'TOSS_DICE': g.shownNew = 3; log(g, `The die rolled ${m.results.join(', ')}.`); ev(g, { type: 'dice', res: m.results.slice(), p: seatOf(g, m.player) }); break;
   }
   return false;
 }
@@ -1597,15 +1597,15 @@ E.act = function (g, keys, pz) {
   const r = { ...resp }; delete r.then;
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;
   const kp = snapKeep('act'), keep = { mem: kp.mem, prompt: pr, sel, hist: g.history.length };
-  g.prompt = null; g.sel = null; g.told = 0;
+  g.prompt = null; g.sel = null; g.shownNew = 0;
   try { run(g, r);
     /* a pick that comes straight from your own free action (an Equip Spell's target, a cost) can be backed out of even where the core
        won't cancel it: back: true tells the game it may take the action back with its Undo (rebuild without that play), as if it was
        never made (players' reports R-1098, R-1102, 2026-12-03). The core's own cancel stays cancel: true. Each later step of the same
        pick keeps back: a one-at-a-time Tribute pick lost Cancel once the first monster was picked (a player's report R-1276, 2026-12-06).
-       Never once the play has shown this player something new (told: the opponent's hand, the top of a Deck, a coin or a die): Exchange, Confiscation and
+       Never once the play has shown this player something new (shownNew, never g.told, which is the Rules check's record: the opponent's hand, the top of a Deck, a coin or a die): Exchange, Confiscation and
        The Forceful Sentry could look at a hand and take the card back, and online the other player saw nothing meanwhile (R-2925, 2026-12-29) */
-    if (g.prompt && g.prompt.type === 'pick' && !g.prompt.cancel && g.prompt.p === pr.p && (pr.type === 'idle' || (pr.type === 'pick' && pr.back)) && !(g.told & 1 << pr.p)) g.prompt.back = true; }
+    if (g.prompt && g.prompt.type === 'pick' && !g.prompt.cancel && g.prompt.p === pr.p && (pr.type === 'idle' || (pr.type === 'pick' && pr.back)) && !(g.shownNew & 1 << pr.p)) g.prompt.back = true; }
   catch (e) {
     if (!/refused/.test(e.message)) throw e;
     // YGOPro turned the answer down (a set of cards that doesn't add up, say): put the duel back as it was and say so

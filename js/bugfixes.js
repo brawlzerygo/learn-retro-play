@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 201, date: 'Dec 28, 2026', items: [
+      {"cards":["Cyber Jar","Des Koala"],"group":"The CPU","bug":"When Cyber Jar Summoned a Flip monster like Des Koala, the computer put it in Attack Position.","fix":"It now puts Flip monsters face-down there, unless attacking wins the duel.","dc":"The computer puts Flip monsters like Des Koala face-down when Cyber Jar Summons them"},
       {"cards":["Duel menu"],"group":"Duels","bug":"Esc did nothing during your opponent's turn.","fix":"It now opens the duel menu, with Give up in it, on either turn.","dc":"Esc opens the duel menu on your opponent's turn too, so you can give up at any time"},
       {"cards":["Siding"],"group":"Duel screen","bug":"Swapping many cards between games could feel slow, because every tap redrew the whole siding screen.","fix":"Only the cards you change are redrawn.","dc":"Swapping cards between games is faster"},
       {"cards":["Resume duel"],"group":"Loading","bug":"If your phone ran short on memory while picking a duel back up, the saved duel was deleted.","fix":"The game tries again by itself, and the duel stays saved if that fails too.","dc":"A saved duel is no longer deleted when picking it back up fails"},

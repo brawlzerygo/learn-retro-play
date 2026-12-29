@@ -1086,7 +1086,8 @@ function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
   if (pr.declare) { const kn = knownHandNames(g, 1 - pr.p), first = pr.opts.filter(o => kn.includes(o.label)); // known cards in their hand first (I-1357)
     return [...first, ...pr.opts.filter(o => !first.includes(o))].slice(0, Math.max(1, Math.min((pr.suggested || 1) + first.length, 6))).map(o => [o.key]); }
-  if (pr.type === 'choose' && pr.opts.length >= 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr)) { const d = pr.opts.find(o => o.label === 'Defense Position') || pr.opts.find(o => /Defense/.test(o.label)); if (d) return [[d.key]]; }
+  const low = pr.type === 'choose' && pr.opts.length >= 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr);
+  if (low) { const d = low === 'down' ? pr.opts.find(o => o.label === 'Face-down Defense Position') : pr.opts.find(o => o.label === 'Defense Position') || pr.opts.find(o => /Defense/.test(o.label)); if (d) return [[d.key]]; }
   if (pr.type === 'pick') {
     let popts = megaChoices(g,pr);
     { const pk = pieceKeep(g, pr, popts); if (pk) { if (pk.need) return pk.pieces.slice(0, 5).map((o, i, a) => [...pk.rest, ...Array.from({ length: pk.need }, (_, j) => a[(i + j) % a.length])].map(x => x.key)); popts = pk.rest; } }
@@ -1451,10 +1452,18 @@ function setSaves(g, me) { return g.p[1 - me].m.reduce((s, c) => s + (c ? E().at
  way Set and Flip monsters already work: the lookahead stops before the opponent's turn, so it never saw the attack that a
  100-ATK monster in Attack Position invites, and both positions scored the same. */
 const LOW_ATK = 1000;
+// my turn, before the Battle Phase, with their field empty: this monster in Attack Position adds what's missing for the win
+function flipWins(g, me, c) {
+  if (g.tp !== me || g.phase !== 'main1' || g.turnNo === 1 || g.p[1 - me].m.some(Boolean)) return false;
+  return g.p[me].m.reduce((s, x) => s + (x && x !== c && x.pos === 'atk' ? E().atk(g, x) || 0 : 0), E().atk(g, c) || 0) >= g.p[1 - me].lp;
+}
 function lowAtkDefense(g, pr) {
   const n = pr.text.replace(/: which position\?$/, '');
   // on the field already (our engine asks after the summon) or still where it comes from (YGOPro asks before): its ATK either way
   const P = g.p[pr.p], c = [...P.m, ...P.gy, ...P.hand, ...P.ban, ...P.deck, ...P.extra].find(x => x && E().data(x) && E().data(x).n === n);
+  /* AI178 (a player's report R-2952, 2026-12-29): Cyber Jar offered face-up Attack or face-down Defense and Des Koala (1100 ATK, a Flip monster) took
+   Attack, which wastes its Flip effect. A Flip monster goes face-down here at every level, as it does from the hand, unless its attack this turn can win. */
+  if (c && isFlipMon(E().data(c)) && pr.opts.some(o => o.label === 'Face-down Defense Position') && !flipWins(g, pr.p, c)) return 'down';
   if (!c || (E().atk(g, c) || 0) >= LOW_ATK) return false;
   return !/\bATK\b/.test(E().data(c).tx || '') || atkOnceOut(g, pr, c) < LOW_ATK;
 }
