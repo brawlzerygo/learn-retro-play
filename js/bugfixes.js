@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 201, date: 'Dec 28, 2026', items: [
+      {"cards":["Sangan"],"group":"Loading","bug":"On iPhones and iPads with an iOS version before 16.4, duels stopped loading after the last update.","fix":"Duels load again on those devices.","dc":"Duels load again on iPhones and iPads with an iOS version before 16.4"},
       {"cards":["Sangan","Foolish Burial"],"group":"The CPU","bug":"The computer sometimes sent Sangan to the Graveyard with Foolish Burial, where it does nothing.","fix":"It now sends a card that helps it.","dc":"It no longer sends Sangan to the Graveyard with Foolish Burial"},
       {"cards":["Waboku"],"group":"Rules check","bug":"When an attack did no damage, the Rules check didn't say why.","fix":"It now names the card that stopped the damage, such as Waboku.","dc":"It now names the card that stopped your attack's damage, such as Waboku"},
       {"cards":["Swap Frog"],"group":"Cards","bug":"In Edison and Tengu, if you skipped a monster's on-Summon effect, your opponent could respond before you used its other effect.","fix":"You can now use the other effect first.","dc":"In Edison and Tengu, you can skip Swap Frog's on-Summon effect and use its other effect right away"},
