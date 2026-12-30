@@ -1807,11 +1807,17 @@ if ok2 then for i,e in ipairs(effs) do local own=e:GetOwner()==c
   if own then local s,rg=pcall(function() return e:GetRange() end) Debug.Message('F|'..i..'|'..e:GetType()..'|'..e:GetCode()..'|'..(s and rg or -1)) end
   if own and e:GetCode()==EFFECT_SPSUMMON_PROC then cur=i local f=e:GetCondition() local s,r=true,true if f then s,r=pcall(f,e,c) end cur=nil Debug.Message('P|'..i..'|'..((s and r) and 1 or 0)) end
   if e:IsHasType(EFFECT_TYPE_ACTIVATE+EFFECT_TYPE_IGNITION+EFFECT_TYPE_QUICK_O) and (c:IsLocation(LOCATION_MZONE) or c:IsLocation(LOCATION_HAND) and c:IsMonster() or e:IsHasType(EFFECT_TYPE_ACTIVATE)==(c:IsLocation(LOCATION_HAND) or c:IsFacedown())) then
-  local no='-' local function hear(k,f) return function(...) local r=f(...) if not r and no=='-' then no=k end return r end end
+  local no='-' local function hear(k,f) return function(...) local r=f(...) if not r and no=='-' then no=k end if r then Debug.Message('K|'..i) end return r end end
   local cd,cs,tg=e:GetCondition(),e:GetCost(),e:GetTarget()
   if cd then e:SetCondition(hear('cond',cd)) end if cs then e:SetCost(hear('cost',cs)) end if tg then e:SetTarget(hear('tg',tg)) end
   cur=i local s,r=pcall(e.IsActivatable,e,tp) cur=nil
   Debug.Message('Z|'..i..'|'..e:GetCode()..'|'..((not s) and 'e' or r and 'ok' or no)..'|'..e:GetType()) end end end`;
+// the last card p activated this turn that a "you cannot activate ... except "X"" line (q) counts, by name from the log, or null
+function usedNow(g, p, q) {
+  const but = (q.match(/except "([^"]+)"/) || [])[1], only = /other cards or effects|^[^.]*activate cards or effects/i.test(q) ? null : /Spell\/Trap/i.test(q) ? ['spell', 'trap'] : /\bSpell/i.test(q.split(/except/)[0]) ? ['spell'] : null, me = PN(g, p) + ' activated ';
+  for (let i = g.log.length; i-- && !g.log[i].startsWith('\u2014 Turn ');) { const l = g.log[i]; if (!l.startsWith(me)) continue;
+    const m = l.slice(me.length).match(/^(.+?)('s effect)?(?: \(Chain Link \d+\))?\.$/), y = m && BYNAME.get(m[1]); if (!y || only && (m[2] || !only.includes(y.k)) || but && m[1].includes(but)) continue; return m[1]; }
+  return null; }
 function whyLua(g, p, c) {
   const cp = coreOf(g, p), P = g.p[c.ctrl], loc = CORE_LOC[c.zone];
   const seq = c.zone === 'm' ? P.m.indexOf(c) : c.zone === 'st' ? P.st.indexOf(c) : c.zone === 'fz' ? 5 : P[c.zone].indexOf(c);
@@ -1991,6 +1997,9 @@ E.why = function (g, p, u, opts = {}) {
     else if (f[0] === 'R') { const x = findAt(g, { controller: coreOf(g, p), location: LOC.GRAVE, sequence: +f[1] }); if (x) noSp.push(x); }
     else if (f[0] === 'Q') Q.push({ e: f[1], mine: +f[2], theirs: +f[3], need: +f[4], have: +f[5], ok: f[6] === '1' }), f[6] === '1' || X.push({ e: f[1], q: Q[Q.length - 1] });
     else if (f[0] === 'X') X.push(f[2] === 'none' ? { e: f[1], q: { mine: +f[3], theirs: +f[4], need: 1, have: 0 } } : { e: f[1], what: f[2], n: +f[3] });
+    /* a part of the card that passed can't be the reason: Spellbook Library of the Crescent asks for no Spellbooks in the Graveyard, had none, and the
+       check said "nothing in your Graveyard" (R-2971, 2026-12-29). Its empty searches are dropped once it passes. */
+    else if (f[0] === 'K') { for (const L of [Q, X]) for (let i = L.length; i--;) if (L[i].e === f[1] && !L[i].ok) L.splice(i, 1); }
     else if (f[0] === 'F') F.push({ e: f[1], type: +f[2], code: +f[3], range: +f[4] });
     else if (f[0] === 'P') proc = proc && proc.ok ? proc : { e: f[1], ok: f[2] === '1' };
     else if (f[0] === 'Z') Z.push({ e: f[1], code: +f[2], no: f[3], type: +f[4] });
@@ -2047,7 +2056,10 @@ E.why = function (g, p, u, opts = {}) {
       { const mult = stage === 'cost' && txt.match(/pay(?:ing)? any multiple of (\d+) (?:LP|Life Points)/i); if (mult && P.lp <= +mult[1]) return { code: 'cost_cant_pay', n: { what: 'lp', need: +mult[1], have: P.lp } }; }
       if (stage === 'cost' && g.phase === 'main2' && /(?:cannot|can't) conduct your Battle Phase (?:the|this) turn/i.test(txt)) return { code: 'battle_done', n: { q: say(/(?:cannot|can't) conduct your Battle Phase/i) } };
       // you already used another card this turn, and this one can't share a turn with it (Linear Accelerator Cannon; found with R-2467, 2026-12-24)
-      if (stage === 'cost' && /ACTIVITY_CHAIN\)\s*==\s*0/.test(scriptOf(d)) && /(?:cannot|can't) activate (?:any )?other/i.test(txt)) return { code: 'others_used', n: { q: say(/(?:cannot|can't) activate (?:any )?other/i) } };
+      /* also "You cannot activate any Spell Cards the turn you activate this card, except ...": Mystical Space Typhoon, then Spellbook Library of the
+         Crescent (R-2971, 2026-12-29). The card you used is named, from this turn's log. Guard in tests/why-same-turn.mjs */
+      { const OTHER = /(?:cannot|can't) activate (?:(?:any )?other|any Spell|cards or effects)/i, s = stage === 'cost' && OTHER.test(txt) && scriptOf(d) || '', counts = /ACTIVITY_CHAIN\)\s*==\s*0/.test(s);
+        if (counts || /GetFlagEffect\(tp,id\+1\)\s*==\s*0/.test(s)) { const q = String(say(OTHER)), used = usedNow(g, p, q); if (counts || used) return { code: 'others_used', n: { q, ...(used ? { used } : {}) } }; } }
       if (stage === 'cost' && st.attacked && /(?:cannot|can't) (?:declare an )?attack[^.]*\bturn/i.test(txt)) return { code: 'attacked_first', n: { q: say(/(?:cannot|can't) (?:declare an )?attack[^.]*\bturn/i) } };
       if (stage === 'cond' && c.zone === 'm' && /equip[^.]*(?:\(max\.? 1\)|1 monster at a time)/i.test(txt) && [...P.st, ...g.p[1 - p].st].some(x => x && x.eqAt && x.eqAt.p === p && x.eqAt.i === P.m.indexOf(c))) return { code: 'one_equipped', n: { q: say(/\(max\.? 1\)|1 monster at a time/i) } };
       return null; };
