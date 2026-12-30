@@ -1939,17 +1939,30 @@ for _,k in ipairs({EFFECT_NO_EFFECT_DAMAGE,EFFECT_CHANGE_DAMAGE}) do for _,e in 
     if (h && !out.some(x => x.code === m[1] && x.by.u === h.u)) out.push({ code: m[1], by: { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, n: {} }); } } catch (e) { if (root.YGO_DEBUG) console.warn('stops probe', e); }
   return out;
 };
+/* what the other cards on the field ask p to pay to attack, when p can't: Gravekeeper's Servant (a card from the Deck) and Toll (Life Points). The core is asked, and
+   so is which card sends that payment elsewhere. Only Macro Cosmos and Dimensional Fissure were known by name, so Banisher of the Radiance got "its own text stops
+   it" on Blue-Eyes White Dragon (a player's report R-2979, 2026-12-30). Guard in tests/why-attack-cost.mjs */
+function attackCosts(g, p) {
+  const out = [], cp = coreOf(g, p); try { for (const line of probe(g, `local tp=${cp} local seen={}
+local function at(h) return h:GetControler()..','..h:GetLocation()..','..h:GetSequence() end
+for _,e in ipairs({Duel.GetPlayerEffect(tp,EFFECT_ATTACK_COST)}) do pcall(function() local h=e:GetHandler() local co=e:GetCost()
+  if h:IsLocation(LOCATION_ONFIELD) and h:IsFaceup() and not seen[h:GetCode()] and co and not co(e,h,tp) then seen[h:GetCode()]=true local by='-'
+    local d=Duel.GetFieldGroup(tp,LOCATION_DECK,0) for x in aux.Next(d) do local r=x:IsHasEffect(EFFECT_TO_GRAVE_REDIRECT) if r and r:GetHandler():IsLocation(LOCATION_ONFIELD) then by=at(r:GetHandler()) break end end
+    Debug.Message('A|'..at(h)..'|'..by..'|'..#d) end end) end`)) {
+    const m = /^A\|([\d,]+)\|([\d,]+|-)\|(\d+)$/.exec(line), find = t => { const [controller, location, sequence] = t.split(',').map(Number); return findAt(g, { controller, location, sequence }); };
+    const h = m && find(m[1]); if (h) out.push({ h, by: m[2] !== '-' ? find(m[2]) : null, deck: +m[3] }); } } catch (e) { if (root.YGO_DEBUG) console.warn('attack cost probe', e); }
+  return out; }
 E.why = function (g, p, u, opts = {}) {
   let c = null; for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'extra']) for (const x of P[z]) if (x && x.u === u) c = x;
   for (const P of g.p) if (P.fz && P.fz.u === u) c = P.fz;
   // Rules Check can be opened from either the attacking monster or the opponent's Servant.
   const active = (x, name) => x && x.pos !== 'set' && !x.negated && D(x)?.n === name;
   const servant = g.p[1-p].st.find(x => active(x, "Gravekeeper's Servant"));
-  const redirect = servant && g.p.flatMap(side => side.st).find(x =>
-    active(x, 'Macro Cosmos') || active(x, 'Dimensional Fissure'));
   const source = x => ({ u: x.u, n: nameFor(x, p), p: x.ctrl, zone: x.zone });
-  if (redirect && c === servant) return { u, n: D(c).n, zone: c.zone, attackCost: true,
-    acts: [{ act: 'atk', ok: false, why: [{code:'servant_cost', by:source(redirect)}] }] };
+  const costWhy = ({ h, by, deck }) => D(h).n === "Gravekeeper's Servant" ? by ? { code: 'servant_cost', by: source(by) } : { code: 'servant_deck', by: source(h), n: { deck, need: g.p[1-p].st.filter(x => active(x, "Gravekeeper's Servant")).length } }
+    : { code: 'attack_cost', by: source(h), n: { q: quoteOf(D(h), [/attack/i]) } };
+  if (servant && c === servant) { const x = attackCosts(g, p).find(x => D(x.h).n === D(servant).n);
+    if (x) return { u, n: D(c).n, zone: c.zone, attackCost: true, acts: [{ act: 'atk', ok: false, why: [costWhy(x)] }] }; }
   if (!c || c.ctrl !== p) return null;
   const d = D(c) || {}, k = d.k === 'spell' || d.k === 'trap' ? d.k : 'monster', txt = TXT(c), pr = g.prompt;
   /* your own card, already activated and waiting on a choice of yours (a discard, a target): say so. The check read the board as if the card were
@@ -2146,7 +2159,7 @@ E.why = function (g, p, u, opts = {}) {
       // the first turn comes before the phase: it has no Battle Phase, so "only in the Battle Phase" sent a player looking for one (R-2255, a Practice board on turn 1)
       if (g.turnNo === 1 && (!g.cfg.board || g.cfg.start && g.cfg.start.turn === 1)) { add('first_turn_attack'); return R; }
       if (g.phase !== 'battle') { add('wrong_phase', null, { phase: g.phase, need: 'battle' }); return R; }
-      if (redirect) add('servant_cost', source(redirect));
+      for (const x of attackCosts(g, p)) { const w = costWhy(x); add(w.code, w.by, w.n); }
       // another card's lock quotes that card's own line, so the player sees which text stops the attack (a player's report R-2631, 2026-12-26: Mermail Abyssgaios)
       const stops = w => { const k = w.by && w.by.u !== c.u && g.p.flatMap(P => [...P.m, ...P.st, P.fz]).find(x => x && x.u === w.by.u), q = k && k.pos !== 'set' && quoteOf(D(k) || {}, [/(?:cannot|can't)(?: declare an)? attack/i]); return q ? { byq: q } : {}; };
       // Summoned this turn: the line about that turn, not the one on paying 500 Life Points (R-2939, 2026-12-29: Blue-Eyes Toon Dragon). Guard in tests/why.mjs
