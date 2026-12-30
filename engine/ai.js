@@ -860,7 +860,7 @@ let OPPVIS = false, OPPNEST = false;
 function visOpt(h, o) {
   const c = o.u && findCard(h, o.u); if (!c) return false;
   if (E().onField(c)) return c.pos !== 'set';
-  return h.p.some(P => P.gy.includes(c) || P.ban.includes(c));
+  return h.p.some(P => P.gy.includes(c) || P.ban.includes(c) && c.pos !== 'set');
 }
 function oppVisible(h, me, pr) {
   if (TRAPPLAN) return false;
@@ -1744,7 +1744,7 @@ function attackBias(g, me, keys, careful, trapModel) {
 const LIMIT = { F: 0, L: 1, S: 2 };
 function theirSeen(g, me) {
   const n = new Map(), add = c => { if (!c || c.owner !== 1 - me) return; const d = E().data(c); if (d && d.n) n.set(d.n, (n.get(d.n) || 0) + 1); };
-  for (const P of g.p) { for (const c of P.gy) add(c); for (const c of P.ban) add(c); for (const c of [...P.m, ...P.st, P.fz]) if (c && c.pos !== 'set') add(c); }
+  for (const P of g.p) { for (const c of P.gy) add(c); for (const c of [...P.ban, ...P.m, ...P.st, P.fz]) if (c && c.pos !== 'set') add(c); }
   return n;
 }
 const LIMITS = {};
@@ -2622,7 +2622,7 @@ const CHAIN_TIE = 300; // Zack (2026-12-07): chain a card that's about to be des
 function returnCard(c) { const d = c && E().data(c); return !!d && d.k === 'trap' && /Special Summon as many of your banished monsters/i.test(d.tx || ''); }
 function returnWorth(g, me, c) {
   if (!returnCard(c) || g.tp === me || !['draw', 'standby', 'main1', 'battle'].includes(g.phase)) return false;
-  const back = g.p[me].ban.filter(x => { const d = x && E().data(x); return d && d.k !== 'spell' && d.k !== 'trap'; });
+  const back = g.p[me].ban.filter(x => { const d = x && E().data(x); return d && x.pos !== 'set' && d.k !== 'spell' && d.k !== 'trap'; });
   if (!back.length) return false;
   const free = g.p[me].m.filter(x => !x).length, atk = back.map(x => parseInt(E().data(x).atk, 10) || 0).sort((a, b) => b - a).slice(0, free).reduce((s, a) => s + a, 0);
   const incoming = g.p[1 - me].m.reduce((s, x) => s + (x && x.pos === 'atk' ? E().atk(g, x) || 0 : 0), 0);

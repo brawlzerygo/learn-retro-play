@@ -154,6 +154,15 @@ const SHARED_LUA9 = `
 local eqop=Auxiliary.EquipOperation
 Auxiliary.EquipOperation=function(op) local f=eqop(op) return function(e,tp,eg,ep,ev,re,r,rp) if Duel.GetChainInfo(0,CHAININFO_DISABLE_REASON) then return end return f(e,tp,eg,ep,ev,re,r,rp) end end
 `;
+/* Revision 28, every format (R-2968, a player's report 2026-12-29, HAT): Bujingi Turtle negated Fiendish Chain's effect, but the Trap stayed on the
+ field and still held Bujin Yamato. The core library ties a Continuous Trap to its monster right after its Chain Link resolves and never looked
+ at whether that link was negated. Now a negated one stays with no monster and does nothing: Fiendish Chain, Spellbinding Circle, Shadow Spell,
+ Nightmare Wheel, Safe Zone, Rare Metalmorph and the rest that use the same helper. Guard tests/rev28-negated-hold.mjs. */
+const SHARED_LUA28 = `
+LR_REV28=true
+local ptcon=Auxiliary.PersistentTgCon
+Auxiliary.PersistentTgCon=function(e,tp,eg,ep,ev,re,r,rp) return ptcon(e,tp,eg,ep,ev,re,r,rp) and not Duel.GetChainInfo(ev,CHAININFO_DISABLE_REASON) end
+`;
 /* Replay compatibility ONLY. Revision 11 restores the core's owner prompt and attribution.
    GoatFormat rulings6 (Pyramid Turtle, Creature Swap) and rulings7 (Sangan), R-1979.
    Historical revision 10, every format: a monster you control but don't own that leaves the field (sent to the GY, destroyed, banished) has its
@@ -418,6 +427,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 25) LIB.loadScript(g.h, 'shared-rules-25.lua', 'LR_REV25=true');   // Tengu, REDU, HAT: a monster can Special Summon itself from the Graveyard by its own text under Necrovalley (Grapha, a player's report 2026-12-26, tests/rev25-necrovalley.mjs)
   if (g.yv >= 26) LIB.loadScript(g.h, 'shared-rules-26.lua', SHARED_LUA26);   // every format: Sinister Serpent and Treeborn Frog can't be activated while negated in the Graveyard (R-2849)
   if (g.yv >= 27) LIB.loadScript(g.h, 'shared-rules-27.lua', 'LR_REV27=true');   // Edison and later: Geartown misses the timing when its controller activates a new Field Spell (R-2867, tests/rev27-geartown.mjs); Goat and Perfect Circle: Mirror Wall halves the ATK with its bonuses once (R-2876, tests/rev27-mirror-wall.mjs)
+  if (g.yv >= 28) LIB.loadScript(g.h, 'shared-rules-28.lua', SHARED_LUA28);   // every format: a Continuous Trap whose effect was negated doesn't hold its monster (R-2968)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -450,7 +460,7 @@ E.newDuel = function (cfg) {
       const nm = x => codeFor(byName(typeof x === 'string' ? x : x.n));
       for (const x of b.hand || []) put(p, nm(x), LOC.HAND, 0, POS.FDA);
       for (const x of b.gy || []) put(p, nm(x), LOC.GRAVE, 0, POS.FUA);
-      for (const x of b.ban || []) put(p, nm(x), LOC.REMOVED, 0, POS.FUA);
+      for (const x of b.ban || []) put(p, nm(x), LOC.REMOVED, 0, x.pos === 'set' ? POS.FDD : POS.FUA);
       for (const x of b.extra || []) put(p, nm(x), LOC.EXTRA, 0, POS.FDD);
       (b.m || []).forEach((x, i) => { if (!x) return; const ps = typeof x === 'object' ? x.pos : 'atk'; put(p, nm(x), LOC.MZONE, x.zi != null ? x.zi : i, ps === 'set' ? POS.FDD : ps === 'def' ? POS.FUD : POS.FUA); });
       (b.st || []).forEach((x, i) => { if (!x) return; const ps = typeof x === 'object' ? x.pos : 'set'; put(p, nm(x), LOC.SZONE, x.zi != null ? x.zi : i, ps === 'set' ? POS.FDD : POS.FUA); });
@@ -557,7 +567,8 @@ function sync(g, first) {
   for (const p of [0, 1]) {
     const P = g.p[p], N = next[p];
     for (const [z, loc] of [['deck', LOC.DECK], ['hand', LOC.HAND], ['gy', LOC.GRAVE], ['ban', LOC.REMOVED], ['extra', LOC.EXTRA]]) {
-      const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; if (z === 'ban' && r.status != null) c.proper = !!(r.status & 8); else delete c.proper; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
+      const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' ? 'up' : z === 'ban' ? posOf(r.position, z) || 'up' : null;   // a card banished face-down stays 'set' there (Different Dimension Capsule, a Discord report, 2026-12-29): only its owner may see it
+        if (z === 'ban' && r.status != null) c.proper = !!(r.status & 8); else delete c.proper; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
     }
     const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; if (r.position & POS.FDA) c.fdAtk = true; else delete c.fdAtk; negMark(c, r); c.atk = stat(r.attack); c.def = stat(r.defense); c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); return c; });
     // The core reports attached materials separately from ordinary monster zones.
@@ -1055,7 +1066,7 @@ function apply(g, m) {
       if (tz === 'ban' && g.solving && g.solving.L && g.solving.L.c && g.solving.L.c.zone === 'm' && BRINGS_BACK.has(E.name(g.solving.L.c))) g.solving.L.c.backU = c.u;
       const reason = m.reason & R.DRAW ? 'draw' : m.reason & R.DISCARD ? 'discard' : m.reason & R.COST ? 'cost' : m.reason & R.BATTLE ? 'battle' : m.reason & R.EFFECT ? 'effect' : m.reason & R.SUMMON ? 'summon' : null;
       if (g.solving && (fz === 'deck' || fz === 'gy' || fz === 'extra') && (m.reason & R.DRAW) === 0) g.solving.out.add(fz + seatOf(g, from.controller));
-      const hid = fz === 'deck' && tz === 'hand' && hiddenAdd(g);
+      const hid = fz === 'deck' && tz === 'hand' && hiddenAdd(g), down = tz === 'ban' && c.pos === 'set', wasDown = fz === 'ban' && !!snap && !snap.faceUp;   // down: banished face-down now; wasDown: leaves the banished cards from face-down
       ev(g, { type: 'move', c, from: fz, to: tz, reason, hidden: hid, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE), wasField, snap, prevCtrl });
       g.mvN = (g.mvN || 0) + 1; if (g.mv) { const pv = g.mv[c.u]; g.mv[c.u] = { n: g.mvN, turn: g.turnNo, from: fz, to: tz, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE), flipN: pv && pv.turn === g.turnNo ? (pv.flip ? pv.n : pv.flipN) : undefined }; }
       if (!(m.reason & R.DRAW)) fx(g, { k: 'move', c: pref(c, prevCtrl, snap ? snap.faceUp : true), toP: tz ? seatOf(g, to.controller) : null, from: fz, to: tz, destroyed: !!(m.reason & R.DESTROY), cost: !!(m.reason & R.COST) });
@@ -1066,14 +1077,15 @@ function apply(g, m) {
       /* a token leaving the field goes nowhere (no tz): it still gets its line, or Jowgen destroying Sheep Tokens looked like it did
        nothing (a player's report, R-1173, 2026-12-04) */
       if (wasField && !tz && fz === 'm') log(g, `${E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : 'left the field'}.`);
-      else if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${['hand', 'deck', 'extra'].includes(tz) && !(snap && snap.faceUp) ? (fz === 'm' ? 'A face-down monster' : 'A Set card') : E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
+      else if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${(down || ['hand', 'deck', 'extra'].includes(tz)) && !(snap && snap.faceUp) ? (fz === 'm' ? 'A face-down monster' : 'A Set card') : E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' + (down ? ' face-down' : '') : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
       else if (fz === 'hand' && tz === 'gy' && m.reason & R.DISCARD) log(g, `${PN(g, prevCtrl)} discarded ${E.name(c)}.`);
-      else if ((fz === 'deck' || fz === 'gy' || fz === 'ban') && tz === 'hand') log(g, hid ? `${PN(g, c.ctrl)} added a card from the Deck to the hand.` : `${PN(g, c.ctrl)} added ${E.name(c)} to the hand.`);
+      else if ((fz === 'deck' || fz === 'gy' || fz === 'ban') && tz === 'hand') log(g, hid ? `${PN(g, c.ctrl)} added a card from the Deck to the hand.` : wasDown ? `${PN(g, c.ctrl)} added a face-down banished card to the hand.` : `${PN(g, c.ctrl)} added ${E.name(c)} to the hand.`);
       else if (fz === 'hand' && tz === 'deck') log(g, `${PN(g, prevCtrl)} returned ${snap && snap.faceUp || g.revealed && g.revealed.has(c) ? E.name(c) : 'a card'} to the Deck.`);
+      else if (down && (fz === 'hand' || fz === 'deck')) log(g, `${PN(g, prevCtrl)} banished a card from the ${fz === 'hand' ? 'hand' : 'Deck'} face-down.`);   // never its name: the log is one text for both players
       else if (fz === 'hand' && (tz === 'gy' || tz === 'ban')) log(g, `${PN(g, prevCtrl)} ${tz === 'gy' ? 'sent' : 'banished'} ${E.name(c)}${tz === 'gy' ? ' to the GY' : ''} from the hand.`);
       else if (fz === 'deck' && (tz === 'gy' || tz === 'ban')) log(g, `${E.name(c)} was ${tz === 'gy' ? 'sent from the Deck to the GY' : 'banished from the Deck'}.`);
-      else if ((fz === 'gy' || fz === 'ban') && tz === 'deck') log(g, `${E.name(c)} was shuffled into the Deck.`);
-      else if (fz === 'gy' && tz === 'ban') log(g, `${E.name(c)} was banished from the GY.`);
+      else if ((fz === 'gy' || fz === 'ban') && tz === 'deck') log(g, `${wasDown ? 'A face-down banished card' : E.name(c)} was shuffled into the Deck.`);
+      else if (fz === 'gy' && tz === 'ban') log(g, `${E.name(c)} was banished from the GY${down ? ' face-down' : ''}.`);
       break; }
     case 'SUMMONING': case 'SPSUMMONING': case 'FLIPSUMMONING': {
       const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) { c.pos = posOf(m.position, 'm'); c.code = m.code || c.code; }
@@ -2337,7 +2349,7 @@ E.why = function (g, p, u, opts = {}) {
       add('oversoul_normal'); return R;
     }
     // "Target 2 of your banished cards" (Primal Seed, R-1744): too few banished cards was read as field cards being the wrong kind
-    { const bm = txt.match(/target (\d+) of your (?:banished|removed from play) cards/i); if (bm && P.ban.length < +bm[1]) { add('ban_needed', null, { need: +bm[1], have: P.ban.length }); return R; } }
+    { const bm = txt.match(/target (\d+) of your (?:banished|removed from play) cards/i); if (bm && P.ban.filter(x => x.pos !== 'set').length < +bm[1]) { add('ban_needed', null, { need: +bm[1], have: P.ban.filter(x => x.pos !== 'set').length }); return R; } }
     /* "Target ... monster in your opponent's GY" (Book of Life, a player's report R-1877, 2026-12-16) with none there: field monsters were
        called 'not the right kind of card'; say the opponent's Graveyard has no monster. Guard in tests/why.mjs. */
     if (/target[^.;]*monsters? in your opponent's (?:GY|Graveyard)/i.test(txt) && !g.p[1 - p].gy.some(x => { const d = D(x) || {}; return d.k && d.k !== 'spell' && d.k !== 'trap'; })) { add('opp_gy_needed'); return R; }
@@ -2487,7 +2499,7 @@ function whenPart(txt) { const m = String(txt || '').match(/(?:^|\.\s)\W*((?:(?:
 function hpWords(g, me) {
   const nm = p => p === me ? 'you' : PN(g, p) === 'Computer' ? 'the computer' : PN(g, p);
   const own = p => p === me ? 'your' : PN(g, p) === 'Computer' ? "the computer's" : PN(g, p) + "'s";
-  const cn = r => !r ? 'a card' : (!r.up && r.p !== me && (r.zone === 'm' || r.zone === 'st' || r.zone === 'fz' || r.zone === 'hand' || r.zone === 'deck')) ? (r.zone === 'm' ? 'a face-down monster' : r.zone === 'hand' || r.zone === 'deck' ? 'a card' : 'a Set card') : r.n; // a hidden card in the hand or Deck isn't Set (Thunder Dragon read "a Set card and a Set card", 2026-12-10)
+  const cn = r => !r ? 'a card' : (!r.up && r.p !== me && (r.zone === 'm' || r.zone === 'st' || r.zone === 'fz' || r.zone === 'hand' || r.zone === 'deck' || r.zone === 'ban' && r.pos === 'set')) ? (r.zone === 'ban' ? 'a card' : r.zone === 'm' ? 'a face-down monster' : r.zone === 'hand' || r.zone === 'deck' ? 'a card' : 'a Set card') : r.n; // a hidden card in the hand or Deck isn't Set (Thunder Dragon read "a Set card and a Set card", 2026-12-10)
   return { nm, own, cn, cap: x => x.charAt(0).toUpperCase() + x.slice(1) };
 }
 const HP_VERB = { destroy: /\bdestroy/i, ban: /\bbanish|remove[^.]*from play/i, hand: /\b(?:return|add)[^.]*hand/i, deck: /\b(?:return|shuffle)[^.]*Deck/i, gy: /\bsend[^.]*(?:GY|Graveyard)/i,
