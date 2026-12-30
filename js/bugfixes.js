@@ -5,6 +5,10 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 202, date: 'Dec 30, 2026', items: [
+      { cards: ['Ranked'], group: 'Ranked', bug: 'Giving up a game lost you the whole match.', fix: 'It loses only that game, like in casual, and the match goes on to the next one.', dc: 'Ranked: giving up loses only that game, not the match' },
+      { cards: ['Ranked'], group: 'Ranked', bug: 'Leaving or running out of time in one match closed ranked to you for 15 minutes.', fix: 'The first time no longer closes ranked. It still loses you the match.', dc: 'Ranked: leaving or running out of time once no longer closes ranked to you' },
+  ] },
   { v: 201, date: 'Dec 28, 2026', items: [
       {"cards":["Sangan"],"group":"Loading","bug":"On iPhones and iPads with an iOS version before 16.4, duels stopped loading after the last update.","fix":"Duels load again on those devices.","dc":"Duels load again on iPhones and iPads with an iOS version before 16.4"},
       {"cards":["Lava Golem","Ojama Trio","Torrential Tribute"],"group":"Duels","bug":"When your opponent Summoned a monster to your side of the field, Chain: Auto could skip your chance to respond.","fix":"You're now asked to respond, with cards like Torrential Tribute.","dc":"You're now asked to respond when your opponent Summons a monster to your side of the field, such as Lava Golem"},
