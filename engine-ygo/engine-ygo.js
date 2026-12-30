@@ -727,7 +727,11 @@ function noFind(g, L) {
      lock went unnamed (a player's report R-2423, 2026-12-24, Tengu, after Scapegoat). Only for naming the lock: the pause stays the same, so saved
      duels replay unchanged. Guard NF14 in tests/nofind.mjs. */
   const named = could == null && /special summon/i.test(s.what) && couldTake(g.p[L.p][s.from === 'deck' ? 'deck' : 'gy'], s.what + ' monster');
-  if ((could || named) && /special summon/i.test(s.what)) { const lock = spLock(g, L.p);
+  /* the effect resolving Summons from the Extra Deck and the clause says "Fusion Summon", not "Special Summon": Future Fusion's 2nd Standby Phase, stopped
+     by Djinn Releaser of Rituals, said "found no valid card in the Deck" (a player's report R-2954, 2026-12-29). Only for naming the lock, like
+     NF14: the pause stays the same. Guard NF17 in tests/nofind.mjs. */
+  const fuses = could == null && L.cat != null && (L.cat & 0x40000200) && /\bfusion summon\b/i.test(s.what);
+  if ((could || named) && /special summon/i.test(s.what) || fuses) { const lock = spLock(g, L.p);
     if (lock) { const e = { type: 'nofind', p: L.p, u: L.c.u, name: E.name(L.c), from: s.from, what: s.what, why: lock };
       ev(g, e); log(g, `${E.name(L.c)} couldn't Special Summon: ${lock} stops Summons this turn.`);
       if (g.cfg && g.cfg.ftfSeat === L.p) g.ftfWait = e; return; } }
@@ -775,10 +779,10 @@ local c=Duel.GetFieldGroup(tp,LOCATION_DECK,0):Filter(Card.IsMonster,nil):GetFir
 for _,e in ipairs({Duel.GetPlayerEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
   if e~=nil and type(e)~='boolean' and type(e)~='number' then local f=e:GetTarget() local hit=true
     if f then local s,r=pcall(f,e,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,nil) hit=(not s) or r end
-    if hit then local h=e:GetHandler() Debug.Message('L|'..(h and h:GetOriginalCode() or 0)) return end end end`); } catch (x) { return null; }
-  const m = (out || []).map(x => String(x).match(/^L\|(\d+)/)).find(Boolean); if (!m) return null;
-  const code = +m[1], d = code && ydata(code);
-  const nm = (d && (d.name || d.n)) || (Y().N && Y().N[code]) || ''; return nm ? String(nm).replace(/\s*\((?:GOAT|Edison|PC|Perfect Circle)\)\s*$/i, '') : 'A card';
+    if hit then local h=e:GetHandler() local o=e:GetOwner() Debug.Message('L|'..(h and h:GetOriginalCode() or 0)..'|'..(h and o and o~=h and h:IsLocation(LOCATION_MZONE) and h:IsRitualMonster() and o:GetOriginalCode() or 0)) return end end end`); } catch (x) { return null; }
+  const m = (out || []).map(x => String(x).match(/^L\|(\d+)\|(\d+)/)).find(Boolean); if (!m) return null;
+  const name = code => { const d = code && ydata(code), nm = (d && (d.name || d.n)) || (Y().N && Y().N[code]) || ''; return nm ? String(nm).replace(/\s*\((?:GOAT|Edison|PC|Perfect Circle)\)\s*$/i, '') : 'A card'; };
+  return +m[2] ? `${name(+m[2])} (used to Ritual Summon ${name(+m[1])})` : name(+m[1]);   // the lock sits on the Ritual Monster, the text that says so is the Tribute's (R-2954)
 }
 // the card stopping this card (by its zone and sequence) from being Special Summoned right now (its name), or null (Magical Dimension's reason, R-1900)
 function spLockFor(g, p, seq, location = LOC.HAND) {

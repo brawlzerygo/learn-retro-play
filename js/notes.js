@@ -158,6 +158,7 @@ export const NOTES = [
     ['New places to stop.', 'Visit the Card Shop or the Arcade once in each stage, and rest before every boss.'],
     ['Set the difficulty.', 'It now changes how good your opponents\' decks are, and there\'s a new Tournament level.'],
   ], items: [
+    { t: 'Goat: the computer now plays closer to strong online players. It leaves Sangan, Spirit Reaper and Sinister Serpent face-down more often, instead of flipping them up into your monsters.', noshot: 'how the computer plays', notour: 'nothing to press' },
     { t: 'When a card targets one of your Set cards, the duel now tells you which one. If you can respond with it, it has a Target tag in the response box too.', shot: '201/target-named', notour: 'a name and a tag on windows that were already there' },
     { t: 'Trade in all your Commons at once: in My cards, open Trade in cards, then press Select Commons (Commons on phones). Protected cards and one of each alternate artwork stay.', shot: '201/trade-commons', notour: 'one more key beside Select spares' },
     { t: 'You can now remove a friend from their profile: press ···, then Remove friend. It\'s in the Friends list\'s ··· menu too.', shot: '201/remove-friend', notour: 'one more row in a menu' },
