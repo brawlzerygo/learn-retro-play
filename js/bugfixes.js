@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 202.1, date: 'Dec 31, 2026', items: [
+      {"cards": ["Online screens"], "group": "Online", "bug": "Finding an opponent and Match found still had an old monster picture behind them.", "fix": "They now have the same stone background as the menus.", "dc": "Finding an opponent and Match found now have the menus' stone background"},
       {"cards": ["Cookie notice"], "group": "Languages", "bug": "The cookie notice stayed in English when the game was in another language.", "fix": "It now shows in your language.", "dc": "The cookie notice now shows in your language"},
       {"cards": ["Chat"], "group": "Online", "bug": "On computers, the chat button could end up on top of the Full screen button after leaving full screen.", "fix": "The two buttons no longer overlap.", "dc": "The chat button no longer covers the Full screen button on computers"},
       {"cards": ["The Final Answer"], "group": "Gauntlet", "bug": "Some Gauntlet badges didn't say that a run with your own deck doesn't count for them.", "fix": "Those badges now say it. Own-deck runs still give Common and Rare rewards.", "dc": "Gauntlet badges now say when a run with your own deck doesn't count"},
