@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 202, date: 'Dec 30, 2026', items: [
+      { cards: ['Match found'], group: 'Online', bug: 'If you were in another tab when a match was found, there was no sound.', fix: 'It plays a ding, even with the game in the background. Mute and the volume still apply.', dc: 'A ding now plays when a match is found, even while you are in another tab' },
       { cards: ['Elder of the Six Samurai', 'Cyber Dragon'], group: 'Rules check', bug: 'When you controlled no monsters, it still listed that as a reason you couldn’t Special Summon.', fix: 'It names only the part that isn’t met: your opponent has to control a monster.', dc: 'Elder of the Six Samurai and Cyber Dragon now say when they are waiting for your opponent to control a monster' },
       { cards: ['Ask to rewind'], group: 'Online', bug: 'With a long list of plays, Send request was pushed off the screen.', fix: 'The list scrolls, the buttons always show, and emotes no longer cover the window.', dc: 'Ask to rewind: a long list of plays scrolls, so Send request always shows' },
       { cards: ['Friend rooms'], group: 'Online', bug: 'If you left a friend by making or joining another room, the old room kept your seat and your friend was stuck in it.', fix: 'The old room is told you left, so your friend is free to join you.', dc: 'Making or joining a new room now leaves the old one, so your friend is no longer stuck in it' },
