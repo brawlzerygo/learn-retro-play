@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 202.1, date: 'Dec 31, 2026', items: [
+      {"cards": ["Cookie notice"], "group": "Languages", "bug": "The cookie notice stayed in English when the game was in another language.", "fix": "It now shows in your language.", "dc": "The cookie notice now shows in your language"},
+      {"cards": ["Chat"], "group": "Online", "bug": "On computers, the chat button could end up on top of the Full screen button after leaving full screen.", "fix": "The two buttons no longer overlap.", "dc": "The chat button no longer covers the Full screen button on computers"},
       {"cards": ["The Final Answer"], "group": "Gauntlet", "bug": "Some Gauntlet badges didn't say that a run with your own deck doesn't count for them.", "fix": "Those badges now say it. Own-deck runs still give Common and Rare rewards.", "dc": "Gauntlet badges now say when a run with your own deck doesn't count"},
       {"cards": ["Zombyra the Dark", "Berserk Dragon"], "group": "Cards", "bug": "Turned face-down, these monsters kept losing ATK from their own effects.", "fix": "A face-down monster's ATK no longer changes from its own effect, so it comes back at full ATK.", "dc": "Zombyra the Dark and Berserk Dragon keep their full ATK when they're turned face-down"},
       {"cards": ["Tsukuyomi"], "group": "The CPU", "bug": "The computer Summoned Tsukuyomi onto an empty field only to turn a monster face-down that it couldn't beat.", "fix": "It plays another monster instead when it has one.", "dc": "The computer no longer Summons Tsukuyomi just to turn a monster face-down that it can't beat"},
