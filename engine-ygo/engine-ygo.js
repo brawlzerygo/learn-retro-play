@@ -341,7 +341,23 @@ Duel.IsPlayerCanDraw=function(p,ct) return canDraw(p) end
 -- Rule 18, State of the Unions: one Union per monster, and only Heavy Mech Support Platform also protects from card effects
 local addUnion=Auxiliary.AddUnionProcedure
 Auxiliary.AddUnionProcedure=function(c,f,oldequip,oldprotect)
-  return addUnion(c,f,true,c:GetOriginalCode()~=23265594)
+  -- LR_SPIRIT_UNION: Perfect Circle from revision 33 (PC_LUA33)
+  return addUnion(c,f,true,c:GetOriginalCode()~=23265594 and not (LR_SPIRIT_UNION and c:GetOriginalCode()==65685470))
+end
+`;
+/* Revision 33, Perfect Circle only (a player's report R-3139, 2026-12-31): Spirit of the Six Samurai (2007) is destroyed in place of its
+   monster by card effects too ("If the equipped monster would be destroyed"). Perfect Circle plays Goat's Union rule, where only Heavy Mech
+   Support Platform does that. When one effect destroys both cards, Spirit doesn't protect (its period rulings). Guard: tests/rev33-spirit.mjs */
+const PC_LUA33 = `
+LR_SPIRIT_UNION=true
+local unionReplace=Auxiliary.UnionReplace
+Auxiliary.UnionReplace=function(oldrule)
+  local f=unionReplace(oldrule)
+  return function(e,re,r,rp)
+    local c=e:GetHandler()
+    if c:GetOriginalCode()==65685470 and c:IsStatus(STATUS_DESTROY_CONFIRMED) then return false end
+    return f(e,re,r,rp)
+  end
 end
 `;
 E.boot = (lib, mod) => { MOD = mod; M = lib[mod.OcgCoreInternal].module; LIB = new Proxy(lib, { get: (t, k) => { const v = t[k]; return typeof v === 'function' ? (...a) => { ZT = -1; return v.apply(t, a); } : v; } }); TOP = 0; BASE = snap(); TOP = findTop(); };
@@ -504,6 +520,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 30) LIB.loadScript(g.h, 'shared-rules-30.lua', SHARED_LUA30);   // Edison and later: two Soul Exchanges give two Tributes for a cost or a Special Summon too (R-3010)
   if (g.yv >= 31) LIB.loadScript(g.h, 'shared-rules-31.lua', SHARED_LUA31);   // every format: a face-down monster takes no ATK or DEF change from its own effect (Zombyra the Dark, R-3077)
   if (FMT !== 'goat' && g.yv >= 32) LIB.loadScript(g.h, 'shared-rules-32.lua', SHARED_LUA32);   // not Goat: Deck costs under Macro Cosmos, chain order after a battle, Ultimate Offering (tests/rev32-dec31.mjs)
+  if (FMT === 'pc' && g.yv >= 33) LIB.loadScript(g.h, 'pc-rules-33.lua', PC_LUA33);   // Spirit of the Six Samurai protects from card effects too (R-3139, tests/rev33-spirit.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -813,7 +830,11 @@ function noFind(g, L) {
   /* a Special Summon by name has no word "monster" (Reborn Tengu: "Special Summon 1 "Reborn Tengu" from your Deck"), so it couldn't be read and the
      lock went unnamed (a player's report R-2423, 2026-12-24, Tengu, after Scapegoat). Only for naming the lock: the pause stays the same, so saved
      duels replay unchanged. Guard NF14 in tests/nofind.mjs. */
-  const named = could == null && /special summon/i.test(s.what) && couldTake(g.p[L.p][s.from === 'deck' ? 'deck' : 'gy'], s.what + ' monster');
+  /* the clause does something else first (Ice Hand: "target 1 Spell/Trap they control; destroy that target, then you can Special Summon 1 "Fire Hand""), so
+     its "Spell/Trap" kept the lock from being read (R-3191, 2026-12-31, HAT, after Pot of Duality): only the Special Summon part is read. The pause stays
+     as it was. Guard NF20 in tests/nofind.mjs. */
+  const pile0 = g.p[L.p][s.from === 'deck' ? 'deck' : 'gy'], whole = could == null && /special summon/i.test(s.what) && couldTake(pile0, s.what + ' monster'), sumPart = could == null && !whole && L.cat !== 0 && (s.what.match(/special summon[^.;]*$/i) || s.what.match(/special summon[^.;]*/i) || [])[0];
+  const named = whole || !!sumPart && couldTake(pile0, sumPart + ' monster'), sumWords = whole || !named ? s.what : sumPart;
   /* the effect resolving Summons from the Extra Deck and the clause says "Fusion Summon", not "Special Summon": Future Fusion's 2nd Standby Phase, stopped
      by Djinn Releaser of Rituals, said "found no valid card in the Deck" (a player's report R-2954, 2026-12-29). Only for naming the lock, like
      NF14: the pause stays the same. Guard NF17 in tests/nofind.mjs. */
@@ -822,11 +843,11 @@ function noFind(g, L) {
     /* a lock on some monsters only (Koa'ki Meiru Drago: LIGHT and DARK) was named or missed by the luck of the Deck's first monster, so Mystic Tomato "had no
        effect" (a player's report R-3011, 2026-12-30, Edison). The monsters the card could take are asked about. The pause is new there, so it needs
        revision 30 and saved duels replay unchanged. Guard NF18 in tests/nofind.mjs. */
-    const all = spLock(g, L.p), some = fuses ? null : spLockPile(g, L.p, s.from, s.what + (named ? ' monster' : '')), lock = some ? some.by : all, part = !!(some && some.part);
+    const all = spLock(g, L.p), some = fuses ? null : spLockPile(g, L.p, s.from, sumWords + (named ? ' monster' : '')), lock = some ? some.by : all, part = !!(some && some.part);
     if (lock) { const e = { type: 'nofind', p: L.p, u: L.c.u, name: E.name(L.c), from: s.from, what: s.what, why: lock, ...(part ? { part } : {}) };
       ev(g, e); log(g, `${E.name(L.c)} couldn't Special Summon: ${lock} ${stopWords(part)}.`);
       const r = g.plays && g.plays[g.plays.length - 1]; if (r && r.c.u === L.c.u && r.turn === g.turnNo) r.stopped = { p: L.p, by: lock, part };
-      if (g.cfg && g.cfg.ftfSeat === L.p && (all || g.yv >= 30)) g.ftfWait = e; return; } }
+      if (g.cfg && g.cfg.ftfSeat === L.p && (all || g.yv >= 30 || named && !whole)) g.ftfWait = e; return; } }
   /* Goat's Last Will (its Goat script, the goatformat.com ruling notice) only counts a monster sent to the GY after it resolves, so on resolving it
      is waiting, not spent: "had no effect" read as a bug four times (players' reports R-1163, R-1513, R-1577, R-1672). Say what it waits for.
      Guard NF9 in tests/nofind.mjs. */
@@ -1518,6 +1539,9 @@ function surface(g, m) {
       return ask(g, p, 'respond', text, out);
     }
     case 'SELECT_EFFECTYN': { if (g.yv < 29) g.ipOk = false; if (g.eotD) return { type: RT.SELECT_EFFECTYN, yes: false }; /* an optional trigger after a hand-size discard can't activate */ /* a trigger off the summon ends Edison ignition priority once it activates (CHAINING); declined, it doesn't (revision 29) */ const c = by(g, m); const s = desc(m.code, m.description) || trigDesc(m.code); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
+      /* Swap Frog sends from the Deck or the field: with none left in your own Deck, Yes costs a monster you control, so the question says so
+         (a player's Discord report, 2026-12-31). Words only, the answers are the same. Guard tests/effect-words.mjs */
+      if (Number(m.code) === 9126351 && c && !g.p[p].deck.some(x => { const d = D(x); return !d || d.r === 'Aqua' && d.a === 'WATER' && +d.lv <= 2; })) return ask(g, p, 'yesno', `${E.name(c)}: Your Deck has no monsters left to send. Send 1 from your field to the GY?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }], 1, 1, { trigU: c.u });
       return ask(g, p, 'yesno', s && !/^Choose/.test(s) ? `${c ? E.name(c) : 'Card'}: ${s}?` : `Activate ${c ? E.name(c) : 'the card'}'s effect?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }], 1, 1, c ? { trigU: c.u } : {}); }
     case 'SELECT_YESNO': { add('y', { type: RT.SELECT_YESNO, yes: true }); add('n', { type: RT.SELECT_YESNO, yes: false }); const s = desc(0, m.description) || desc(Number(BigInt(m.description) >> 20n), m.description);
       // the core's own questions (system strings): a replay asks string 30 (found by a rulings check, 2026-12-01)

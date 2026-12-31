@@ -159,6 +159,8 @@ export const NOTES = [
     ['Live duels.', 'Watch other players duel as it happens. Find it on the Online page.'],
     ['Better replays.', 'See who you played, both decks and the score. A best of three is one line.'],
   ], items: [
+    { t: 'New Battery saver setting: menu backgrounds stay still and the board uses simpler lighting and effects. It uses less battery and can help older phones and laptops. Find it in Settings, Board & animations.', shot: '2021/battery-saver', notour: 'one more row in the same list' },
+    { t: 'Home is lighter: its moving picture rests when you stop touching the screen, and it closes completely while you duel.', noshot: 'the same picture, only at rest', notour: 'nothing moved' },
     { t: 'The whole game is now in Spanish, Italian, French, German and Portuguese, not only the card text. Pick yours in Settings, Help & language.', shot: '2021/languages', tour: 'home-938' },
     { t: 'Goat Fusion Decks no longer have a 15-card limit, just like in 2005. Add as many Fusion Monsters as you like, up to 3 of each card, and use them online too.', noshot: 'the same Deck Builder, only the count has no limit', notour: 'nothing moved' },
     { t: 'Your cards keep their rarity and artwork in more places: the Extra Deck window, and the window where you choose a card from your Deck.', shot: '202/window-rarity', notour: 'the same windows, nothing moved' },
@@ -184,6 +186,7 @@ export const NOTES = [
     { t: 'Coins and deck boxes: unlock 12 new coins and 25 deck boxes by playing. Pick yours in Collection, or give each deck its own box in Deck look.', shot: '2021/coins-boxes', tour: 'coll-938' },
     { t: 'Sleeves are sorted by rarity, and Ranked shows this season\u2019s sleeves and how to earn them.', shot: '2021/sleeves-ranked', notour: 'the same page with a new list on the left' },
     { t: 'Give your Extra Deck its own sleeve. In the Deck Builder open Deck look, press Extra Deck above the sleeves and pick one. Your opponent sees it too.', shot: '2021/extra-sleeve', notour: 'two keys above the same sleeves' },
+    { t: 'Give each deck its own coin. In the Deck Builder open Deck look and pick one under Coins. Decks without one use your main coin.', shot: '2021/deck-coin', notour: 'one more row in the same window' },
   ] },
   { v: 202, date: 'Dec 30, 2026', popRev: 1, popTitle: 'Ranked and chat are here!', icymi: ['Road to Nationals, the rebuilt Gauntlet', 'Sound packs: choose your duel sounds'], pop: [
     ['Ranked duels.', 'Duel players close to your rating in Goat and Edison. Every match is best of three. More formats come later.'],
