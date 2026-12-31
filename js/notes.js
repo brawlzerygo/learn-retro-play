@@ -152,6 +152,29 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   /* 2.02 (duel-simulator, 2026-12-26): ranked. The date and Season 1's start are set at the live push */
+  /* 2.02.1 (Zack, 2026-12-31: the pop-up "mainly feature ranked"; the new languages are only in the tour, "not the main one") */
+  { v: 202.1, date: 'Dec 31, 2026', popTitle: 'Ranked and chat are here!', icymi: ['Season rewards for every rank you reach', 'Road to Nationals, the rebuilt Gauntlet'], pop: [
+    ['Ranked duels.', 'Duel players close to your rating in Goat and Edison. Climb from Bronze to Legend and earn rewards for every rank.'],
+    ['Chat.', 'Talk to your opponent during and after online duels, and to friends from any menu page.'],
+    ['Live duels.', 'Watch other players duel as it happens. Find it on the Online page.'],
+    ['Better replays.', 'See who you played, both decks and the score. A best of three is one line.'],
+  ], items: [
+    { t: 'The whole game is now in Spanish, Italian, French, German and Portuguese, not only the card text. Pick yours in Settings, Help & language.', shot: '2021/languages', tour: 'home-2021' },
+    { t: 'Goat Fusion Decks no longer have a 15-card limit, just like in 2005. Add as many Fusion Monsters as you like, up to 3 of each card, and use them online too.', noshot: 'the same Deck Builder, only the count has no limit', notour: 'nothing moved' },
+    { t: 'Your cards keep their rarity and artwork in more places: the Extra Deck window, and the window where you choose a card from your Deck.', shot: '202/window-rarity', notour: 'the same windows, nothing moved' },
+    { t: 'Points tournaments with 32 players now have a top 8, with quarterfinals, semifinals and a final.', shot: '202/top8', notour: 'the same bracket the other tournaments use' },
+    { t: 'Online replays now show who you played, both decks, the score and when it was. A best of three is one line, and you can open any of its games.', shot: '202/replays', notour: 'the same window with more in it' },
+    { t: 'Live duels: watch other players\' Quick match and ranked duels as they happen. Both hands and all Set cards stay hidden. Find it on the Online page.', shot: '202/live-duels', tour: 'live-2021' },
+    { t: 'Choose who can watch your duels: Everyone, Friends only or Nobody. Find it in Settings, Online & privacy. Only friends can ever see your hand.', shot: '202/who-watches', notour: 'the same setting, now two choices' },
+    { t: 'Settings has six clearer groups: Board & animations, Controls, Speed & prompts, Online & privacy, Sound, and Help & language.', shot: '202/settings', notour: 'the same page and the same settings, in clearer groups' },
+    { t: 'Keep talking after an online duel: the chat stays open on the results screen for as long as you are both there.', shot: '202/chat-after', notour: 'the same chat key in its usual corner' },
+    { t: 'Chat with friends from any menu page. Press Chat at the top, next to Friends. Messages are saved, so friends can read them later, and you can report a message.', shot: '202/friends-chat', tour: 'home-2021' },
+    { t: 'On phones, packs and tickets are now one button at the top of Home. It opens Packs, where you can see how to earn tickets.', has: 'phone', noshot: 'the same two counts in one button', notour: 'the line says where it went' },
+    { t: 'Add your opponent as a friend from the chat on the results screen.', noshot: 'one key in the chat the line above shows', notour: 'one key with its own label' },
+    { t: 'In a replay, point at your opponent\'s Set card to see it. On a phone, tap it.', shot: '202/replay-set', notour: 'nothing moved' },
+    { t: 'Ranked matches can no longer be declined. If you don\'t accept, your search is paused for 2 minutes.', shot: '202/ranked-accept', notour: 'one key is gone, a line says why' },
+    { t: 'Scapegoat now makes four different colored Sheep Tokens.', shot: '202/sheep-colors', notour: 'new pictures on the same tokens' },
+  ] },
   { v: 202, date: 'Dec 30, 2026', popRev: 1, popTitle: 'Ranked and chat are here!', icymi: ['Road to Nationals, the rebuilt Gauntlet', 'Sound packs: choose your duel sounds'], pop: [
     ['Ranked duels.', 'Duel players close to your rating in Goat and Edison. Every match is best of three. More formats come later.'],
     ['Duel chat.', 'Talk to your opponent in online duels. You can turn chat off or report a player at any time.'],
@@ -260,7 +283,7 @@ export const NOTES = [
     { t: 'Quick match can find you an opponent while you duel the computer. Accept, and your computer duel is saved to resume from Home. Or keep playing and stay in line.', shot: '1991/match', notour: 'the Match found screen you already know, over a duel' },
     { t: 'When several of your cards can activate, each one gets its own row with its picture and a short line on what it does.', shot: '1991/picks', notour: 'the same box, easier to read' },
     { t: 'Deck Builder: choose the rarity new cards go into your deck with, in Deck look or when you import a list.', shot: '1991/rarity', notour: 'one more choice in Deck look' },
-    { t: 'New setting: Save Gauntlet decks. Turn it off in Settings, Duel flow, and your runs no longer fill My decks.', shot: '1991/gxsave', notour: 'one more setting in the same list' },
+    { t: 'New setting: Save Gauntlet decks. Turn it off in Settings, Help & language, and your runs no longer fill My decks.', shot: '1991/gxsave', notour: 'one more setting in the same list' },
     { t: 'Destroyed cards break into the same pieces on every board.', noshot: 'a short animation, seen best in a duel' },
     { t: 'The five old menu songs are back as choices in Settings, Sound, Menu songs. They start off.', shot: '1991/oldsongs', notour: 'more songs in the same list' },
     { t: 'Siding between games: report a bug from the siding screen, and change your cards after confirming while your opponent is still siding.', shot: '1991/siding', notour: 'two buttons on the same screen' },
@@ -464,7 +487,7 @@ export const NOTES = [
     { t: 'Explore the redesigned Home, Duel and Settings screens. Use Quick Play on Home to pick your deck, CPU opponent and difficulty.', shot: '196/quick' },
     { t: 'Deck Builder: add cards directly from Your Deck, search by effect and rearrange cards on phone and web.', shot: '196/builder' },
     { t: 'Hold a card to add copies or save an idea in Considering. Compare saved decks, check hand odds and practice siding.', noshot: 'Animated examples in Feature guides and Deck Builder picture above.' },
-    { t: 'New to the layout? Replay the Deck Builder tour or browse the feature guides. Reduce motion is in Board & visuals.', noshot: 'Navigation help for the features shown here.' },
+    { t: 'New to the layout? Replay the Deck Builder tour or browse the feature guides. Reduce motion is in Board & animations.', noshot: 'Navigation help for the features shown here.' },
     { t: 'Browse 219 GOAT lists, including builds adapted from GoatFormat.com.', noshot: 'Part of the Deck Builder update above.' },
     { t: 'Missing a duel? Find saved CPU replays from the Duels tab of your profile.', shot: '196/replays' },
     { t: 'Clearer mode labels, smoother menus and fixes for online siding, tablet layouts and CPU decisions.', noshot: 'Bug fixes and transitions.' },
@@ -534,7 +557,7 @@ export const NOTES = [
     'Making a profile brings in the decks, stats and settings already saved in this browser.',
     { t: 'A profile page with your duels, deck stats and account settings. On computers, the profile key in the corner opens a short menu.', shot: '189/profile-menu', has: 'web' },
     'Replays: watch any of your duels again, step by step, with both hands shown if you like.',
-    'Older duels can be watched too, when Link my duels was on.',
+    'Older duels can be watched too.',
     { t: 'Share a replay with a link anyone can open, or download it.', shot: '189/replays', has: 'web' },
     'Settings: Zone selection. Turn it off and cards go straight into an open zone.',
     'From your asks: shuffle your hand, mute one effect for the rest of the phase, minimize pop-ups to the edge of the screen, and a setting to OK each CPU play.',
@@ -669,7 +692,7 @@ export const NOTES = [
     'Fixed choosing which monster to attack when the computer has more than one. You can also click the monster you want to attack.',
   ] },
   { v: 179, date: 'Nov 29, 2026', items: [
-    'Finished duels are sent to Learn Retro, without your name, only to help make the computer smarter. Settings: Link my duels adds a random ID, and you can turn it off.',
+    'Finished duels are sent to Learn Retro, without your name, only to help make the computer smarter.',
     'You can now activate cards in the Standby Phase, like Trap Dustshoot.',
   ] },
   { v: 178, date: 'Nov 29, 2026', items: [
