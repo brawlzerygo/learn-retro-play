@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 203, date: 'Jan 1, 2027', items: [
+    {"cards":["What's New"],"group":"Languages","bug":"Opening What's New froze the game in every language except English.","fix":"It opens right away in every language.","dc":"What's New no longer freezes the game in languages other than English"},
     {"cards":["Shadow Realm"],"group":"Gauntlet","bug":"If you left the Shadow Realm before starting a run, coming back opened the screen you were last on.","fix":"You start at the Gauntlet screen again, and the welcome plays when you press Play.","dc":"Leaving the Shadow Realm before starting a run and coming back now starts you at the beginning, with the welcome"},
     {"cards":["Duels on wide screens"],"group":"Duel screen","bug":"On windows wider than 16:9, the card panel sat away from the left edge, with an empty strip beside it.","fix":"The card panel is at the left edge, and your opponent's Life Points and the duel buttons are at the right edge, so more of the board shows.","dc":"On wide windows, the side panels are at the edges of the screen"},
     {"cards":["Undo"],"group":"Phone layouts","bug":"On phones, the Undo button beside your response choices was too narrow, and in some languages its word ran over the next button.","fix":"It now shows the Undo arrow and every button has its own space.","dc":"The Undo button beside your response choices no longer runs into the next button on phones"},
