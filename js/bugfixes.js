@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 202.2, date: 'Dec 31, 2026', items: [
+    {"cards":["Online page"],"group":"Online","bug":"On computers, the Ranked panel covered the Casual panel on the Online page, so you could only pick Ranked.","fix":"Casual and Ranked are side by side again.","dc":"On computers, the Ranked panel covered Casual on the Online page"},
     {"cards":["Back button"],"group":"Menus","bug":"Back could take you to the Home screen instead of the screen you were just on.","fix":"Back always takes you to the last screen you were on.","dc":"Back could take you Home instead of to the last screen"},
     {"cards":["Level up"],"group":"Online","bug":"Between the games of an online match, the end screen and its level up could play again each time the connection came back or the game was opened again, and siding was hard to reach.","fix":"They play once, and siding stays open.","dc":"The level up screen could keep repeating between online games"},
     {"cards":["Chat"],"group":"Phone layouts","bug":"On phones, chat popped in and out, and in a duel it could not be swiped away.","fix":"Chat slides up to open and down to close. Swipe it down to close it, like the other panels.","dc":"On phones, chat slides up and down and can be swiped closed"},
