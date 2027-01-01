@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 202.2, date: 'Dec 31, 2026', items: [
+    {"cards":["Deck Builder"],"group":"Deck Builder","bug":"On computers, a rare card's shine showed through the card on top of it in the Extra and Side Deck rows.","fix":"Each card's shine stays on its own card.","dc":"On computers, foil cards in the Extra and Side Deck rows showed through each other"},
     {"cards":["Ranked page"],"group":"Ranked","bug":"On computers, the Play panel on the Ranked page ran under the other panels and hid the words on its button.","fix":"The three panels are side by side again.","dc":"On computers, the panels on the Ranked page overlapped"},
     {"cards":["Match found"],"group":"Online","bug":"On phones, an open menu or pop-up could cover Accept on the Match found screen, and on short screens Accept and Decline ran off the bottom.","fix":"Match found always comes up on top, and both buttons fit on every phone.","dc":"On phones, Accept could be covered or off the screen when an online match was found"},
     {"cards":["Gateway of the Six"],"group":"Menus","bug":"On phones, a long effect in a card's menu was cut off or ran out of its button.","fix":"The button grows to show the whole effect.","dc":"On phones, long effects in a card's menu show in full"},
