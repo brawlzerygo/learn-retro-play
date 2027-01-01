@@ -153,6 +153,18 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
 export const NOTES = [
   /* 2.02 (duel-simulator, 2026-12-26): ranked. The date and Season 1's start are set at the live push */
   /* 2.02.2, a draft for Zack's OK (Zack, 2026-12-31: "next update should be 2.02.2 with split boards, friend chat in game, and the other features weve shipped listed out"). The date is set at the live push */
+  { v: 203, date: 'Jan 1, 2027', popTitle: 'Enter the Shadow Realm!', icymi: ['Split boards in online duels', 'Chat with friends while you duel', 'Ranked duels in Goat and Edison', 'Original Starter and Structure Decks'], pop: [
+    ['A new Gauntlet.', 'Start with 8 cards, draft the rest, and add to your deck after every win.'],
+    ['10 realms.', 'Each run takes you through 4 of them. Every realm has its own rule, cards and boss.'],
+    ['Win new boards.', 'Beat a realm\u2019s boss to unlock its two duel boards, 20 in all.'],
+    ['Play lighter.', 'Duels lagging? Set Board graphics to Simple in Settings, Performance.'],
+  ], items: [
+    { t: 'The Shadow Realm is open. It is a new Gauntlet where you build your deck as you go: start with 8 cards, draft 12 more, then win and buy more on the way. A run is 16 opponents in 4 realms. Press Gauntlet on Home, then Shadow Realm.', shot: '203/shadow-realm', notour: 'Night Assailant welcomes you and explains the run the first time you enter' },
+    { t: '10 realms, each with its own map, opponents and boss. One rule changes every duel in a realm: in Toon World, Toon World is always on the field for both players.', shot: '203/realm-map', notour: 'part of the run, with signs on every stop' },
+    { t: 'Beat a realm\u2019s boss to unlock its two duel boards for any duel. There are 20 to win. Bosses are best of three.', noshot: 'the boards are the surprise at the end of a realm', notour: 'a screen shows them when you win them' },
+    { t: 'Choose your run: three card pools, four difficulty levels, 3 lives or 1, and a starting perk. You have three save slots, and they follow your account to other devices.', shot: '203/realm-setup', notour: 'the first screen of a run, with a line under each choice' },
+    { t: 'New Board graphics setting. Standard is the 3D board you know. Simple draws the same board and cards without 3D, for duels that lag on older devices. If your browser can\u2019t draw 3D, Simple turns on by itself. Find it in Settings, Performance, with Battery saver and the animation settings.', shot: '2022/board-graphics', tour: 'settings-952' },
+  ] },
   { v: 202.2, date: 'Dec 31, 2026', popTitle: 'Split boards and chat with friends!', icymi: ['Ranked duels in Goat and Edison', '12 coins and 25 deck boxes to unlock', 'Player cards in 10 designs', '21 new level names', 'Duel buttons built into your board', 'Battery saver'], pop: [
     ['Split boards.', 'In online duels, your side of the table is your board and the other side is your opponent\u2019s.'],
     ['Friends chat in duels.', 'Message your friends while you duel, or while you watch one of them play.'],
