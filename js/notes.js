@@ -159,7 +159,7 @@ export const NOTES = [
     ['Win new boards.', 'Beat a realm\u2019s boss to unlock its two duel boards, 20 in all.'],
     ['Play lighter.', 'Duels lagging? Set Board graphics to Simple in Settings, Performance.'],
   ], items: [
-    { t: 'The Why? button on cards and plays is now called Rulings. It works the same way.' },
+    { t: 'The Why? button on cards and plays is now called Rulings. It works the same way.', noshot: 'only the name of a button changed' },
     { t: 'The Shadow Realm is open. It is a new Gauntlet where you build your deck as you go: start with 8 cards, draft 12 more, then win and buy more on the way. A run is 16 opponents in 4 realms. Press Gauntlet on Home, then Shadow Realm.', shot: '203/shadow-realm', notour: 'Night Assailant welcomes you and explains the run the first time you enter' },
     { t: '10 realms, each with its own map, opponents and boss. One rule changes every duel in a realm: in Toon World, Toon World is always on the field for both players.', shot: '203/realm-map', notour: 'part of the run, with signs on every stop' },
     { t: 'Beat a realm\u2019s boss to unlock its two duel boards for any duel. There are 20 to win. Bosses are best of three.', noshot: 'the boards are the surprise at the end of a realm', notour: 'a screen shows them when you win them' },
