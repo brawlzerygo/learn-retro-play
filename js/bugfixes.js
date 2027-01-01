@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 203, date: 'Jan 1, 2027', items: [
+      {"cards":["Shadow Realm shops"],"group":"Gauntlet","bug":"In the Shadow Realm's shops, tapping the coffin or chest that costs a life did nothing.","fix":"It now opens, in every realm's shop.","dc":"Shadow Realm shops now let you risk a life for a rare card"},
+      {"cards":["Chat"],"group":"Duel screen","bug":"On computers, the chat button could not be seen on the Light and Wind boards.","fix":"It now uses the same color as the buttons next to it.","dc":"The chat button shows on the Light and Wind boards"},
     {"cards":["Cyber Repair Plant"],"group":"Languages","bug":"Many effect choices on cards from Tengu, REDU and HAT showed in English in every language.","fix":"They show in your language.","dc":"Many effect choices on Tengu, REDU and HAT cards were in English in every language"},
     {"cards":["Trading"],"group":"Online","bug":"Reloading the game while both players were checking a trade left you on Loading your cards.","fix":"Your cards load and the trade carries on.","dc":"Reloading during a trade could leave you stuck on Loading your cards"},
     {"cards":["Deck Builder"],"group":"Languages","bug":"When you read a card while adding or considering cards in the Deck Builder, its text was in English in every language.","fix":"The text shows in your language.","dc":"Some card texts in the Deck Builder were in English in every language"},
