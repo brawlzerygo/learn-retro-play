@@ -2,7 +2,7 @@ import {collectionRoom} from './clubhouse.js'
 // Preview-only adapter. No account grants or network transactions.
 import {read,save,credit} from './wallet.js'
 import {catalog,describe,canonical} from './pool.js'
-import {artworks} from '../alternate-art.js?v=1271&b=1798865068'
+import {artworks} from '../alternate-art.js?v=1272'
 import {paint,hand,track} from './finish.js'
 
 const pool=catalog(window.FORMATS,artworks)
