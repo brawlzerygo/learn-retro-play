@@ -578,6 +578,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 31) LIB.loadScript(g.h, 'shared-rules-31.lua', SHARED_LUA31);   // every format: a face-down monster takes no ATK or DEF change from its own effect (Zombyra the Dark, R-3077)
   if (FMT !== 'goat' && g.yv >= 32) LIB.loadScript(g.h, 'shared-rules-32.lua', SHARED_LUA32);   // not Goat: Deck costs under Macro Cosmos, chain order after a battle, Ultimate Offering (tests/rev32-dec31.mjs)
   if (SUB5() && g.yv >= 34) { g.optAt = findOpt(g, mode); if (g.optAt) LIB.loadScript(g.h, 'shared-rules-34.lua', SHARED_LUA34); }   // Substep 5 is its own moment (R-3106, tests/rev34-substep5.mjs)
+  if (g.yv >= 36) LIB.loadScript(g.h, 'shared-rules-36.lua', 'LR_REV36=true');   // every format: Dekoichi counts Bokoichi when its effect resolves (tests/rev36-dekoichi.mjs); Perfect Circle: Apprentice Magician destroyed by battle is its owner's effect (R-3309, tests/rev36-apprentice.mjs)
   if (FMT === 'goat' && g.yv >= 35) LIB.loadScript(g.h, 'goat-rules-35.lua', GOAT_LUA35);   // Goat: a negated Spell or Trap isn't paid for, or destroyed for not paying (Imperial Order under Jinzo, R-3225, tests/rev35-upkeep.mjs)
   if (FMT === 'pc' && g.yv >= 33) LIB.loadScript(g.h, 'pc-rules-33.lua', PC_LUA33);   // Spirit of the Six Samurai protects from card effects too (R-3139, tests/rev33-spirit.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
