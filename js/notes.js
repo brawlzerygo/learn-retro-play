@@ -152,6 +152,21 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   /* 2.02 (duel-simulator, 2026-12-26): ranked. The date and Season 1's start are set at the live push */
+  /* 2.03.1, a draft for Zack's OK (Zack, 2027-01-02: "this next push will be 2.03.1" and "yugi kaiba and shadow realm are live - still want to drive people to shadow realm"). The date is set at the live push */
+  { v: 203.1, date: 'Jan 2, 2027', popTitle: 'Yugi Kaiba and Shadow Realm are live!', icymi: ['Simple board for duels that lag', 'Split boards in online duels', 'Ranked duels in Goat and Edison'], pop: [
+    ['Yugi Kaiba format.', 'Back to May 2002: the first booster set and the Yugi and Kaiba Starter Decks.'],
+    ['9 deck types.', 'Play them against the computer or a friend.'],
+    ['Enter the Shadow Realm.', 'Build a deck as you go and fight through 4 of its 10 realms.'],
+    ['Shadow Realm titles.', 'Win runs to earn them. Past wins count.'],
+  ], items: [
+    { t: 'New format: Yugi Kaiba, May 2002. It has 185 cards, from Legend of Blue Eyes White Dragon and the Yugi and Kaiba Starter Decks, with 9 deck types and its own limits. Play the computer, or a friend in a room.', shot: '203/yugi-kaiba', tour: 'duel-2031' },
+    { t: 'Shadow Realm titles: 27 to earn, from winning runs, clearing realms, playing on Nightmare or finishing with 1 life. Your past wins count, and Home shows you the ones you have already earned.', shot: '203/realm-titles', notour: 'a pop-up on Home names them' },
+    { t: 'Shadow Realm: look over the whole realm at any time. Drag or scroll the map, or press Whole map (Map on a phone). Go back returns you to where you are.', shot: '203/realm-look', notour: 'a key beside the sign that says what it does' },
+    { t: 'Ranked: losing your connection now closes Ranked for less time than leaving. The first two times are free, then it is 5 minutes, 15 minutes and 1 hour at most.', noshot: 'a rule, nothing new on screen', notour: 'How ranked works says it' },
+    { t: 'Pick your own duel music. Settings, Sound, Duel songs has the duel songs and the music from the Shadow Realm and the Road to Nationals. You can add the Gauntlet music to your menu songs too.', shot: '203/duel-songs', notour: 'one new labeled row in Settings' },
+    { t: 'New Duel page. Online, the computer, the Gauntlet, tournaments and every other mode are in one place, and you pick the format and match there too. Quick match is now called Casual.', shot: '203/duel-page', tour: 'duel-2031' },
+    { t: 'Home has a Tournaments button. On phones, everything on Home sits in two cards, with the links and social pages in the second.', shot: '203/home-cards', notour: 'nothing moved to another place; the same keys in cards' },
+  ] },
   /* 2.02.2, a draft for Zack's OK (Zack, 2026-12-31: "next update should be 2.02.2 with split boards, friend chat in game, and the other features weve shipped listed out"). The date is set at the live push */
   { v: 203, date: 'Jan 1, 2027', popTitle: 'Enter the Shadow Realm!', icymi: ['Split boards in online duels', 'Chat with friends while you duel', 'Ranked duels in Goat and Edison', 'Original Starter and Structure Decks'], pop: [
     ['A new Gauntlet.', 'Start with 8 cards, draft the rest, and add to your deck after every win.'],
@@ -159,6 +174,7 @@ export const NOTES = [
     ['Win new boards.', 'Beat a realm\u2019s boss to unlock its two duel boards, 20 in all.'],
     ['Play lighter.', 'Duels lagging? Set Board graphics to Simple in Settings, Performance.'],
   ], items: [
+    { t: 'Pick your own duel music. Settings, Sound, Duel songs has the duel songs and the music from the Shadow Realm and the Road to Nationals. You can add the Gauntlet music to your menu songs too.', shot: '203/duel-songs', notour: 'one new labeled row in Settings' },
     { t: 'Deck Builder: Enlarge opens your Main, Extra, Fusion or Side Deck in a big window. Add, move and remove cards right there.', shot: '203/deck-enlarge', notour: 'a button on the deck that says what it does' },
     { t: 'The ranked leaderboard now goes by rank first. Set Order to Rating for the old order.', shot: '203/ladder-order', notour: 'one more choice in the same row' },
     { t: 'Report a bug and Share an idea now ask where it happened and what kind of problem it is. Every field is needed to send, so we can find and fix things faster.', shot: '203/report-fields', notour: 'every field says what it asks for' },

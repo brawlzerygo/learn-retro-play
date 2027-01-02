@@ -19,7 +19,8 @@ E.coreInfo = () => { let mb = null; try { mb = Math.round(M.HEAPU8.length / 1048
 let FMT = 'edison', CARDLIST = [], BYID = new Map(), BYNAME = new Map();
 // Perfect Circle ('pc', Jan 2008) plays the Goat rules: MODE_GOAT, GOAT_LUA and the Goat-era card versions (PERFECT_CIRCLE_RULES.md;
 // game-engine OK 2026-12-04). Its script bundle scripts-pc.js already layers pc > Goat > Edison > stock (build.mjs).
-const GOATLIKE = () => FMT === 'goat' || FMT === 'pc';
+const GOATLIKE = () => FMT === 'goat' || FMT === 'yk' || FMT === 'pc';
+const GOAT1 = () => FMT === 'goat' || FMT === 'yk';   // Goat's rules without Perfect Circle's changes: Yugi Kaiba (May 2002) plays by them (YUGI_KAIBA_RULES.md)
 const NOPRIO = () => FMT === 'redu' || FMT === 'hat';
 const SUB5 = () => FMT === 'edison' || FMT === 'tengu';   // the formats whose rulings give Substep 5 its own chain (revision 34)
 const XYZ = () => FMT === 'tengu' || FMT === 'redu' || FMT === 'hat';   // the formats with Xyz Monsters
@@ -192,6 +193,34 @@ Card.RegisterEffect=function(c,e,...)
     e:SetCondition(function(e,...) return not e:GetHandler():IsDisabled() and (not cd or cd(e,...)) end)
   end
   return reg35(c,e,...)
+end
+`;
+/* Revision 37: Goat's own card versions let a Special Summon effect be used with nothing to Summon (their rulings), and so also while its player can't Special
+   Summon at all: after Scapegoat, Skilled Dark Magician was Tributed for nothing (a player's report R-3370, 2027-01-02). While something stops Special
+   Summons a card like Premature Burial can't be activated (the Vanity's Fiend ruling), so the activated effects that do nothing but Special Summon wait too.
+   Effects that trigger by themselves (Mystic Tomato, Gravekeeper's Spy) still go off. Guard tests/rev37-no-summon.mjs. In order: Skilled Dark Magician, Skilled
+   White Magician, Rescue Cat, Great Dezard, Hand of Nephthys, Magical Labyrinth, Paladin of White Dragon, Sage's Stone, Release Restraint, Knight's
+   Title, Dedication through Light and Darkness, Machine Duplication, Level Up!, Insect Imitation, Ninjitsu Art of Transformation, Hero Signal,
+   Elegant Egotist, A Deal with Dark Ruler, Enchanting Fitting Room, Temple of the Kings, Metamorphosis. */
+const GOAT_LUA37 = `
+local LR_SS={} for _,k in ipairs({504700122,504700074,504700179,504700154,504700175,504700105,504700119,504700020,504700130,504700149,504700113,504700104,504700046,504700171,504700115,504700031,504700157,504700010,30531525,29762407,46411259}) do LR_SS[k]=true end
+local function stopped(e,tp)
+  local c=e:GetHandler()
+  for _,x in ipairs({Duel.GetPlayerEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
+    if x~=nil and type(x)~='boolean' and type(x)~='number' then
+      local f=x:GetTarget() if not f then return true end
+      local ok,hit=pcall(f,x,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,e) if ok and hit then return true end
+    end
+  end
+  return false
+end
+local reg37=Card.RegisterEffect
+Card.RegisterEffect=function(c,e,...)
+  if LR_SS[c:GetOriginalCode()] and e:GetOwner()==c and e:GetCategory()&CATEGORY_SPECIAL_SUMMON~=0 and (e:IsHasType(EFFECT_TYPE_ACTIVATE) or e:IsHasType(EFFECT_TYPE_IGNITION)) then
+    local cd=e:GetCondition()
+    e:SetCondition(function(e,tp,...) return not stopped(e,tp) and (not cd or cd(e,tp,...)) end)
+  end
+  return reg37(c,e,...)
 end
 `;
 /* Revision 32 (three players' reports, 2026-12-31). Guard tests/rev32-dec31.mjs.
@@ -553,7 +582,7 @@ E.newDuel = function (cfg) {
   g.h = LIB.createDuel({ flags: mode, seed: coreSeed(s, g.yv), team1: team, team2, cardReader, scriptReader, errorHandler: (t, x) => { if (LUAOUT) { LUAOUT.push(String(x)); return; } CORELOG.push(String(x).slice(0, 160)); if (CORELOG.length > 12) CORELOG.shift(); if (root.YGO_DEBUG) console.warn('ygo', x); } });
   LIB.loadScript(g.h, 'constant.lua', scriptReader('constant.lua')); LIB.loadScript(g.h, 'utility.lua', scriptReader('utility.lua'));
   // Edison rules that live in Lua (revision 3): EDISON_LUA below (Paying Life Points, Unions)
-  if (FMT !== 'goat') LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);   // helper functions only, no rules: pc's Edison-layer scripts call them (Secutor)
+  if (!GOAT1()) LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);   // helper functions only, no rules: pc's Edison-layer scripts call them (Secutor)
   if (!GOATLIKE() && g.yv >= 3) LIB.loadScript(g.h, 'edison-rules.lua', EDISON_LUA);
   if (NOPRIO()) LIB.loadScript(g.h, 'later-rules.lua', LATER_LUA);
   // revision 4: Goat's rules (game-engine, 2026-12-01; goat-engine's sweep, GOAT_RULES.md)
@@ -576,10 +605,11 @@ E.newDuel = function (cfg) {
   if (g.yv >= 28) LIB.loadScript(g.h, 'shared-rules-28.lua', SHARED_LUA28);   // every format: a Continuous Trap whose effect was negated doesn't hold its monster (R-2968)
   if (g.yv >= 30) LIB.loadScript(g.h, 'shared-rules-30.lua', SHARED_LUA30);   // Edison and later: two Soul Exchanges give two Tributes for a cost or a Special Summon too (R-3010)
   if (g.yv >= 31) LIB.loadScript(g.h, 'shared-rules-31.lua', SHARED_LUA31);   // every format: a face-down monster takes no ATK or DEF change from its own effect (Zombyra the Dark, R-3077)
-  if (FMT !== 'goat' && g.yv >= 32) LIB.loadScript(g.h, 'shared-rules-32.lua', SHARED_LUA32);   // not Goat: Deck costs under Macro Cosmos, chain order after a battle, Ultimate Offering (tests/rev32-dec31.mjs)
+  if (!GOAT1() && g.yv >= 32) LIB.loadScript(g.h, 'shared-rules-32.lua', SHARED_LUA32);   // not Goat: Deck costs under Macro Cosmos, chain order after a battle, Ultimate Offering (tests/rev32-dec31.mjs)
   if (SUB5() && g.yv >= 34) { g.optAt = findOpt(g, mode); if (g.optAt) LIB.loadScript(g.h, 'shared-rules-34.lua', SHARED_LUA34); }   // Substep 5 is its own moment (R-3106, tests/rev34-substep5.mjs)
   if (g.yv >= 36) LIB.loadScript(g.h, 'shared-rules-36.lua', 'LR_REV36=true');   // every format: Dekoichi counts Bokoichi when its effect resolves (tests/rev36-dekoichi.mjs); Perfect Circle: Apprentice Magician destroyed by battle is its owner's effect (R-3309, tests/rev36-apprentice.mjs)
-  if (FMT === 'goat' && g.yv >= 35) LIB.loadScript(g.h, 'goat-rules-35.lua', GOAT_LUA35);   // Goat: a negated Spell or Trap isn't paid for, or destroyed for not paying (Imperial Order under Jinzo, R-3225, tests/rev35-upkeep.mjs)
+  if (GOAT1() && g.yv >= 35) LIB.loadScript(g.h, 'goat-rules-35.lua', GOAT_LUA35);   // Goat: a negated Spell or Trap isn't paid for, or destroyed for not paying (Imperial Order under Jinzo, R-3225, tests/rev35-upkeep.mjs)
+  if (GOATLIKE() && g.yv >= 37) LIB.loadScript(g.h, 'goat-rules-37.lua', GOAT_LUA37);   // Goat: no effect that only Special Summons can be activated while its player can't Special Summon (R-3370, tests/rev37-no-summon.mjs)
   if (FMT === 'pc' && g.yv >= 33) LIB.loadScript(g.h, 'pc-rules-33.lua', PC_LUA33);   // Spirit of the Six Samurai protects from card effects too (R-3139, tests/rev33-spirit.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
@@ -2116,7 +2146,8 @@ const LOCQ = { hand: LOC.HAND, m: LOC.MZONE, st: LOC.SZONE, fz: LOC.SZONE, deck:
 E.hideCore = (g, me) => {
   const lines = []; const opp = 1 - me, P = g.p[opp];
   const one = (c, z, seq) => {
-    if (!c) return; const want = c.id === 'unk-mon' ? STAND_MON : c.id === 'unk-st' ? STAND_ST : (+c.id && +c.id !== +ourId(c.code) ? +c.id : 0);
+    if (!c) return; let want = c.id === 'unk-mon' ? STAND_MON : c.id === 'unk-st' ? STAND_ST : (+c.id && +c.id !== +ourId(c.code) ? +c.id : 0);
+    { const a = want && (ydata(want) || {}).alias; if (a && !scriptReader(`c${want}.lua`) && scriptReader(`c${a}.lua`)) want = a; }   // a guessed card whose script sits under its first art's number (Ultimate Offering)
     if (!want || want === c.code) return; const d = cardReader(want); if (!d) return;
     lines.push(`do local c=Duel.GetFieldCard(${coreOf(g, opp)},${LOCQ[z]},${seq}) if c then c:ResetEffect(c:GetOriginalCode(),RESET_CARD) c:Recreate(${want},0,0,${d.type},${d.level},${d.attribute},${Number(d.race)},${d.attack},${d.defense},0,0,0,true) end end`);
     c.code = want;
@@ -2393,7 +2424,7 @@ ${burn ? `local te=Effect.CreateEffect(c)
 for _,k in ipairs({EFFECT_NO_EFFECT_DAMAGE,EFFECT_CHANGE_DAMAGE}) do for _,e in ipairs({Duel.GetPlayerEffect(1-tp,k)}) do pcall(function() local v=k==EFFECT_CHANGE_DAMAGE and e:GetValue() or 0
   if type(v)=='function' then v=v(e,te,1000,REASON_EFFECT,tp,c) end if v==0 then say('no_effect_damage',e:GetHandler()) end end) end end` : ''}`)) {
     const m = /^B\|(\w+)\|(\d)\|(\d+)\|(\d+)$/.exec(line), h = m && findAt(g, { controller: +m[2], location: +m[3], sequence: +m[4] });
-    if (h && !out.some(x => x.code === m[1] && x.by.u === h.u)) out.push({ code: m[1], by: { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, n: m[1] === 'negated_by' && (c.zone === 'st' || c.zone === 'fz') && UPKEEP.has(E.name(c)) ? { upkeep: FMT === 'goat' && g.yv >= 35 ? 'off' : 'due' } : {} }); } } catch (e) { if (root.YGO_DEBUG) console.warn('stops probe', e); }
+    if (h && !out.some(x => x.code === m[1] && x.by.u === h.u)) out.push({ code: m[1], by: { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, n: m[1] === 'negated_by' && (c.zone === 'st' || c.zone === 'fz') && UPKEEP.has(E.name(c)) ? { upkeep: GOAT1() && g.yv >= 35 ? 'off' : 'due' } : {} }); } } catch (e) { if (root.YGO_DEBUG) console.warn('stops probe', e); }
   return out;
 };
 /* A search that came up empty only because another card is in the way. Two of them, asked of the core: a card that stops the cards that fit from being
@@ -2674,6 +2705,8 @@ E.why = function (g, p, u, opts = {}) {
     const wait = here.some(f => f.type & EV && f.range > 0) && say(/^\W*(?:when|if|after|during)\b[^.]*special summon/i, /special summon (?:this card|it)\b/i); if (wait) return { code: 'waits_event', n: { q: wait } };
     const own = Z.some(z => z.no !== 'ok') && say(/special summon (?:this card|it)\b/i); if (own) { const w = inWords(); return { ...w, n: { ...w.n, ...(w.n && 'q' in w.n ? { q: own } : {}) } }; }
     const q = rule(/(?:cannot|can't|can only|must)[^.]*(?:special |fusion |synchro )summoned[^.]*\b(?:by|with|except|when|while)\b/i, /(?:can only|must)[^.]*(?:fusion|synchro|special) summoned/i); return q && { code: 'summon_condition', n: { rule: 'by_card', q } }; };   // null: it has no such Summon from here
+  // "There can only be 1 "Earthbound Immortal" monster on the field": the face-up one that keeps card x out, and the name they share, or null
+  const onlyUp = x => { const fam = (String((D(x) || {}).tx || '').match(/There can only be 1 (?:face-up )?"([^"]+)"/i) || [])[1], y = fam && [...P.m, ...g.p[1 - p].m].find(y => y && y !== x && y.pos !== 'set' && !y.negated && E.name(y).includes(fam)); return y ? { y, fam } : null; };
   const forAct = a => { const R = [];
     const add = (code, by, n) => R.push({ code, ...(by ? { by } : {}), ...(n ? { n } : {}) });
     const negd = c.atkNegT === g.turnNo && c.atkNegBy ? { neg: c.atkNegBy } : c.hit && c.hit.turn === g.turnNo ? { hit: { ...c.hit, ...(x => x ? { stop: x } : {})(damageStop(g, c, c.hit)) } } : undefined;   // its attack this turn was negated: by which card (R-2721)
@@ -2685,6 +2718,7 @@ E.why = function (g, p, u, opts = {}) {
     if (R.length) return R;
     if (a === 'ns' || a === 'set') {
       if (turnGate()) return R;
+      { const o = a === 'ns' && onlyUp(c); if (o) add('only_one_up', { u: o.y.u, n: nameFor(o.y, p), p: o.y.ctrl, zone: o.y.zone }, { fam: o.fam }); }
       if (d.k === 'ritual' || /can only be ritual summoned/i.test(txt)) { add('summon_condition', null, { rule: 'ritual', q: rule(/ritual summon|ritual (?:magic|spell)/i) }); return R; }
       if (/(?:cannot|can't) be normal summoned(?:\/set| or set)?(?! unless| except|\/set| or set)|can only be special summoned/i.test(txt)) { add('summon_condition', null, { rule: 'special_only', q: rule(/(?:must|except|can only)[^.]*special summoned|special summoned[^.]*(?:except|only)/i, /special summon(?:ed)? (?:this card|it)/i, /special summon/i, /normal summon/i) }); return R; }
       for (const w of lock(a === 'ns' ? 'no_normal_summon' : 'no_set_lock')) add('no_normal_summon', w.by);
@@ -2848,7 +2882,7 @@ E.why = function (g, p, u, opts = {}) {
     const dc = !idle && txt.match(RULE_TEXT.discard); if (dc && /\bcost\b|discard[^.]*;|^discard/i.test(txt) && P.hand.length - (c.zone === 'hand' ? 1 : 0) < NUM(dc[1])) add('cost_cant_pay', null, { what: 'discard', need: NUM(dc[1]), have: P.hand.length - (c.zone === 'hand' ? 1 : 0) });
     // Goat's Burning Land needs a Field Spell on the field (goatformat.com's ruling, scripts/goat/c504700043.lua): say so (a player's report,
     // R-1351, 2026-12-07: the rules check said nothing was stopping it)
-    if (FMT === 'goat' && d.n === 'Burning Land' && !g.p.some(Q => Q.fz)) { add('field_spell_needed'); return R; }
+    if (GOAT1() && d.n === 'Burning Land' && !g.p.some(Q => Q.fz)) { add('field_spell_needed'); return R; }
     // a cost that sends a face-up monster of one Type you control (Arcane Barrier: 'send this card and 1 face-up Spellcaster monster you control
     // to the GY'): say that when you control none (a player's report, R-1350, 2026-12-07: the rules check said nothing was stopping it)
     { const sm = txt.match(/send this card and (\d+|a|one|two) face-up ([A-Z][a-z]+(?:-Warrior)?)(?:-Type)? monsters? you control to the (?:GY|Graveyard)/);
@@ -2960,6 +2994,11 @@ E.why = function (g, p, u, opts = {}) {
     if (/Fusion Monster from your (?:Extra|Fusion) Deck with the same Level as the Tributed monster/i.test(txt)) { const uniq = a => [...new Set(a)].sort((x, y) => x - y);
       const mine = uniq(P.m.map((x, i) => x ? lvNow(g, { controller: p, location: 4, sequence: i }, x) : 0).filter(Boolean)), fus = uniq((P.extra || []).map(x => D(x) || {}).filter(x => x.k === 'fusion' && x.lv).map(x => x.lv));
       if (!mine.some(l => fus.includes(l))) { add('same_level', null, { mine, fus }); return R; } }
+    /* Swallow's Nest with Earthbound Immortals: only 1 can be face-up, and the one it would Tribute is still there when it's activated (the OCG answer of 2009-09-06:
+       one can't be Tributed to Summon another). It said "nothing left in your Deck" (a player's report R-3344, 2027-01-02). Guard in tests/why.mjs. */
+    { const nm = txt.match(/Special Summon 1 ([A-Z][a-z]+(?:[- ](?!Type)[A-Z][a-z]+)?)(?:-Type)? monster from your Deck with the same Level the Tributed monster had/);
+      const lvs = nm && P.m.filter(x => x && x.pos !== 'set' && (D(x) || {}).r === nm[1]).map(x => lvNow(g, { controller: p, location: 4, sequence: P.m.indexOf(x) }, x)), fit = nm ? P.deck.filter(x => (D(x) || {}).r === nm[1] && lvs.includes(D(x).lv)) : [];
+      if (fit.length && fit.every(onlyUp)) { const { y, fam } = onlyUp(fit[0]); add('only_one_up', { u: y.u, n: nameFor(y, p), p: y.ctrl, zone: y.zone }, { fam }); return R; } }
     { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }
     if (d.n === 'O - Oversoul' && !gyMon.some(x => x.k === 'normal' && /^Elemental HERO /i.test(x.n))) {
       add('oversoul_normal'); return R;
@@ -3001,10 +3040,12 @@ E.why = function (g, p, u, opts = {}) {
       return R;
     }
     /* a card that Special Summons N monsters of one kind from your Deck (Rescue Cat: 2 Level 3 or lower Beasts) with too few left there: say so,
-       not 'unclear' (a player's report, R-2198, 2026-12-21). Guard in tests/why.mjs. */
+       not 'unclear' (a player's report, R-2198, 2026-12-21). Cards say "Reptile-Type" and the data says Reptile (R-3330, 2027-01-01: it always
+       counted 0), and "Gemini" isn't a Type, so it isn't counted here. Guard in tests/why.mjs. */
+    const RACES = /^(?:Aqua|Beast|Beast-Warrior|Dinosaur|Dragon|Fairy|Fiend|Fish|Insect|Machine|Plant|Psychic|Pyro|Reptile|Rock|Sea Serpent|Spellcaster|Thunder|Warrior|Winged Beast|Wyrm|Zombie)$/;
     { const dm = txt.match(/Special Summon (\d+) Level (\d+) or lower ([A-Z][a-z]+(?:-[A-Z][a-z]+)?)(?:-Type)? monsters? from your Deck/i);
-      if (dm) { const need = +dm[1], lv = +dm[2], race = dm[3], have = (P.deck || []).filter(x => { const r = D(x) || {}; return r.r === race && r.lv > 0 && r.lv <= lv; }).length;
-        if (have < need) { add('deck_fit', null, { need, have, lv, race }); return R; } } }
+      if (dm) { const need = +dm[1], lv = +dm[2], race = dm[3].replace(/-Type$/i, ''), have = (P.deck || []).filter(x => { const r = D(x) || {}; return r.r === race && r.lv > 0 && r.lv <= lv; }).length;
+        if (have < need && RACES.test(race)) { add('deck_fit', null, { need, have, lv, race }); return R; } } }
     /* "destroy a number of Spell or Trap Cards your opponent controls equal to the number of face-up X monsters you control" (Fortune Lady Wind),
        the turn it was Summoned: with fewer on their side it can't activate (a player's report, R-2194, 2026-12-21). Guard in tests/why.mjs. */
     { const em = txt.match(/destroy a number of Spell or Trap Cards your opponent controls equal to the number of face-up "([^"]+)" monsters you control/i);

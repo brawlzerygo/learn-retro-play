@@ -333,10 +333,19 @@ const BRAINS = {
 }),
 };
 // BRAINS:END
+/* Yugi Kaiba (May 2002: LOB and the two Starter Decks) plays Goat's way with its own card values and its own guesses at Set cards: none of Goat's common Traps exist
+   yet, so Trap Hole, Reinforcements and Waboku are the ones to expect. Guess weights: copies per deck over the event lists in data/yk.js, out of 3 (2027-01-01). */
+BRAINS.yk = { ...BRAINS.goat, chaos: [], deckTraps: [], fieldBonus: { 'Lord of D.': 100, 'Wall of Illusion': 200, 'Mysterious Puppeteer': 100 },
+  value: { 'Pot of Greed': 1000, 'Raigeki': 1600, 'Dark Hole': 1400, 'Change of Heart': 1350, 'Monster Reborn': 1300, 'Swords of Revealing Light': 1150, 'Trap Hole': 1100, 'Fissure': 1100,
+    'Soul Exchange': 1100, 'Man-Eater Bug': 1200, 'Hane-Hane': 950, 'Wall of Illusion': 1100, 'Waboku': 850, 'Reinforcements': 800, 'Card Destruction': 800, 'Last Will': 850, 'Ultimate Offering': 800 },
+  trapGuess: { q: 0.4, cards: [['Trap Hole', 0.9], ['Reinforcements', 0.7]] },
+  setGuess: { q: 0.4, cards: [['Trap Hole', 0.97], ['Reinforcements', 0.7], ['Ultimate Offering', 0.54], ['Waboku', 0.45], ['Just Desserts', 0.03]] } };
+// the format whose play data fits this one: Yugi Kaiba has no duels of its own yet, so it reads Goat's (openings, Sets, learned habits, roles)
+const playFmt = () => { const f = E().format ? E().format() : 'edison'; return f === 'yk' ? 'goat' : f; };
 const brainOf = f => BRAINS[f] || BRAINS.edison; // the brain of the format being played
 const CHAOS = new Set(BRAINS.goat.chaos);
-const goat = () => E().format && (E().format() === 'goat' || E().format() === 'pc'); // pc (Perfect Circle, 2007) plays the Goat way (PERFECT_CIRCLE_RULES.md)
-const goat05 = () => E().format && E().format() === 'goat'; // Goat alone: terms tied to the April 2005 banlist (Chaos fuel, Sinister Serpent; both Forbidden in Perfect Circle)
+const goat = () => E().format && (playFmt() === 'goat' || E().format() === 'pc'); // pc (Perfect Circle, 2007) plays the Goat way (PERFECT_CIRCLE_RULES.md)
+const goat05 = () => E().format && playFmt() === 'goat'; // Goat alone: terms tied to the April 2005 banlist (Chaos fuel, Sinister Serpent; both Forbidden in Perfect Circle)
 const brainKey = () => { const f = E().format && E().format(); return BRAINS[f] ? f : 'edison'; }; // the brain and roles of the format being played (edison, goat, pc)
 /* Card roles (2026-11-28, Zack approved the list: "the CPU needs to know what every card does"). Every card the game can
  play has one or more roles for the job it does in a deck (searcher, floater, boss, floodgate, Book / Blanket...), read from
@@ -349,7 +358,7 @@ const ROLE_LISTS = {"edison":{"boss":"Airknight Parshath|Ancient Gear Gadjiltron
 const ROLE_SETS = {}, NO_ROLES = new Set(), LATER_FORMATS = ['tengu', 'redu', 'hat'];
 function roleMap() {
   // each format's own roles (pc reads ROLE_LISTS.pc); Tengu, REDU and HAT read Edison's plus the new cards of every format up to theirs
-  const own = E().format && E().format(), at = LATER_FORMATS.indexOf(own), f = at < 0 ? brainKey() : own;
+  const own = E().format && E().format(), at = LATER_FORMATS.indexOf(own), f = at < 0 ? (own === 'yk' ? 'goat' : brainKey()) : own;
   if (!ROLE_SETS[f]) { const m = new Map(); for (const L of (at < 0 ? [ROLE_LISTS[f]] : ['edison', ...LATER_FORMATS.slice(0, at + 1)].map(k => ROLE_LISTS[k]))) for (const r in L || {}) for (const n of L[r].split('|')) { if (!m.has(n)) m.set(n, new Set()); m.get(n).add(r); } ROLE_SETS[f] = m; }
   return ROLE_SETS[f];
 }
@@ -697,6 +706,10 @@ const SEEN_HAND = new WeakMap(); let KHAND = null;
 const knownHand = c => !!(KHAND && c && KHAND.get(c.u) === c.id);
 function knownHandNames(g, p) { return g.p[p].hand.filter(knownHand).map(c => E().name(c)); }
 const known = c => !!(KNOWN && c && KNOWN.get(c.u) === c.id);
+/* The ATK of a monster as this side can know it: a Set one it hasn't seen counts as 1500, whatever it is. Three sums of their monsters' ATK (may I Set instead of Summon,
+ am I about to lose, is a combo in reach) read the real ATK of a Set monster, so low on LP the choice could change with the card that was hidden (a player's report
+ R-3379, 2027-01-02). Guard tests/fair.mjs, which fails on any look at a hidden card. */
+const seenAtk = (g, c) => !c ? 0 : c.pos === 'set' && !known(c) ? 1500 : E().atk(g, c) || 0;
 function hide(h, me) {
   const o = h.p[1 - me];
   /* cfg.peek[me] (the Gauntlet's "they Peek you" curse, v1.96): this seat sees the other's hand for the whole duel, so it keeps the real cards */
@@ -1214,11 +1227,11 @@ function candidates(g, pr) {
       return d.k !== 'spell' || d.sub === 'Quick-Play' || (big && !canAct.has(o.u)); });
   }
   /* a Spell or Trap whose only effect is an ATK change for this turn (Rush Recklessly, Shrink, Reinforcements, Mask of Weakness...) is not
-   used when no battle is left in the turn for it to matter: any End Phase, my own Main Phase 2, or the opponent's turn outside its Battle
+   used when no battle is left in the turn for it to matter: my own turn 1 (AI197), any End Phase, my own Main Phase 2, or the opponent's turn outside its Battle
    Phase (players' reports 2026-11-30 and R-1114, 2026-12-04: Rush Recklessly in the player's Draw Phase). evaluate()'s end-of-turn boost
    rule reads c.mods, which the YGOPro engine never fills, so the check is made here, from the card's own text. Guard AI26. */
   if (pr.type === 'respond' || pr.type === 'idle') {
-    const noBattle = g.phase === 'end' || (g.tp === pr.p && g.phase === 'main2') || (g.tp !== pr.p && g.phase !== 'battle');
+    const noBattle = g.phase === 'end' || (g.tp === pr.p && !canBattle(g)) || (g.tp === pr.p && g.phase === 'main2') || (g.tp !== pr.p && g.phase !== 'battle');
     if (noBattle) opts = opts.filter(o => !(/^a:/.test(o.key) && tempBoostOnly(findCard(g, o.u))));
   }
   /* a card whose effect was negated earlier this turn is not activated again this turn: under a lasting negation (Light-Imprisoning
@@ -1323,7 +1336,7 @@ AI.noAttackTrap = noAttackTrap;
 function limiterCard(c) { if (!c || (c.zone !== 'st' && c.zone !== 'hand')) return false; const d = E().data(c); if (!d || d.k !== 'spell') return false;
   const t = (d.tx || ''); return /double the ATK of all Machine/i.test(t) && /End Phase[^.]*destroy/i.test(t); }
 function limiterLethal(g, me) { // my turn, their field empty: my Machines that can still attack fall short now and reach lethal doubled
-  if (g.tp !== me || (g.phase !== 'main1' && g.phase !== 'battle')) return false; const op = 1 - me, done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
+  if (g.tp !== me || (g.phase !== 'main1' && g.phase !== 'battle') || !canBattle(g) || attackLocked(g, me)) return false; const op = 1 - me, done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
   if (g.p[op].m.some(Boolean)) return false; const A = c => E().atk(g, c) || 0;
   const ready = g.p[me].m.filter(c => c && c.pos === 'atk' && !done.includes(c.u));
   const mach = ready.filter(c => /Machine/i.test(E().data(c).r || '')), rest = ready.filter(c => !mach.includes(c));
@@ -1334,6 +1347,7 @@ function limiterUseful(g, me) {
   const mine = g.p[me].m.filter(mach); if (!mine.length) return false;
   const need = t => !t ? -1 : t.pos === 'atk' ? A(t) : t.pos === 'def' ? E().def(g, t) || 0 : 1500;
   if (g.tp === me) {
+    if (!canBattle(g) || attackLocked(g, me)) return false; // turn 1 has no Battle Phase (a player's report R-3331, 2027-01-01). Guard AI197
     const theirs = g.p[op].m.filter(Boolean);
     if (!theirs.length) return limiterLethal(g, me);
     return mine.some(m => theirs.some(t => { const n = need(t); return A(m) <= n && 2 * A(m) > n; }));
@@ -1473,7 +1487,7 @@ function faceUpOnly(g, u) { const c = findCard(g, u), d = c && E().data(c); if (
 function strongFace(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const s = learnedSet(d.n); return s >= 0 && s <= LEARN_FACEUP; }
 // stay alive: the Set stays open (for the lookahead to weigh) only when the monsters they have out could reach my LP next turn,
 // the one spot where a face-down blocker can be what stops lethal (a line stops at my next free action, so it can't see their attacks)
-function setSaves(g, me) { return g.p[1 - me].m.reduce((s, c) => s + (c ? E().atk(g, c) || 0 : 0), 0) >= g.p[me].lp; }
+function setSaves(g, me) { return g.p[1 - me].m.reduce((s, c) => s + seenAtk(g, c), 0) >= g.p[me].lp; }
 /* Low-ATK monsters go to Defense (2026-11-30, a player's report R-1020: the computer Special Summoned Treeborn Frog, 100 ATK, in
  Attack Position when it could choose). A position choice (askPos) for a monster under LOW_ATK goes to Defense at every level, the
  way Set and Flip monsters already work: the lookahead stops before the opponent's turn, so it never saw the attack that a
@@ -1559,7 +1573,7 @@ const PULL_KIND = { attack: 'attack', 'negate-summon': 'neg', 'after-summon': 's
 // the moment: Io / Ie, my free action with or without a monster of theirs on the field; M or T (my turn or theirs) and the kind of response window
 function sitOf(g, me, pr) { if (pr.type === 'idle') return 'I' + (g.p[1 - me].m.some(Boolean) ? 'o' : 'e'); if (pr.type !== 'respond') return '';
   const w = PULL_KIND[windowKind(pr.text)]; return (g.tp === me ? 'M' : 'T') + w + (w === 'phase' ? ':' + (/^main|battle/.test(g.phase) ? 'main' : g.phase) : ''); }
-function pullOf(g, me, k) { const m = /^(a|sp|flip|ns|set|setst):(\d+)/.exec(k[0]), P = m && PULL[E().format ? E().format() : 'edison']; if (!P) return null;
+function pullOf(g, me, k) { const m = /^(a|sp|flip|ns|set|setst):(\d+)/.exec(k[0]), P = m && PULL[playFmt()]; if (!P) return null;
   const c = findCard(g, +m[2]), v = c && P[m[1] + '|' + E().name(c) + '|' + sitOf(g, me, g.prompt)]; return v == null ? null : v; }
 AI.sitOf = sitOf; AI.pulls = () => PULL;
 const LEARN_W = 400, LEARN_HARD = 0.9, LEARN_FACEUP = 0.1;
@@ -1567,7 +1581,7 @@ function windowKind(t) { t = (t || '').replace(/\. [^?]* can activate (?:now|fro
 /* each format's brain learns only from its own players' duels (brain split step 2, 2026-12-01): LEARNED.edison, LEARNED.goat. An older
  mixed block (summon/respond at the top) still reads, for every format */
 const NO_LEARNED = { summon: {}, respond: {} };
-const learnedOf = () => { const f = E().format ? E().format() : 'edison'; return LEARNED[f] || (LEARNED.summon ? LEARNED : NO_LEARNED); };
+const learnedOf = () => { const f = playFmt(); return LEARNED[f] || (LEARNED.summon ? LEARNED : NO_LEARNED); };
 AI.windowKind = windowKind; AI.learned = () => learnedOf();
 function learnedSet(n) { const L = learnedOf(), x = L.summon[n] || L.gap && L.gap.summon[n]; return x ? x.set : -1; }   // gap: a softer pull where players split but the computer plays far from them (nightly sweep, 2026-12-13)
 /* Timing principles (2026-12-01, from the player sweep's biggest gaps between players and the computer; Zack: "fix all of these at
@@ -1923,7 +1937,7 @@ function clearsDefense(a, t) {
 // wipes our protection. Only use visible cards and our own back row.
 function costlyGigantes(g, me, t) {
   if (!t || t.pos !== 'def' || t.negated || g.p[me].lp>2000 || E().name(t) !== 'Gigantes' ||
-      E().format() !== 'goat' || stCount(g, 1-me) || stCount(g, me) < 2) return false;
+      playFmt() !== 'goat' || stCount(g, 1-me) || stCount(g, me) < 2) return false;
   const mine=g.p[me];
   return mine.st.some(c=>c && c.pos==='set' && E().data(c).k==='trap') &&
     !g.p.some(p=>p.st.some(c=>c && c.pos!=='set' && !c.negated &&
@@ -2069,7 +2083,7 @@ function comboWin(g, me, L) {
   if (pr.type !== 'idle' || g.phase !== 'main1' || !canBattle(g)) return null; const op = 1 - me;
   if (g.p[op].st.some(c => c && c.pos === 'set' && !known(c))) return null;
   const atk = c => c ? E().atk(g, c) || 0 : 0, top = a => Math.max(0, ...a), hand = g.p[me].hand.map(c => +(E().data(c) || {}).atk || 0).sort((a, b) => b - a);
-  const mine = g.p[me].m.reduce((x, c) => x + atk(c), 0), reach = mine + (hand[0] || 0) + (hand[1] || 0) + top(g.p[op].m.map(atk)) + top(g.p[me].gy.map(c => +(E().data(c) || {}).atk || 0)) + 1000;
+  const mine = g.p[me].m.reduce((x, c) => x + atk(c), 0), reach = mine + (hand[0] || 0) + (hand[1] || 0) + top(g.p[op].m.map(c => seenAtk(g, c))) + top(g.p[me].gy.map(c => +(E().data(c) || {}).atk || 0)) + 1000;
   if (reach < g.p[op].lp) return null;
   if (goLethal(g, me, [['bp']])) return null;   // already won on board
   let left = COMBO_NODES; const drew0 = DREW;
@@ -2237,7 +2251,7 @@ const noblemanFirst = (g, me) => g.phase === 'main1' && g.prompt.opts.some(o => 
 function followUp(g, me, k) {
   const pr = g.prompt, key = String(k[0]);
   if (pr.type === 'idle' && g.tp === me && /^(?:ns|set|sp):/.test(key)) return extraFrog(g, me, k);
-  if (pr.type === 'pick' && pr.max === 1 && /^u\d/.test(key)) { const c = findCard(g, +key.slice(1)), n = c && E().name(c); if (c && c.zone === 'm') return returnPick(g, me, c);
+  if (pr.type === 'pick' && pr.max === 1 && /^u\d/.test(key)) { const c = findCard(g, +key.slice(1)), n = c && c.owner === me && E().name(c); if (c && c.zone === 'm') return returnPick(g, me, c);
     return n && STARTER.has(n) && c.owner === me && c.zone === 'deck' && ![...g.p[me].hand, ...g.p[me].m, ...g.p[me].gy].some(x => x && E().name(x) === n) ? STARTER_W : 0; }
   if (pr.type === 'idle' && g.tp === me && /^a:/.test(key) && !(g.phase === 'main1' && pr.opts.some(o => o.key === 'bp') && !g.p[1 - me].m.some(Boolean))) { const c = findCard(g, +key.split(':')[1]);
     if (c && c.zone === 'm' && E().name(c) === 'Swap Frog') return SWAPBACK_W;
@@ -2546,7 +2560,7 @@ function mustDo(g, me, cands, L) {
     const k = cands.find(k => /^a:/.test(k[0]) && crushCard(findCard(g, +k[0].split(':')[1]))); if (k) { MUSTWHY = 'crush'; return k; } }
   if (pr.type === 'respond' || pr.type === 'yesno') {
     const no = pr.type === 'respond' ? 'pass' : 'n'; if (!cands.some(k => k[0] !== no)) return null;
-    const threat = g.p[1 - me].m.reduce((s, c) => s + (c ? E().atk(g, c) || 0 : 0), 0) + MUST_BURN;
+    const threat = g.p[1 - me].m.reduce((s, c) => s + seenAtk(g, c), 0) + MUST_BURN;
     if (g.p[me].lp <= threat && losesAfter(g, me, [no])) {
       // The simulated pass also passes on all future attacks. Keep a
       // single Sakuretsu for the larger direct hit if the first is safe.
@@ -2822,7 +2836,7 @@ const SET_HOLD = {"edison":{"A Feather of the Phoenix":"01","A Legendary Ocean":
  fields, players Set it 62%, the computer 0 times of 66). Guard AI162. */
 const shownTurn = g => g.turnNo + (g.turnAdd || 0); // a Practice duel can start on turn 5: the engine still counts from 1
 function laterShare(g, me, n) {
-  if (shownTurn(g) < 2 || g.tp !== me) return 0; const f = E().format ? E().format() : 'edison', L = LATER_SET[f] || LATER_SET[f === 'pc' ? 'goat' : 'edison'] || {};
+  if (shownTurn(g) < 2 || g.tp !== me) return 0; const f = playFmt(), L = LATER_SET[f] || LATER_SET[f === 'pc' ? 'goat' : 'edison'] || {};
   return (L[g.phase === 'main2' ? 'm2' : (g.p[1 - me].m.some(Boolean) ? 'o' : 'e') + (g.p[me].m.some(Boolean) ? 1 : 0)] || {})[n] || 0;
 }
 /* where players mostly Set it, the Set takes the Summon's place in the order; a Summon worth clearly more than the Set (it wins, or opens a play) stays as
@@ -2840,7 +2854,7 @@ function laterSet(g, me, scored, L) {
     if (c && swingWins(g, me, c)) continue;
     if (w && s.v - t.v <= pull) { t.v = s.v; s.v -= pull; } }
 }
-const openingShare = n => { const f = E().format ? E().format() : 'edison'; return (OPENING[f] || OPENING[f === 'pc' ? 'goat' : 'edison'] || {})[n] || 0; };
+const openingShare = n => { const f = playFmt(); return (OPENING[f] || OPENING[f === 'pc' ? 'goat' : 'edison'] || {})[n] || 0; };
 function openingSet(g, me, pick) {
   const pr = g.prompt, m = pick && /^ns:(\d+)$/.exec(pick[0]); if (!m || pr.type !== 'idle' || g.tp !== me || shownTurn(g) !== 1) return pick;
   const u = +m[1], c = findCard(g, u), d = c && E().data(c), P = g.p[me]; if (!d || !pr.opts.some(o => o.key === 'set:' + u) || (parseInt(d.atk, 10) || 0) >= GOOD_ATK) return pick;
@@ -3055,7 +3069,7 @@ AI.dupNoEffect = dupNoEffect;
  Injection Fairy Lily in the hand, which it then didn't Summon). In Goat only a monster sent after it resolves counts, so it waits for a monster on the
  field (a Token doesn't count). The other formats count one sent earlier this turn too, so there it also needs no monster in the Graveyard. Guard AI195. */
 function emptyWill(g, me, c) {
-  if (!c || c.ctrl !== me || E().name(c) !== 'Last Will') return false; const f = E().format ? E().format() : 'edison', mon = x => { const k = (E().data(x) || {}).k; return k !== 'spell' && k !== 'trap'; };
+  if (!c || c.ctrl !== me || E().name(c) !== 'Last Will') return false; const f = playFmt(), mon = x => { const k = (E().data(x) || {}).k; return k !== 'spell' && k !== 'trap'; };
   if (g.p[me].m.some(x => x && (E().data(x) || {}).k !== 'token')) return false;
   return f === 'goat' || f === 'pc' || !g.p[me].gy.some(mon);
 }
@@ -3064,8 +3078,18 @@ AI.emptyWill = emptyWill;
  Tournament: it destroyed its own two Gravekeeper's Spies to put a DARK monster in the Graveyard for Black Luster Soldier). Guard AI196. */
 function ownVirus(g, me, c) { return !!c && c.ctrl === me && c.zone === 'm' && E().name(c) === 'Tribe-Infecting Virus' && !g.p[1 - me].m.some(x => x && x.pos !== 'set'); }
 AI.ownVirus = ownVirus;
+/* The same for a Field Spell: with my copy face-up, another one only destroys it, yet the computer played a second Necrovalley onto its own (a player's report
+ R-3361, 2027-01-02, Edison Tournament). Setting one there is the same. Left to the scores: a card that gains from it (Geartown when it's destroyed, a fresh
+ "once per turn", an effect on activation), and a copy that feeds a card of mine counting Spell activations. Guard AI198. */
+const FIELD_RENEWS = /once per turn|when (?:this card is activated|you activate this card)|(?:when|if) this card[^.]*\b(?:is destroyed|is sent)/i;
+function dupOwnField(g, me, k) {
+  const m = k && /^(a|setst):(\d+)/.exec(k[0]), f = g.p[me].fz; if (!m || !f || f.pos === 'set') return false;
+  const c = findCard(g, +m[2]), d = c && E().data(c); if (!d || c.ctrl !== me || c.zone !== 'hand' || d.k !== 'spell' || d.sub !== 'Field' || E().data(f).n !== d.n || FIELD_RENEWS.test(d.tx || '')) return false;
+  return m[1] === 'setst' || ![...g.p[me].m, ...g.p[me].st].some(x => x && x.pos !== 'set' && COUNTS_SPELLS.test((E().data(x) || {}).tx || ''));
+}
+AI.dupOwnField = dupOwnField;
 function dupFieldCard(g, me, k) {
-  const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]); if (dupNoEffect(g, me, c) || emptyWill(g, me, c) || ownVirus(g, me, c)) return true; if (!c || c.zone !== 'st' || c.pos !== 'set') return false;
+  if (dupOwnField(g, me, k)) return true; const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]); if (dupNoEffect(g, me, c) || emptyWill(g, me, c) || ownVirus(g, me, c)) return true; if (!c || c.zone !== 'st' || c.pos !== 'set') return false;
   const d = E().data(c) || {}; if (!/Continuous/i.test(d.sub || d.t || '') || !['spell', 'trap'].includes(d.k)) return false;
   const t = cardText(d); if (!FIELDWIDE.test(t) || OWNSIDE.test(t)) return false;
   return g.p.some(P => [...P.st, ...(P.fz ? [].concat(P.fz) : [])].some(x => x && x !== c && x.pos !== 'set' && E().data(x).n === d.n));
